@@ -57,7 +57,8 @@
                 </Grid>
 
                 <!-- State of the board -->
-                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8"
+                      IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <TextBlock Text="{Binding Status}" Classes="Small" TextWrapping="Wrap" VerticalAlignment="Center"/>
                     <Button Grid.Column="1" Classes="Outline" Height="28" Padding="10,0"
                             Content="{helpers:Localize Board_AcceptChange}"

@@ -1670,9 +1670,6 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="BoardLink_SelectBoard" xml:space="preserve">
     <value>Select KiCad board</value>
   </data>
-  <data name="BoardLink_NoBoard" xml:space="preserve">
-    <value>No board: the board view stays empty. The nets can be assigned anyway.</value>
-  </data>
   <data name="BoardLink_Loaded" xml:space="preserve">
     <value>{0} · {1} footprints · {2} nets</value>
   </data>

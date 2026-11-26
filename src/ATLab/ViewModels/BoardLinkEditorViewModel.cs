@@ -77,7 +77,7 @@ public partial class BoardLinkEditorViewModel : ObservableObject
         {
             var l = LocalizationService.Instance;
             if (!_project.Board.HasBoard)
-                return l.GetString("BoardLink_NoBoard");
+                return string.Empty;
             if (_boardService.IsLoading)
                 return l.GetString("Board_Loading");
             if (_boardService.LoadError.Length > 0)

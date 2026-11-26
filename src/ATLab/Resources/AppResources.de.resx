@@ -1670,9 +1670,6 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   <data name="BoardLink_SelectBoard" xml:space="preserve">
     <value>KiCad-Platine auswählen</value>
   </data>
-  <data name="BoardLink_NoBoard" xml:space="preserve">
-    <value>Keine Platine: Die Platinenansicht bleibt leer. Die Netze lassen sich trotzdem zuordnen.</value>
-  </data>
   <data name="BoardLink_Loaded" xml:space="preserve">
     <value>{0} · {1} Footprints · {2} Netze</value>
   </data>
