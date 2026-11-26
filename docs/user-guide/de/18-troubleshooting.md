@@ -2,7 +2,7 @@
 
 ## Das Ereignisprotokoll
 
-Die meisten Probleme erklärt eine Meldung im **Ereignisprotokoll**. Öffnen Sie es mit der Info-Schaltfläche am linken Ende der Statusleiste. Die Meldungen sind nach Aktualität sortiert (neueste zuerst). Meldungen, die den **Protokolliergrad** des Projekts erreichen (siehe [Konfiguration](06-configuration.md#allgemeine-einstellungen)), werden zusätzlich an die Protokolldatei angehängt:
+Die meisten Probleme erklärt eine Meldung im **Ereignisprotokoll**. Öffnen Sie es mit der Info-Schaltfläche am linken Ende der Statusleiste. Die Meldungen sind nach Aktualität sortiert (neueste zuerst). Meldungen, die den **Protokolliergrad** aus den [Einstellungen](03-getting-started.md#einstellungen) erreichen, werden zusätzlich an die Protokolldatei angehängt:
 
 - Windows: `%LOCALAPPDATA%\ATLab\events.log`
 - Linux: `~/.local/share/ATLab/events.log`

@@ -1304,6 +1304,9 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   <data name="Header_AppSettings" xml:space="preserve">
     <value>Einstellungen</value>
   </data>
+  <data name="Header_EventLog" xml:space="preserve">
+    <value>Ereignisprotokoll</value>
+  </data>
   <data name="Header_Appearance" xml:space="preserve">
     <value>Darstellung</value>
   </data>

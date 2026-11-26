@@ -1304,6 +1304,9 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="Header_AppSettings" xml:space="preserve">
     <value>Settings</value>
   </data>
+  <data name="Header_EventLog" xml:space="preserve">
+    <value>Event Log</value>
+  </data>
   <data name="Header_Appearance" xml:space="preserve">
     <value>Appearance</value>
   </data>

@@ -184,7 +184,6 @@ Groß-/Kleinschreibung wird beachtet.
 |-------------|----------|--------------|
 | **Standardtoleranz (%)** | 10 | Beim Eingeben eines Sollwerts werden Unter- und Obergrenze auf Sollwert −/+ diesen Prozentsatz gesetzt. |
 | **Angezeigte Nachkommastellen** | 3 | Anzahl der angezeigten Nachkommastellen bei Messwerten. Nachgestellte Nullen entfallen. |
-| **Protokolliergrad** | Info | Mindestschwere für Pop-up-Benachrichtigungen und für die Protokolldatei `events.log`: `Info`, `Warning`, `Error`. Erfolgsmeldungen werden immer als Pop-up angezeigt, zählen für die Protokolldatei aber als `Info`. Das Ereignisprotokoll im Fenster zeigt immer alle Meldungen der Sitzung. |
 
 ---
 

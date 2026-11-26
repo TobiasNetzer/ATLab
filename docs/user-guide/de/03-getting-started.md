@@ -54,7 +54,7 @@ ATLab öffnet beim Start das letzte Projekt wieder. Beim ersten Start, oder wenn
 | Zahnrad | Öffnet den Dialog **Einstellungen** (siehe [Einstellungen](#einstellungen)). Während ein Test läuft, nicht verfügbar. |
 | Buch (ganz rechts) | **Benutzerhandbuch öffnen** (`F1`). Öffnet dieses Handbuch als PDF in der aktuellen Oberflächensprache. Fehlt das PDF (z. B. in einer selbst gebauten Entwicklungsversion), wird stattdessen das englische PDF oder das Online-Handbuch auf GitHub geöffnet. |
 
-Meldungen erscheinen zusätzlich kurz als Benachrichtigung unten links; welche, legt die Projekteinstellung **Protokolliergrad** fest (siehe [Konfiguration](06-configuration.md#allgemeine-einstellungen)).
+Meldungen erscheinen zusätzlich kurz als Benachrichtigung unten links; welche, legt der **Protokolliergrad** in den [Einstellungen](#einstellungen) fest.
 
 ![Helles und dunkles Design](../../Themes.png)
 
@@ -66,6 +66,7 @@ Die Zahnrad-Schaltfläche in der Statusleiste öffnet die persönlichen Einstell
 |-------------|----------|
 | **Sprache** | Deutsch oder Englisch. |
 | **Design** | Dunkel oder hell. |
+| **Protokolliergrad** | Ab welcher Schwere Meldungen als Pop-up erscheinen und in die Protokolldatei `events.log` geschrieben werden: `Info`, `Warning`, `Error`. Erfolgsmeldungen erscheinen immer als Pop-up, zählen für die Protokolldatei aber als `Info`. Das Ereignisprotokoll im Fenster zeigt immer alle Meldungen der Sitzung. Standard: `Info`. |
 | **Nur Simulation** | Immer im Simulatormodus starten, ohne Verbindungsversuch zur Testhardware – praktisch für einen Entwicklungsrechner, an dem nie Hardware hängt. Wird beim nächsten Start wirksam. |
 | **Passwort zum Aktivieren des Entwicklungsmodus verlangen** | Schützt den Entwicklungsmodus mit einem Passwort, damit Bediener die Sequenz nicht bearbeiten können. Passwort in **Neues Passwort** und **Passwort bestätigen** eingeben. Zum Ändern ein neues eingeben; beide Felder leer lassen, um das aktuelle Passwort zu behalten. |
 

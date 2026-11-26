@@ -14,13 +14,13 @@ namespace ATLab.Services;
 
 /// <summary>
 /// Event log of the session: keeps all messages, shows toasts and writes the log file, both filtered by the
-/// project's log level.
+/// log level of the personal settings.
 /// </summary>
 public partial class LoggingService : ObservableObject, ILoggingService
 {
     private readonly string _logFilePath;
     private readonly object _lock = new();
-    private readonly ProjectSettings _settings;
+    private readonly ISettingsService _settingsService;
 
     public ObservableCollection<LogEntry> Events { get; } = new();
 
@@ -28,10 +28,10 @@ public partial class LoggingService : ObservableObject, ILoggingService
     private ToastManager _toastManager;
 
     public LoggingService(ToastManager toastManager,
-        ProjectSettings projectSettings)
+        ISettingsService settingsService)
     {
         ToastManager = toastManager;
-        _settings = projectSettings;
+        _settingsService = settingsService;
 
         var dir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -78,7 +78,7 @@ public partial class LoggingService : ObservableObject, ILoggingService
 
         Events.Insert(0, entry);
         
-        if (level >= _settings.ToastLogLevel)
+        if (level >= _settingsService.Settings.LogLevel)
             WriteToFile(entry);
 
         EventAdded?.Invoke(this, EventArgs.Empty);
@@ -108,7 +108,7 @@ public partial class LoggingService : ObservableObject, ILoggingService
     private void ShowToast(LogLevel level, string message, bool isSuccess)
     {
         // Success messages are always shown, regardless of the selected log level
-        if (!isSuccess && level < _settings.ToastLogLevel)
+        if (!isSuccess && level < _settingsService.Settings.LogLevel)
             return;
 
         var toast = ToastManager.CreateToast(message)

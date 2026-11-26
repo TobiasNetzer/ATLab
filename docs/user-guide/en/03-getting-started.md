@@ -54,7 +54,7 @@ ATLab reopens the last project at start. On the first start, or if that project 
 | Gear button | Opens the **settings** dialog (see [Settings](#settings)). Not available while a test is running. |
 | Book button (far right) | **Open user guide** (`F1`). Opens this guide as a PDF in the current UI language. If the PDF is missing (e.g. in a self-built development version), the English PDF or the online guide on GitHub is opened instead. |
 
-Messages also pop up briefly as notifications in the bottom-left corner; the project setting **Log Level** controls which ones (see [Configuration](06-configuration.md#general-settings)).
+Messages also pop up briefly as notifications in the bottom-left corner; the **Log Level** in the [settings](#settings) controls which ones.
 
 ![Light and dark theme](../../Themes.png)
 
@@ -66,6 +66,7 @@ The gear button in the status bar opens the personal settings of this PC (they a
 |---------|----------|
 | **Language** | English or German. |
 | **Theme** | Dark or light. |
+| **Log Level** | Minimum severity for pop-up notifications and for the log file `events.log`: `Info`, `Warning`, `Error`. Success messages always pop up, but count as `Info` for the log file. The event log in the window always lists all messages of the session. Default: `Info`. |
 | **Simulation only** | Always start in simulator mode without trying to connect to the test hardware — handy for an engineering PC that never has hardware attached. Takes effect at the next start. |
 | **Require password to enable development mode** | Protects development mode with a password, so operators cannot edit the sequence. Enter the password in **New password** and **Confirm password**. To change it later, enter a new one; leave both fields empty to keep the current password. |
 

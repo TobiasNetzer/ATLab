@@ -8,7 +8,7 @@
              Width="460">
 
     <Grid Margin="20"
-          RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
           RowSpacing="15">
 
         <TextBlock Grid.Row="0"
@@ -67,6 +67,29 @@
                 Padding="10">
 
             <StackPanel Spacing="10">
+                <TextBlock Text="{helpers:Localize Header_EventLog}"
+                           Classes="Large"/>
+
+                <DockPanel>
+                    <TextBlock Text="{helpers:Localize Label_LogLevel}"
+                               VerticalAlignment="Center"/>
+
+                    <ComboBox ItemsSource="{Binding LogLevels}"
+                              SelectedItem="{Binding SelectedLogLevel}"
+                              DisplayMemberBinding="{Binding Converter={StaticResource EnumDescriptionConverter}}"
+                              HorizontalAlignment="Right"
+                              Width="200"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="3"
+                BorderBrush="{DynamicResource OutlineColor}"
+                BorderThickness="2"
+                CornerRadius="10"
+                Padding="10">
+
+            <StackPanel Spacing="10">
                 <TextBlock Text="{helpers:Localize Header_TestHardware}"
                            Classes="Large"/>
 
@@ -79,7 +102,7 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 BorderBrush="{DynamicResource OutlineColor}"
                 BorderThickness="2"
                 CornerRadius="10"
@@ -134,7 +157,7 @@
             </StackPanel>
         </Border>
 
-        <StackPanel Grid.Row="4"
+        <StackPanel Grid.Row="5"
                     Spacing="10">
 
             <StackPanel HorizontalAlignment="Right"

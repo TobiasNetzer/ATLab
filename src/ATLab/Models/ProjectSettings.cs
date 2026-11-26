@@ -103,8 +103,6 @@ public partial class ProjectSettings : ObservableObject
     [ObservableProperty]
     private bool _isControlModuleEnabled;
     
-    [ObservableProperty]
-    private LogLevel _toastLogLevel = LogLevel.INFO;
 
     /// <summary>Adds a drawing of the board with the nets of every failed step to the PDF test report.</summary>
     [ObservableProperty]
@@ -159,7 +157,6 @@ public partial class ProjectSettings : ObservableObject
 
     partial void OnReportBoardSideChanged(ReportBoardSide value) => OnSettingsChanged();
     
-    partial void OnToastLogLevelChanged(LogLevel value) => OnSettingsChanged();
 
     partial void OnIsControlModuleEnabledChanged(bool value)
     {
@@ -187,7 +184,6 @@ public partial class ProjectSettings : ObservableObject
         SerialNumberValidationEndsWith = string.Empty;
         SerialNumberValidationContains = string.Empty;
         IsControlModuleEnabled = false;
-        ToastLogLevel = LogLevel.INFO;
         IsIncludeBoardViewInReport = false;
         ReportBoardLayers = null;
         ReportBoardLayersBottom = null;
@@ -247,7 +243,6 @@ public partial class ProjectSettings : ObservableObject
         SerialNumberValidationEndsWith = other.SerialNumberValidationEndsWith;
         SerialNumberValidationContains = other.SerialNumberValidationContains;
         IsControlModuleEnabled = other.IsControlModuleEnabled;
-        ToastLogLevel = other.ToastLogLevel;
         IsIncludeBoardViewInReport = other.IsIncludeBoardViewInReport;
         ReportBoardLayers = other.ReportBoardLayers is null ? null : [.. other.ReportBoardLayers];
         ReportBoardLayersBottom = other.ReportBoardLayersBottom is null ? null : [.. other.ReportBoardLayersBottom];

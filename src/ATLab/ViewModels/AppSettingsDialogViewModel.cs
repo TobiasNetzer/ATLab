@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using ATLab.Enums;
 using ATLab.Helpers;
 using ATLab.Interfaces;
 using Avalonia;
@@ -12,7 +14,7 @@ using ShadUI;
 namespace ATLab.ViewModels;
 
 /// <summary>
-/// Application settings dialog: language, theme, simulation-only start and the development mode password. Edits a
+/// Application settings dialog: language, theme, log level, simulation-only start and the development mode password. Edits a
 /// copy of the settings and applies it on save. While a password is set, turning it off, changing it or changing the
 /// simulation setting requires the current password.
 /// </summary>
@@ -35,6 +37,11 @@ public partial class AppSettingsDialogViewModel : ViewModelBase
 
     [ObservableProperty]
     private ThemeOption? _selectedTheme;
+
+    public IReadOnlyList<LogLevel> LogLevels { get; } = Enum.GetValues<LogLevel>();
+
+    [ObservableProperty]
+    private LogLevel _selectedLogLevel = LogLevel.INFO;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCurrentPasswordRequired), nameof(ValidationMessage))]
@@ -116,6 +123,7 @@ public partial class AppSettingsDialogViewModel : ViewModelBase
             new ThemeOption(ThemeVariant.Light, _localizationService["Theme_Light"])
         ];
         SelectedTheme = Application.Current!.RequestedThemeVariant == ThemeVariant.Light ? Themes[1] : Themes[0];
+        SelectedLogLevel = settings.LogLevel;
         _originalForceSimulation = settings.IsForceSimulation;
         IsForceSimulation = settings.IsForceSimulation;
         HasPassword = settings.IsDevelopmentModePasswordEnabled &&
@@ -153,6 +161,7 @@ public partial class AppSettingsDialogViewModel : ViewModelBase
             settings.IsDarkMode = SelectedTheme.Variant == ThemeVariant.Dark;
         }
 
+        settings.LogLevel = SelectedLogLevel;
         settings.IsForceSimulation = IsForceSimulation;
         settings.IsDevelopmentModePasswordEnabled = IsDevelopmentModePasswordEnabled;
 

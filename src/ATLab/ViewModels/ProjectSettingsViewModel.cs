@@ -15,18 +15,14 @@ using CommunityToolkit.Mvvm.Input;
 namespace ATLab.ViewModels;
 
 /// <summary>
-/// Project settings editor: result export, serial number validation, tolerance, decimal places and log level.
+/// Project settings editor: result export, serial number validation, tolerance and decimal places.
 /// </summary>
 public partial class ProjectSettingsViewModel : ViewModelBase
 {
     private readonly IFileDialogService _fileDialogService;
 
     public ProjectSettings Settings { get; }
-    public List<LogLevel> LogLevels { get; } = new(Enum.GetValues<LogLevel>());
-    
-    [ObservableProperty]
-    private LogLevel _selectedLogLevel = LogLevel.INFO;
-    
+
     [ObservableProperty]
     private string _serialNumberValidationLengthString = string.Empty;
     
@@ -175,12 +171,6 @@ public partial class ProjectSettingsViewModel : ViewModelBase
                     
                     break;
                 
-                case nameof(Settings.ToastLogLevel):
-
-                    SelectedLogLevel = Settings.ToastLogLevel;
-
-                    break;
-                
             }
         };
     }
@@ -211,11 +201,6 @@ public partial class ProjectSettingsViewModel : ViewModelBase
             Settings.SerialNumberValidationLength = parsed;
     }
     
-    partial void OnSelectedLogLevelChanged(LogLevel value)
-    {
-        Settings.ToastLogLevel = value;
-    }
-
     [RelayCommand]
     private async Task SelectCsvOutputPath()
     {

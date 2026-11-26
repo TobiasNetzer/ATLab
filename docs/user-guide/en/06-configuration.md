@@ -184,7 +184,6 @@ Checks are case-sensitive.
 |---------|---------|-------------|
 | **Default Tolerance (%)** | 10 | When you enter a nominal value, the lower and upper limits are set to nominal −/+ this percentage. |
 | **Displayed Decimal Places** | 3 | Number of decimals shown for measured values. Trailing zeros are omitted. |
-| **Log Level** | Info | Minimum severity for pop-up notifications and for the log file `events.log`: `Info`, `Warning`, `Error`. Success messages always pop up, but count as `Info` for the log file. The event log in the window always lists all messages of the session. |
 
 ---
 

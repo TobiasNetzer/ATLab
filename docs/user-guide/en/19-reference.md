@@ -138,7 +138,6 @@ The **Modules** panel (development mode) has its own buttons: Add · Remove · M
 | Export CSV / PDF / JSON | off |
 | Serial number validation | off |
 | Control module | off |
-| Log Level | Info |
 
 ## File locations
 
@@ -170,13 +169,14 @@ Personal, per-user settings — not part of any project:
 | `IsDarkMode` | Theme |
 | `Language` | `en` or `de` |
 | `IsForceSimulation` | `true` = always start in simulator mode without trying to connect to hardware |
+| `LogLevel` | Minimum severity for pop-ups and `events.log`: `0` = Info, `1` = Warning, `2` = Error |
 | `IsDevelopmentMode` | Development mode on/off |
 | `IsDevelopmentModePasswordEnabled` | Development mode requires a password |
 | `DevelopmentModePasswordHash`, `DevelopmentModePasswordSalt` | Salted PBKDF2 hash of the development mode password |
 | `IsShowMeasurementPanel` | Measurement panel visible |
 | `Is…Expanded` | Which editor panels are expanded |
 
-Language, theme, `IsForceSimulation` and the development mode password are set in the [settings dialog](03-getting-started.md#settings). If the password is forgotten, close ATLab, set `IsDevelopmentModePasswordEnabled` to `false` in `settings.json` and restart.
+Language, theme, log level, `IsForceSimulation` and the development mode password are set in the [settings dialog](03-getting-started.md#settings). If the password is forgotten, close ATLab, set `IsDevelopmentModePasswordEnabled` to `false` in `settings.json` and restart.
 
 ## Supported interfaces at a glance
 

@@ -1,3 +1,4 @@
+using ATLab.Enums;
 using Avalonia.Controls;
 
 namespace ATLab.Models;
@@ -18,6 +19,9 @@ public class AppSettings
     public ATLab.Pcb.Rendering.ReportLayerSettings? DefaultReportLayers { get; set; }
     public string Language { get; set; } = "en";
     public bool IsForceSimulation { get; set; }
+
+    /// <summary>Minimum level of the messages shown as toasts and written to events.log.</summary>
+    public LogLevel LogLevel { get; set; } = LogLevel.INFO;
     public bool IsDevelopmentMode { get; set; }
     public bool IsDevelopmentModePasswordEnabled { get; set; }
     public string DevelopmentModePasswordHash { get; set; } = "";
