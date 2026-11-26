@@ -180,6 +180,8 @@ View information about the attached Test Interface Adapter, its channels and int
 `src/ATLab.Analyzer` is a separate desktop app that evaluates the JSON test result files written by ATLab.
 It reads the files through the shared `ATLab.Results` library, so it always uses the same file format as ATLab.
 
+![image](docs/user-guide/en/images/Analyzer_Steps_en.png)
+
 - **Import:** open single files or a whole folder (subfolders included), drag & drop, or pass paths on the command line.
   Other JSON files in the folder are skipped and listed.
 - **Filter:** search by serial number, project, device or operator, by result, project and date range, hide simulator
