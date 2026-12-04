@@ -2,24 +2,46 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json;
 using ATLab.Enums;
 using ATLab.Models;
 
 namespace ATLab.Services;
 
-/// <summary>A profile that ships with ATLab: its id (the resource name), the device family it covers and its kind.</summary>
-public sealed record BuiltInInstrumentProfile(string Id, string Name, string Kind);
+/// <summary>Where a profile of the profile folders comes from.</summary>
+public enum InstrumentProfileSource
+{
+    /// <summary>Shipped with ATLab, in the program folder; replaced by every update.</summary>
+    Shipped,
+
+    /// <summary>The user's own, in the user's profile folder; wins over a shipped profile with the same id.</summary>
+    User
+}
 
 /// <summary>
-/// Instrument profiles: the built-in ones (JSON resources in Assets/InstrumentProfiles) and JSON files of the user.
-/// A device of the Device Manager names either a built-in profile or a file; the profile's kind decides whether
-/// the device is an oscilloscope or a multimeter.
+/// A profile of the profile folders: its id (the file name without .json), the device family it covers, its kind and
+/// where it comes from. Name and kind are null if the file cannot be read; <see cref="Error"/> says why.
+/// </summary>
+public sealed record InstrumentProfileEntry(
+    string Id, string? Name, string? Kind, InstrumentProfileSource Source, string Path, string? Error);
+
+/// <summary>
+/// Instrument profiles. A device names a profile either by id or by the path of a file anywhere (e.g. a network
+/// drive). An id is looked up in the user's profile folder first, then in the profiles shipped next to the exe, so a
+/// user can adapt a shipped profile without touching the program folder, and updates still reach every profile the
+/// user did not adapt. The profile's kind decides whether the device is an oscilloscope or a multimeter.
 /// </summary>
 public static class InstrumentProfileService
 {
-    private const string ResourcePrefix = "ATLab.InstrumentProfiles.";
+    private const string FolderName = "InstrumentProfiles";
+    private const string Extension = ".json";
+
+    /// <summary>The profiles shipped with ATLab; written by the installer, not to be edited.</summary>
+    public static string ShippedFolder { get; } = Path.Combine(AppContext.BaseDirectory, FolderName);
+
+    /// <summary>The user's own profiles, next to the settings.</summary>
+    public static string UserFolder { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ATLab", FolderName);
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -28,18 +50,43 @@ public static class InstrumentProfileService
         AllowTrailingCommas = true
     };
 
-    private static readonly Lazy<IReadOnlyList<BuiltInInstrumentProfile>> BuiltInList = new(LoadBuiltInList);
-
     // Files are read again when they change, so an edited profile is used by the next step
     private static readonly Dictionary<string, (DateTime Modified, InstrumentProfile Profile)> FileCache = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly Dictionary<string, InstrumentProfile> BuiltInCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object CacheLock = new();
-
-    public static IReadOnlyList<BuiltInInstrumentProfile> BuiltIn => BuiltInList.Value;
 
     public static bool IsScope(Device device) => KindOf(device) == InstrumentProfile.OscilloscopeKind;
 
     public static bool IsMultimeter(Device device) => KindOf(device) == InstrumentProfile.MultimeterKind;
+
+    /// <summary>
+    /// The profiles of both folders, read now so files added or changed while ATLab runs are listed: one entry per
+    /// id, the user's profile in place of a shipped one with the same id.
+    /// </summary>
+    public static IReadOnlyList<InstrumentProfileEntry> Available()
+    {
+        var entries = new Dictionary<string, InstrumentProfileEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (folder, source) in new[] { (ShippedFolder, InstrumentProfileSource.Shipped), (UserFolder, InstrumentProfileSource.User) })
+        {
+            foreach (var path in FilesIn(folder))
+            {
+                var id = Path.GetFileNameWithoutExtension(path);
+                try
+                {
+                    var profile = LoadFile(path);
+                    entries[id] = new InstrumentProfileEntry(id, profile.Name, profile.Kind, source, path, null);
+                }
+                catch (Exception ex)
+                {
+                    entries[id] = new InstrumentProfileEntry(id, null, null, source, path, ex.Message);
+                }
+            }
+        }
+
+        return entries.Values
+            .OrderBy(e => e.Kind == InstrumentProfile.MultimeterKind ? 0 : e.Kind == InstrumentProfile.OscilloscopeKind ? 1 : 2)
+            .ThenBy(e => e.Name ?? e.Id, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
 
     /// <summary>The kind of the device's profile; null without a (valid) profile.</summary>
     public static string? KindOf(Device device)
@@ -64,7 +111,7 @@ public static class InstrumentProfileService
             $"Device '{device.Name}' is not {expected}: its profile '{profile.Value!.Name}' is for a {profile.Value.Kind}.");
     }
 
-    /// <summary>The profile of the device: its file if one is set, otherwise the built-in profile.</summary>
+    /// <summary>The profile of the device: its file if one is set, otherwise the profile with its id.</summary>
     public static OperationResult<InstrumentProfile> Resolve(Device device)
     {
         try
@@ -74,10 +121,11 @@ public static class InstrumentProfileService
 
             if (!string.IsNullOrWhiteSpace(device.InstrumentProfile))
             {
-                var builtIn = LoadBuiltIn(device.InstrumentProfile);
-                return builtIn != null
-                    ? OperationResult<InstrumentProfile>.Success(builtIn)
-                    : OperationResult<InstrumentProfile>.Failure($"Instrument profile '{device.InstrumentProfile}' is not known.");
+                var path = PathOf(device.InstrumentProfile);
+                return path != null
+                    ? OperationResult<InstrumentProfile>.Success(LoadFile(path))
+                    : OperationResult<InstrumentProfile>.Failure(
+                        $"Instrument profile '{device.InstrumentProfile}' is not known. Profiles are looked up in '{UserFolder}' and '{ShippedFolder}'.");
             }
 
             return OperationResult<InstrumentProfile>.Failure($"Device '{device.Name}' has no instrument profile.");
@@ -88,45 +136,80 @@ public static class InstrumentProfileService
         }
     }
 
-    /// <summary>A key that changes when the device gets another profile or its file is edited.</summary>
+    /// <summary>A key that changes when the device gets another profile or its file is edited, added or removed.</summary>
     public static string IdentityOf(Device device)
     {
-        if (!string.IsNullOrWhiteSpace(device.InstrumentProfilePath))
-        {
-            var modified = File.Exists(device.InstrumentProfilePath)
-                ? File.GetLastWriteTimeUtc(device.InstrumentProfilePath).Ticks
-                : 0;
-            return $"file:{device.InstrumentProfilePath}:{modified}";
-        }
+        var path = !string.IsNullOrWhiteSpace(device.InstrumentProfilePath)
+            ? device.InstrumentProfilePath
+            : PathOf(device.InstrumentProfile);
+        if (path == null)
+            return $"id:{device.InstrumentProfile}";
 
-        return $"builtin:{device.InstrumentProfile}";
+        var modified = File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks : 0;
+        return $"file:{path}:{modified}";
     }
 
-    /// <summary>The JSON text of a built-in profile, e.g. to save it as a file the user can change.</summary>
-    public static string? ReadBuiltInJson(string id)
+    /// <summary>
+    /// The file of the profile with this id: the user's if there is one, otherwise the shipped one; null if neither
+    /// exists.
+    /// </summary>
+    public static string? PathOf(string id)
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"{ResourcePrefix}{id}.json");
-        if (stream == null)
+        if (!IsValidId(id))
             return null;
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
 
-    private static InstrumentProfile? LoadBuiltIn(string id)
-    {
-        lock (CacheLock)
+        foreach (var folder in new[] { UserFolder, ShippedFolder })
         {
-            if (BuiltInCache.TryGetValue(id, out var cached))
-                return cached;
+            var path = Path.Combine(folder, id + Extension);
+            if (File.Exists(path))
+                return path;
         }
 
-        var json = ReadBuiltInJson(id);
-        if (json == null)
-            return null;
-        var profile = Parse(json, id);
-        lock (CacheLock)
-            BuiltInCache[id] = profile;
-        return profile;
+        return null;
+    }
+
+    /// <summary>
+    /// Copies a shipped profile into the user's profile folder, where it can be adapted and then replaces the shipped
+    /// one for every device with this id. An existing user profile is kept. Returns the user's file.
+    /// </summary>
+    public static string CopyToUserFolder(string id)
+    {
+        if (!IsValidId(id))
+            throw new ArgumentException($"'{id}' is not a valid profile id.", nameof(id));
+
+        var target = Path.Combine(UserFolder, id + Extension);
+        if (File.Exists(target))
+            return target;
+
+        var source = Path.Combine(ShippedFolder, id + Extension);
+        if (!File.Exists(source))
+            throw new FileNotFoundException($"Instrument profile '{id}' is not shipped with ATLab.");
+
+        Directory.CreateDirectory(UserFolder);
+        File.Copy(source, target);
+        return target;
+    }
+
+    // An id comes from a project file, so it must not reach outside the profile folders
+    private static bool IsValidId(string id) =>
+        !string.IsNullOrWhiteSpace(id)
+        && id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+        && id.IndexOfAny(['/', '\\']) < 0
+        && id != "." && id != "..";
+
+    private static IEnumerable<string> FilesIn(string folder)
+    {
+        try
+        {
+            return Directory.Exists(folder)
+                ? Directory.GetFiles(folder, "*" + Extension)
+                : [];
+        }
+        catch (Exception)
+        {
+            // an unreadable folder lists no profiles; a device using one of them reports it when its step runs
+            return [];
+        }
     }
 
     private static InstrumentProfile LoadFile(string path)
@@ -233,29 +316,5 @@ public static class InstrumentProfileService
                         $"Multimeter profile '{source}': option '{id}' of '{name}' has no commands and is used in none.");
             }
         }
-    }
-
-    private static IReadOnlyList<BuiltInInstrumentProfile> LoadBuiltInList()
-    {
-        var list = new List<BuiltInInstrumentProfile>();
-        foreach (var resource in Assembly.GetExecutingAssembly().GetManifestResourceNames()
-                     .Where(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal) && n.EndsWith(".json", StringComparison.Ordinal)))
-        {
-            var id = resource[ResourcePrefix.Length..^".json".Length];
-            try
-            {
-                var profile = LoadBuiltIn(id)!;
-                list.Add(new BuiltInInstrumentProfile(id, profile.Name, profile.Kind));
-            }
-            catch
-            {
-                // a broken built-in profile is a build error; it is left out rather than taking the list down
-            }
-        }
-
-        return list
-            .OrderBy(p => p.Kind == InstrumentProfile.MultimeterKind ? 0 : 1)
-            .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
     }
 }

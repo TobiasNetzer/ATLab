@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Ports;
@@ -16,10 +17,13 @@ using NationalInstruments.Visa;
 
 namespace ATLab.ViewModels;
 
-/// <summary>Entry of the instrument profile list: none, a built-in profile or a file of the user.</summary>
-public sealed record InstrumentProfileOption(string? BuiltInId, bool IsFile, string Display)
+/// <summary>
+/// Entry of the instrument profile list: none, a profile of the profile folders (by id) or a file anywhere. Source is
+/// null for an id that is in neither folder.
+/// </summary>
+public sealed record InstrumentProfileOption(string? ProfileId, bool IsFile, string Display, InstrumentProfileSource? Source = null)
 {
-    public bool IsNone => BuiltInId == null && !IsFile;
+    public bool IsNone => ProfileId == null && !IsFile;
 }
 
 /// <summary>
@@ -88,42 +92,63 @@ public partial class DeviceManagerViewModel : ViewModelBase
         _loggingService = loggingService;
         _projectModel = projectModel;
         _fileDialogService = fileDialogService;
-
-        InstrumentProfileOptions =
-        [
-            new InstrumentProfileOption(null, false, LocalizationService.Instance["InstrumentProfile_None"]),
-            .. InstrumentProfileService.BuiltIn.Select(p => new InstrumentProfileOption(p.Id, false,
-                $"{p.Name} ({LocalizationService.Instance.GetString($"InstrumentKind_{p.Kind}")})")),
-            new InstrumentProfileOption(null, true, LocalizationService.Instance["InstrumentProfile_File"])
-        ];
     }
 
     // ----- Instrument profile -----
 
-    public List<InstrumentProfileOption> InstrumentProfileOptions { get; }
+    /// <summary>None, the profiles of both profile folders and "Profile file"; read again whenever a device is selected.</summary>
+    [ObservableProperty]
+    private List<InstrumentProfileOption> _instrumentProfileOptions = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInstrumentProfileFile), nameof(IsBuiltInInstrumentProfile))]
+    [NotifyPropertyChangedFor(nameof(IsInstrumentProfileFile), nameof(IsShippedInstrumentProfile))]
     private InstrumentProfileOption? _selectedInstrumentProfileOption;
 
     public bool IsInstrumentProfileFile => SelectedInstrumentProfileOption?.IsFile == true;
 
-    public bool IsBuiltInInstrumentProfile => SelectedInstrumentProfileOption?.BuiltInId != null;
+    /// <summary>A shipped profile the user has not adapted yet: it can be copied into the user's folder.</summary>
+    public bool IsShippedInstrumentProfile => SelectedInstrumentProfileOption?.Source == InstrumentProfileSource.Shipped;
 
     private bool _isLoadingInstrumentProfile;
 
+    /// <summary>Lists the profile folders again and selects the device's profile.</summary>
     private void LoadInstrumentProfileOption()
     {
         _isLoadingInstrumentProfile = true;
         try
         {
             var device = SelectedDevice;
+            var loc = LocalizationService.Instance;
+            var options = new List<InstrumentProfileOption> { new(null, false, loc["InstrumentProfile_None"]) };
+            foreach (var entry in InstrumentProfileService.Available())
+            {
+                var details = new List<string>();
+                if (entry.Kind != null)
+                    details.Add(loc.GetString($"InstrumentKind_{entry.Kind}"));
+                if (entry.Source == InstrumentProfileSource.User)
+                    details.Add(loc["InstrumentProfile_Own"]);
+                if (entry.Error != null)
+                    details.Add(loc["InstrumentProfile_Invalid"]);
+                options.Add(new InstrumentProfileOption(entry.Id, false,
+                    $"{entry.Name ?? entry.Id} ({string.Join(", ", details)})", entry.Source));
+            }
+
+            // A project from another PC can name a profile this PC does not have; it stays selected, marked as missing
+            if (device is { InstrumentProfilePath.Length: 0, InstrumentProfile.Length: > 0 }
+                && options.All(o => !string.Equals(o.ProfileId, device.InstrumentProfile, StringComparison.OrdinalIgnoreCase)))
+                options.Add(new InstrumentProfileOption(device.InstrumentProfile, false,
+                    $"{device.InstrumentProfile} ({loc["InstrumentProfile_Missing"]})"));
+
+            options.Add(new InstrumentProfileOption(null, true, loc["InstrumentProfile_File"]));
+            InstrumentProfileOptions = options;
+
             SelectedInstrumentProfileOption = device == null
                 ? null
                 : device.InstrumentProfilePath.Length > 0
-                    ? InstrumentProfileOptions.First(o => o.IsFile)
-                    : InstrumentProfileOptions.FirstOrDefault(o => o.BuiltInId == device.InstrumentProfile && o.BuiltInId != null)
-                      ?? InstrumentProfileOptions[0];
+                    ? options.First(o => o.IsFile)
+                    : options.FirstOrDefault(o => o.ProfileId != null
+                                                  && string.Equals(o.ProfileId, device.InstrumentProfile, StringComparison.OrdinalIgnoreCase))
+                      ?? options[0];
         }
         finally
         {
@@ -143,7 +168,7 @@ public partial class DeviceManagerViewModel : ViewModelBase
         }
 
         device.InstrumentProfilePath = string.Empty;
-        device.InstrumentProfile = value.BuiltInId ?? string.Empty;
+        device.InstrumentProfile = value.ProfileId ?? string.Empty;
     }
 
     [RelayCommand]
@@ -161,33 +186,60 @@ public partial class DeviceManagerViewModel : ViewModelBase
         LoadInstrumentProfileOption();
     }
 
-    /// <summary>Saves the selected built-in profile as a file and lets the device use that file, to be adapted.</summary>
+    /// <summary>
+    /// Copies the selected shipped profile into the user's profile folder and shows it there, to be adapted. The
+    /// device keeps the id, which now names the user's copy.
+    /// </summary>
     [RelayCommand]
-    private async Task SaveInstrumentProfile()
+    private void AdaptInstrumentProfile()
     {
-        if (SelectedDevice is not { } device || SelectedInstrumentProfileOption?.BuiltInId is not { } id)
-            return;
-
-        var json = InstrumentProfileService.ReadBuiltInJson(id);
-        if (json == null)
-            return;
-
-        var file = await _fileDialogService.SaveFileAsync(LocalizationService.Instance["ToolTip_SaveInstrumentProfile"],
-            $"{id}.json", "json", ["json"]);
-        if (file == null)
+        if (SelectedInstrumentProfileOption is not { ProfileId: { } id, Source: InstrumentProfileSource.Shipped })
             return;
 
         try
         {
-            await File.WriteAllTextAsync(file.Path.LocalPath, json);
-            device.InstrumentProfile = string.Empty;
-            device.InstrumentProfilePath = file.Path.LocalPath;
+            var path = InstrumentProfileService.CopyToUserFolder(id);
             LoadInstrumentProfileOption();
+            ShowInFileManager(path);
         }
         catch (Exception ex)
         {
-            _loggingService.Error($"Failed to save the instrument profile: {ex.Message}");
+            _loggingService.Error($"Failed to copy the instrument profile: {ex.Message}");
         }
+    }
+
+    /// <summary>Opens the user's profile folder, where own profiles are added.</summary>
+    [RelayCommand]
+    private void OpenInstrumentProfileFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(InstrumentProfileService.UserFolder);
+            var path = SelectedInstrumentProfileOption is { ProfileId: { } id, Source: InstrumentProfileSource.User }
+                ? InstrumentProfileService.PathOf(id)
+                : null;
+            ShowInFileManager(path ?? InstrumentProfileService.UserFolder);
+        }
+        catch (Exception ex)
+        {
+            _loggingService.Error($"Failed to open the instrument profile folder: {ex.Message}");
+        }
+    }
+
+    /// <summary>Opens a folder, or the folder of a file with the file selected (Windows).</summary>
+    private static void ShowInFileManager(string path)
+    {
+        if (File.Exists(path) && OperatingSystem.IsWindows())
+        {
+            Process.Start("explorer.exe", $"/select,\"{path}\"");
+            return;
+        }
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = File.Exists(path) ? Path.GetDirectoryName(path)! : path,
+            UseShellExecute = true
+        });
     }
     
     [RelayCommand]

@@ -279,12 +279,21 @@
                                 </ComboBox>
                                 <Button Background="{DynamicResource ButtonBackground}"
                                         Classes="Icon"
-                                        ToolTip.Tip="{helpers:Localize ToolTip_SaveInstrumentProfile}"
-                                        Command="{Binding SaveInstrumentProfileCommand}"
-                                        IsVisible="{Binding IsBuiltInInstrumentProfile}"
+                                        ToolTip.Tip="{helpers:Localize ToolTip_AdaptInstrumentProfile}"
+                                        Command="{Binding AdaptInstrumentProfileCommand}"
+                                        IsVisible="{Binding IsShippedInstrumentProfile}"
                                         Width="35" Height="35">
                                     <shadui:ButtonAssist.Icon>
-                                        <ContentControl Content="{LucideIconContent Save}"/>
+                                        <ContentControl Content="{LucideIconContent Copy}"/>
+                                    </shadui:ButtonAssist.Icon>
+                                </Button>
+                                <Button Background="{DynamicResource ButtonBackground}"
+                                        Classes="Icon"
+                                        ToolTip.Tip="{helpers:Localize ToolTip_OpenInstrumentProfileFolder}"
+                                        Command="{Binding OpenInstrumentProfileFolderCommand}"
+                                        Width="35" Height="35">
+                                    <shadui:ButtonAssist.Icon>
+                                        <ContentControl Content="{LucideIconContent FolderCog}"/>
                                     </shadui:ButtonAssist.Icon>
                                 </Button>
                             </StackPanel>

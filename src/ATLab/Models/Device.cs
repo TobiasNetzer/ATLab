@@ -41,13 +41,13 @@ public partial class Device : ObservableObject
     private DeviceConfiguration _configuration = new();
 
     /// <summary>
-    /// Id of the built-in instrument profile (oscilloscope or multimeter); empty if the device has none or uses a
-    /// profile file.
+    /// Id of the instrument profile (oscilloscope or multimeter) in the profile folders: the user's folder first, then
+    /// the profiles shipped with ATLab. Empty if the device has none or uses a profile file.
     /// </summary>
     [ObservableProperty]
     private string _instrumentProfile = string.Empty;
 
-    /// <summary>Instrument profile file of the user; takes precedence over the built-in profile.</summary>
+    /// <summary>Instrument profile file anywhere, e.g. on a network drive; takes precedence over the id.</summary>
     [ObservableProperty]
     private string _instrumentProfilePath = string.Empty;
 

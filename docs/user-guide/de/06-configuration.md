@@ -101,13 +101,16 @@ Schritte verweisen über eine interne ID auf Geräte; Umbenennen eines Geräts s
 
 ### Geräteprofil
 
-Messgeräte verschiedener Hersteller verstehen unterschiedliche Befehle. Ein Geräteprofil beschreibt, welche Befehle eine Gerätefamilie erwartet; erst damit können [Multimeter](09-evaluation-sources.md#multimeter)- und [Oszilloskop](09-evaluation-sources.md#oszilloskop)-Schritte das Gerät nutzen. Das Feld **Geräteprofil** listet die mitgelieferten Profile zusammen mit ihrer Geräteart:
+Messgeräte verschiedener Hersteller verstehen unterschiedliche Befehle. Ein Geräteprofil beschreibt, welche Befehle eine Gerätefamilie erwartet; erst damit können [Multimeter](09-evaluation-sources.md#multimeter)- und [Oszilloskop](09-evaluation-sources.md#oszilloskop)-Schritte das Gerät nutzen. Das Feld **Geräteprofil** listet die mitgelieferten und Ihre eigenen Profile, jeweils mit der Geräteart:
 
 | Auswahl | Wirkung |
 |---------|---------|
 | **Keins** | Das Gerät ist kein Messgerät (Standard). Skript- und Gerätebefehl-Schritte können es trotzdem ansprechen. |
-| Ein mitgeliefertes Profil, z. B. **Rigol DM858 / DM858E (Multimeter)** | Befehle für diese Gerätefamilie, die ATLab mitbringt. Mit der Speichern-Schaltfläche daneben sichern Sie das Profil als Datei, die Sie anpassen können; das Gerät verwendet danach diese Datei. |
-| **Profildatei** | Eine eigene JSON-Datei, auszuwählen über die Ordner-Schaltfläche. Liegt die Datei im Projektordner, wird ihr Pfad relativ gespeichert, sodass sich das Projekt samt Datei verschieben lässt. Änderungen an der Datei gelten ab dem nächsten Schritt. |
+| Ein mitgeliefertes Profil, z. B. **Rigol DM858 / DM858E (Multimeter)** | Befehle für diese Gerätefamilie, die ATLab mitbringt. Die Kopieren-Schaltfläche daneben legt eine Kopie in Ihrem Profilordner an, die Sie dort anpassen können. |
+| Ein eigenes Profil, z. B. **Rigol DM858 / DM858E (Multimeter, eigenes)** | Ein Profil aus Ihrem Profilordner. |
+| **Profildatei** | Eine JSON-Datei an beliebiger Stelle, etwa auf einem Netzlaufwerk, das sich mehrere Prüfplätze teilen. Sie wählen sie über die Ordner-Schaltfläche aus. Liegt die Datei im Projektordner, wird ihr Pfad relativ gespeichert, sodass sich das Projekt samt Datei verschieben lässt. |
+
+Die mitgelieferten Profile liegen im Ordner `InstrumentProfiles` neben `ATLab.exe`; jedes Update ersetzt sie. Eigene Profile gehören nach `%LOCALAPPDATA%\ATLab\InstrumentProfiles`, den die Ordner-Schaltfläche neben der Liste öffnet. Jede JSON-Datei dort erscheint in der Liste. Trägt eine denselben Dateinamen wie ein mitgeliefertes Profil, ersetzt sie dieses für alle Geräte, die es verwenden. Das Projekt speichert nur den Dateinamen; auf einem anderen PC nutzt das Gerät also das dortige Profil gleichen Namens. Fehlt es dort, steht es als *nicht gefunden* in der Liste, eine unlesbare Datei als *fehlerhaft*. Änderungen an einem Profil gelten ab dem nächsten Schritt.
 
 Multimeter funktionieren an jeder Schnittstelle. Oszilloskope brauchen TCP/IP oder VISA, weil sie die Kurve als Binärblock senden.
 
@@ -176,7 +179,7 @@ Der Schritteditor bietet nur die Funktionen, Messbereiche und Optionen an, die d
 
 Die Befehle gehen in dieser Reihenfolge hinaus: `configure`, der Messbereich, dann die Optionen. ATLab sendet die Einstellungen nur, wenn sie sich vom vorigen Multimeter-Schritt unterscheiden oder wenn zwischendurch ein Skript- oder Gerätebefehl-Schritt mit dem Gerät gesprochen hat. Sonst misst der Schritt nur, was bei langen Abläufen viel Zeit spart.
 
-> **Hinweis:** Die mitgelieferten Multimeter-Profile entstanden anhand der Programmierhandbücher und wurden nur gegen ein simuliertes Gerät getestet; die Profile für DMM6500 und DM3058 sogar ohne vollständiges Handbuch. Lehnt Ihr Multimeter einen Befehl ab, zeigen die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) des fehlgeschlagenen Schritts, welcher es war; korrigieren Sie ihn dann in einer Profildatei.
+> **Hinweis:** Die mitgelieferten Multimeter-Profile entstanden anhand der Programmierhandbücher und wurden nur gegen ein simuliertes Gerät getestet; die Profile für DMM6500 und DM3058 sogar ohne vollständiges Handbuch. Lehnt Ihr Multimeter einen Befehl ab, zeigen die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) des fehlgeschlagenen Schritts, welcher es war; korrigieren Sie ihn dann in Ihrer Kopie des Profils.
 
 #### Oszilloskop-Profile
 
@@ -192,7 +195,7 @@ Mitgelieferte Oszilloskop-Profile:
 | **Tektronix TBS1000C / TBS2000B** | Tektronix TBS1000C und TBS2000B | Die Triggerflanke **Beide** steht nicht zur Verfügung. Wie bei der MSO-Serie keine Fehlerprüfung. |
 | **Tektronix MSO 4/5/6 Series** | Tektronix MSO44/46, MSO54/56/58, MSO64 | Der Trigger `EXT` ist der AUX-Eingang. Diese Geräte haben keine Fehlerwarteschlange, die zur Prüfung von ATLab passt; ein abgelehnter Befehl wird daher nicht gemeldet, und der Schritt scheitert dann an einem fehlenden Trigger oder an falschen Werten. |
 
-Für ein Oszilloskop ohne mitgeliefertes Profil speichern Sie ein vorhandenes Profil als Datei und passen dessen Befehle anhand des Programmierhandbuchs an. Oszilloskope von Siglent, Owon, Hantek, UNI-T und GW Instek lassen sich noch nicht beschreiben: Sie senden den Kurvenkopf als Binärblock, stellen den Daten Text voran oder verwenden ein eigenes Datenformat.
+Für ein Oszilloskop ohne mitgeliefertes Profil kopieren Sie ein vorhandenes Profil in Ihren Profilordner, benennen die Datei um und passen ihre Befehle anhand des Programmierhandbuchs an. Oszilloskope von Siglent, Owon, Hantek, UNI-T und GW Instek lassen sich noch nicht beschreiben: Sie senden den Kurvenkopf als Binärblock, stellen den Daten Text voran oder verwenden ein eigenes Datenformat.
 
 **Oszilloskop-Profildatei**
 
@@ -244,7 +247,7 @@ Für ein Oszilloskop ohne mitgeliefertes Profil speichern Sie ein vorhandenes Pr
 
 Platzhalter in Befehlen: `{channel}`, `{coupling}`, `{verticalScale}`, `{verticalOffset}`, `{timeScale}`, `{timePosition}`, `{triggerSource}`, `{triggerSlope}`, `{triggerMode}`, `{triggerLevel}`. Zahlen werden mit Dezimalpunkt geschrieben. `{-verticalOffset}`, `{-timePosition}` und `{-triggerLevel}` senden den negierten Wert – für Oszilloskope, die andersherum zählen. `{verticalPosition}` liefert den Offset als vertikale Position in Teilungen (−Offset ÷ V/Div), für Oszilloskope, die nur eine Positionseinstellung kennen.
 
-> **Hinweis:** Die mitgelieferten Profile entstanden anhand der Programmierhandbücher und wurden nur gegen ein simuliertes Oszilloskop getestet. Prüfen Sie an Ihrem Gerät das Vorzeichen von Offset und Position. Lehnt Ihr Oszilloskop einen Befehl ab, zeigen die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) des fehlgeschlagenen Schritts, welcher es war; korrigieren Sie ihn dann in einer Profildatei.
+> **Hinweis:** Die mitgelieferten Profile entstanden anhand der Programmierhandbücher und wurden nur gegen ein simuliertes Oszilloskop getestet. Prüfen Sie an Ihrem Gerät das Vorzeichen von Offset und Position. Lehnt Ihr Oszilloskop einen Befehl ab, zeigen die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) des fehlgeschlagenen Schritts, welcher es war; korrigieren Sie ihn dann in Ihrer Kopie des Profils.
 
 ### Verbindungsverwaltung
 

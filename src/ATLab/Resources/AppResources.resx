@@ -2063,8 +2063,20 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="ToolTip_SelectInstrumentProfileFile" xml:space="preserve">
     <value>Select a profile file</value>
   </data>
-  <data name="ToolTip_SaveInstrumentProfile" xml:space="preserve">
-    <value>Saves the profile as a file you can adapt</value>
+  <data name="ToolTip_AdaptInstrumentProfile" xml:space="preserve">
+    <value>Copies the profile into your profile folder to adapt it</value>
+  </data>
+  <data name="ToolTip_OpenInstrumentProfileFolder" xml:space="preserve">
+    <value>Opens your profile folder</value>
+  </data>
+  <data name="InstrumentProfile_Own" xml:space="preserve">
+    <value>own</value>
+  </data>
+  <data name="InstrumentProfile_Invalid" xml:space="preserve">
+    <value>invalid</value>
+  </data>
+  <data name="InstrumentProfile_Missing" xml:space="preserve">
+    <value>not found</value>
   </data>
   <data name="Label_IncludeScopeWaveformsInReport" xml:space="preserve">
     <value>Include oscilloscope waveforms</value>

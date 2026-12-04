@@ -101,13 +101,16 @@ Steps refer to devices by an internal ID, so renaming a device does not break th
 
 ### Instrument profile
 
-Instruments of different makers use different commands. An instrument profile tells ATLab which commands an instrument family understands; with it, a device can be used by [Multimeter](09-evaluation-sources.md#multimeter) and [Oscilloscope](09-evaluation-sources.md#oscilloscope) steps. The field **Instrument profile** lists the built-in profiles with their kind:
+Instruments of different makers use different commands. An instrument profile tells ATLab which commands an instrument family understands; with it, a device can be used by [Multimeter](09-evaluation-sources.md#multimeter) and [Oscilloscope](09-evaluation-sources.md#oscilloscope) steps. The field **Instrument profile** lists the built-in profiles and your own, each with its kind:
 
 | Choice | Effect |
 |--------|--------|
 | **None** | The device is no instrument (default). Script and Device Command steps can still use it. |
-| A built-in profile, e.g. **Rigol DM858 / DM858E (Multimeter)** | Commands for this instrument family, shipped with ATLab. The save button next to it saves the profile as a file you can adapt and switches the device to that file. |
-| **Profile file** | A JSON file of your own. Pick it with the folder button. Files inside the project folder are stored relatively, so the project can be moved together with them. Changes to the file apply at the next step. |
+| A built-in profile, e.g. **Rigol DM858 / DM858E (Multimeter)** | Commands for this instrument family, shipped with ATLab. The copy button next to it copies the profile into your profile folder, where you can adapt it. |
+| An own profile, e.g. **Rigol DM858 / DM858E (Multimeter, own)** | A profile from your profile folder. |
+| **Profile file** | A JSON file anywhere, e.g. on a network drive shared by several test stations. Pick it with the folder button. Files inside the project folder are stored relatively, so the project can be moved together with them. |
+
+Built-in profiles are in the `InstrumentProfiles` folder next to `ATLab.exe`, and every update replaces them. Your own profiles go in `%LOCALAPPDATA%\ATLab\InstrumentProfiles`; the folder button next to the list opens it. Every JSON file there is listed. If one has the same file name as a built-in profile, it replaces that profile for every device that uses it. The project stores only the file name, so on another PC the device uses the profile of the same name there. A name that PC does not have is listed as *not found*, and a file that cannot be read as *invalid*. Changes to a profile apply at the next step.
 
 Multimeters work over every interface; oscilloscopes need TCP/IP or VISA, because they send the waveform as a binary block.
 
@@ -176,7 +179,7 @@ The step editor only offers the functions, ranges and options of the selected me
 
 Commands are sent in this order: `configure`, the range, then the options. The setup is only sent when it differs from the previous multimeter step or when a Script or Device Command step has talked to the meter in between; otherwise the step only reads, which saves a lot of time in long sequences.
 
-> **Note:** The built-in multimeter profiles were written from the programming manuals and only tested against a simulated meter; the DMM6500 and DM3058 profiles also without their full manuals. If your meter rejects a command, the [result details](08-building-test-sequences.md#result-details) of the failed step show which one; correct it in a profile file.
+> **Note:** The built-in multimeter profiles were written from the programming manuals and only tested against a simulated meter; the DMM6500 and DM3058 profiles also without their full manuals. If your meter rejects a command, the [result details](08-building-test-sequences.md#result-details) of the failed step show which one; correct it in your own copy of the profile.
 
 #### Oscilloscope profiles
 
@@ -192,7 +195,7 @@ Built-in oscilloscope profiles:
 | **Tektronix TBS1000C / TBS2000B** | Tektronix TBS1000C and TBS2000B | Trigger slope **Both** is not available. No error check, as with the MSO series. |
 | **Tektronix MSO 4/5/6 Series** | Tektronix MSO44/46, MSO54/56/58, MSO64 | The trigger `EXT` is the AUX input. These scopes have no error queue that fits ATLab's check, so a rejected command is not reported; the step then fails with a missing trigger or wrong values. |
 
-For a scope that is not built in, save a built-in profile as a file and change its commands following the scope's programming manual. Siglent, Owon, Hantek, UNI-T and GW Instek scopes cannot be described yet: they send the waveform header as a binary block, put text in front of the data or use their own data format.
+For a scope that is not built in, copy a built-in profile into your profile folder, rename the file and change its commands following the scope's programming manual. Siglent, Owon, Hantek, UNI-T and GW Instek scopes cannot be described yet: they send the waveform header as a binary block, put text in front of the data or use their own data format.
 
 **Oscilloscope profile file**
 
@@ -244,7 +247,7 @@ For a scope that is not built in, save a built-in profile as a file and change i
 
 Placeholders in commands: `{channel}`, `{coupling}`, `{verticalScale}`, `{verticalOffset}`, `{timeScale}`, `{timePosition}`, `{triggerSource}`, `{triggerSlope}`, `{triggerMode}`, `{triggerLevel}`. Numbers are written with a decimal point. `{-verticalOffset}`, `{-timePosition}` and `{-triggerLevel}` send the negated value, for scopes that count the other way. `{verticalPosition}` gives the offset as vertical position in divisions (−offset ÷ V/div), for scopes that only have a position setting.
 
-> **Note:** The built-in profiles were written from the programming manuals and only tested against a simulated scope. Check the sign of offset and position on your scope. If your scope rejects a command, the [result details](08-building-test-sequences.md#result-details) of the failed step show which one; correct it in a profile file.
+> **Note:** The built-in profiles were written from the programming manuals and only tested against a simulated scope. Check the sign of offset and position on your scope. If your scope rejects a command, the [result details](08-building-test-sequences.md#result-details) of the failed step show which one; correct it in your own copy of the profile.
 
 ### Connection handling
 

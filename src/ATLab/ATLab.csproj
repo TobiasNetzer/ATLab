@@ -20,7 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Include="Assets\**" Exclude="Assets\InstrumentProfiles\**" />
     <AssemblyMetadata Include="BuildDate" Value="$(BuildDate)" />
   </ItemGroup>
 
@@ -53,6 +53,14 @@
     <EmbeddedResource Include="Assets\Fail.png" />
     <EmbeddedResource Include="Assets\Pass.png" />
     <EmbeddedResource Include="Assets\AppIcon.png" />
-    <EmbeddedResource Include="Assets\InstrumentProfiles\*.json" LogicalName="ATLab.InstrumentProfiles.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Shipped instrument profiles: files next to the exe, so an update replaces them and a profile can be changed
+       without a rebuild. The user's own profiles live in %LOCALAPPDATA%\ATLab\InstrumentProfiles. -->
+  <ItemGroup>
+    <None Update="Assets\InstrumentProfiles\*.json"
+          Link="InstrumentProfiles\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
