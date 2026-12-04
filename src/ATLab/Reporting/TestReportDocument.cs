@@ -14,9 +14,9 @@ public class TestReportDocument : IDocument
     private readonly TestReportComposer _composer;
 
     public TestReportDocument(List<TestStepViewModel> testResults, int failedExcludedSteps, TestInfo testInfo, IHardwareInfo hardwareInfo, bool isSimulation, List<DeviceIdentification> deviceIdentification,
-        IReadOnlyList<ReportBoardView>? boardViews = null)
+        IReadOnlyList<ReportBoardView>? boardViews = null, IReadOnlyList<ReportScopeView>? scopeViews = null)
     {
-        _composer = new TestReportComposer(testResults, failedExcludedSteps, testInfo, hardwareInfo, isSimulation, deviceIdentification, boardViews);
+        _composer = new TestReportComposer(testResults, failedExcludedSteps, testInfo, hardwareInfo, isSimulation, deviceIdentification, boardViews, scopeViews);
     }
 
     public void Compose(IDocumentContainer container)

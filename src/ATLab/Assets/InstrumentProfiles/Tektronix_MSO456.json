@@ -1,0 +1,49 @@
+{
+  "kind": "oscilloscope",
+  "name": "Tektronix MSO 4/5/6 Series",
+  "channels": 4,
+  "configure": [
+    "HEADer OFF",
+    "ACQuire:MODe SAMple",
+    "DISplay:GLObal:CH{channel}:STATE ON",
+    "CH{channel}:COUPling {coupling}",
+    "CH{channel}:SCAle {verticalScale}",
+    "CH{channel}:POSition 0",
+    "CH{channel}:OFFSet {verticalOffset}",
+    "HORizontal:SCAle {timeScale}",
+    "HORizontal:DELay:MODe ON",
+    "HORizontal:DELay:TIMe {timePosition}",
+    "TRIGger:A:TYPe EDGE",
+    "TRIGger:A:MODe {triggerMode}",
+    "TRIGger:A:EDGE:SOUrce {triggerSource}",
+    "TRIGger:A:EDGE:SLOpe {triggerSlope}",
+    "{triggerSource|levelCommand} {triggerLevel}"
+  ],
+  "maps": {
+    "triggerMode": { "NORMAL": "NORMal", "AUTO": "AUTO" },
+    "triggerSource": { "CH1": "CH1", "CH2": "CH2", "CH3": "CH3", "CH4": "CH4", "EXT": "AUX" },
+    "triggerSlope": { "RISING": "RISe", "FALLING": "FALL", "EITHER": "EITHer" },
+    "levelCommand": {
+      "CH1": "TRIGger:A:LEVel:CH1", "CH2": "TRIGger:A:LEVel:CH2", "CH3": "TRIGger:A:LEVel:CH3", "CH4": "TRIGger:A:LEVel:CH4",
+      "EXT": "TRIGger:AUXLevel"
+    }
+  },
+  "errorQuery": "",
+  "arm": [ "*CLS", "ACQuire:STOPAfter SEQuence", "ACQuire:STATE ON", "*OPC" ],
+  "armDelayMs": 200,
+  "complete": { "query": "*ESR?", "mask": 1, "pollIntervalMs": 50 },
+  "stop": [ "ACQuire:STATE OFF" ],
+  "fetch": {
+    "setup": [ "DATa:SOUrce CH{channel}", "DATa:ENCdg SRIbinary", "WFMOutpre:BYT_Nr 2", "DATa:STARt 1", "DATa:STOP 1000000000" ],
+    "header": {
+      "query": ":WFMOutpre:XINcr?;:WFMOutpre:XZEro?;:WFMOutpre:PT_Off?;:WFMOutpre:YMUlt?;:WFMOutpre:YOFf?;:WFMOutpre:YZEro?;:WFMOutpre:NR_Pt?",
+      "separators": ";",
+      "xIncrement": 0, "xOrigin": 1, "xReference": 2, "yIncrement": 3, "yReference": 4, "yOrigin": 5, "points": 6
+    },
+    "data": "CURVe?",
+    "format": "int16",
+    "byteOrder": "little",
+    "timeoutMs": 30000
+  },
+  "queryTimeoutMs": 2000
+}

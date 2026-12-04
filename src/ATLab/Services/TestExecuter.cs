@@ -26,6 +26,8 @@ public class TestExecutor : ITestExecutor
     private readonly ProjectSettings _projectSettings;
     private readonly ICommandExecutor _commandExecutor;
     private readonly IBoundaryScanTestSession _boundaryScanSession;
+    private readonly IScopeSession _scopeSession;
+    private readonly IInstrumentProvider _instruments;
 
     private CancellationTokenSource? _cts;
     private bool _repeatTest;
@@ -56,7 +58,9 @@ public class TestExecutor : ITestExecutor
         IMessageBoxService messageBoxService,
         ProjectModel projectModel,
         ICommandExecutor commandExecutor,
-        IBoundaryScanTestSession boundaryScanSession)
+        IBoundaryScanTestSession boundaryScanSession,
+        IScopeSession scopeSession,
+        IInstrumentProvider instruments)
     {
         _testHardware = hardwareAccessor.Hardware;
         _runner = runner;
@@ -66,6 +70,8 @@ public class TestExecutor : ITestExecutor
         _projectSettings = projectModel.Settings;
         _commandExecutor = commandExecutor;
         _boundaryScanSession = boundaryScanSession;
+        _scopeSession = scopeSession;
+        _instruments = instruments;
     }
 
     private void ResetRelayClearFlag() => _relayStatesCleared = false;
@@ -123,6 +129,9 @@ public class TestExecutor : ITestExecutor
         await Task.Delay(200);
 
         _cts = new CancellationTokenSource();
+        // "Use previous capture" never evaluates a waveform of an earlier run
+        _scopeSession.Reset();
+        _instruments.BeginRun();
         OnTestStarted();
 
         try
@@ -144,6 +153,8 @@ public class TestExecutor : ITestExecutor
             await _boundaryScanSession.EndAsync();
             await EnsureRelayStatesClearedAsync();
             await _commandExecutor.ReleaseDeviceAsync();
+            // Released devices may be changed by hand, the next step resets and sets them up again
+            _instruments.BeginRun();
             await OnTestCompleted();
             _cts?.Dispose();
             _cts = null;
@@ -234,6 +245,7 @@ public class TestExecutor : ITestExecutor
         await _boundaryScanSession.EndAsync();
         await EnsureRelayStatesClearedAsync();
         await _commandExecutor.ReleaseDeviceAsync();
+        _instruments.BeginRun();
     }
     
     public void RequestBreakRepeat() => _breakRepeatRequested = true;

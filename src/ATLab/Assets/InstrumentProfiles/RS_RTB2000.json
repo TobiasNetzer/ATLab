@@ -1,0 +1,40 @@
+{
+  "kind": "oscilloscope",
+  "name": "R&S RTB2000",
+  "channels": 4,
+  "configure": [
+    "CHAN{channel}:STAT ON",
+    "CHAN{channel}:TYPE SAMP",
+    "CHAN{channel}:COUP {coupling}",
+    "CHAN{channel}:SCAL {verticalScale}",
+    "CHAN{channel}:OFFS {verticalOffset}",
+    "TIM:SCAL {timeScale}",
+    "TIM:POS {timePosition}",
+    "TRIG:A:TYPE EDGE",
+    "TRIG:A:MODE {triggerMode}",
+    "TRIG:A:SOUR {triggerSource}",
+    "TRIG:A:EDGE:SLOP {triggerSlope}",
+    "TRIG:A:LEV{triggerSource|levelIndex}:VAL {triggerLevel}"
+  ],
+  "maps": {
+    "coupling": { "DC": "DCL", "AC": "ACL" },
+    "triggerMode": { "NORMAL": "NORM", "AUTO": "AUTO" },
+    "triggerSource": { "CH1": "CH1", "CH2": "CH2", "CH3": "CH3", "CH4": "CH4", "EXT": "EXT" },
+    "triggerSlope": { "RISING": "POS", "FALLING": "NEG", "EITHER": "EITH" },
+    "levelIndex": { "CH1": "1", "CH2": "2", "CH3": "3", "CH4": "4", "EXT": "5" }
+  },
+  "errorQuery": "SYST:ERR?",
+  "arm": [ "*CLS", "SING", "*OPC" ],
+  "armDelayMs": 100,
+  "complete": { "query": "*ESR?", "mask": 1, "pollIntervalMs": 50 },
+  "stop": [ "STOP" ],
+  "fetch": {
+    "setup": [ "FORM REAL,32", "FORM:BORD LSBF", "CHAN{channel}:DATA:POIN DMAX" ],
+    "header": { "query": "CHAN{channel}:DATA:HEAD?", "xStart": 0, "xStop": 1, "points": 2, "valuesPerSample": 3 },
+    "data": "CHAN{channel}:DATA?",
+    "format": "float32",
+    "byteOrder": "little",
+    "timeoutMs": 20000
+  },
+  "queryTimeoutMs": 2000
+}

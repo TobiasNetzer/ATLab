@@ -53,5 +53,6 @@
     <EmbeddedResource Include="Assets\Fail.png" />
     <EmbeddedResource Include="Assets\Pass.png" />
     <EmbeddedResource Include="Assets\AppIcon.png" />
+    <EmbeddedResource Include="Assets\InstrumentProfiles\*.json" LogicalName="ATLab.InstrumentProfiles.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

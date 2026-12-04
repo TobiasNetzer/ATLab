@@ -635,10 +635,13 @@
                           Height="10"
                           Background="Transparent"
                           ResizeDirection="Rows"
-                          IsVisible="{Binding BoardViewer.IsVisible}"/>
+                          IsVisible="{Binding IsBottomPanelVisible}"/>
+
+            <!-- Board view and scope view side by side; the scope view only for scope steps -->
+            <Grid Grid.Row="2" x:Name="BottomArea" ColumnDefinitions="*,Auto,*">
 
             <!-- Board view: where the selected (or running) step connects to the board -->
-            <Border Grid.Row="2"
+            <Border Grid.Column="0"
                     x:Name="BoardPanel"
                     BorderThickness="2"
                     BorderBrush="{DynamicResource OutlineColor}"
@@ -865,6 +868,94 @@
                                    IsVisible="{Binding BoardViewer.ShowBoard}"/>
                 </Grid>
             </Border>
+
+            <GridSplitter Grid.Column="1"
+                          x:Name="ScopeSplitter"
+                          Width="10"
+                          Background="Transparent"
+                          ResizeDirection="Columns">
+                <GridSplitter.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="BoardViewer.IsVisible"/>
+                        <Binding Path="ScopeViewer.IsVisible"/>
+                    </MultiBinding>
+                </GridSplitter.IsVisible>
+            </GridSplitter>
+
+            <!-- Scope view: the waveform of the selected (or running) scope step -->
+            <Border Grid.Column="2"
+                    x:Name="ScopePanel"
+                    BorderThickness="2"
+                    BorderBrush="{DynamicResource OutlineColor}"
+                    CornerRadius="10"
+                    ClipToBounds="True"
+                    IsVisible="{Binding ScopeViewer.IsVisible}">
+                <Grid RowDefinitions="Auto,*">
+
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="10,6,8,4">
+                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ScopeViewer.Title}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Classes.ScopeFailed="{Binding ScopeViewer.IsTitleFailed}">
+                                <TextBlock.Styles>
+                                    <Style Selector="TextBlock.ScopeFailed">
+                                        <Setter Property="Foreground" Value="{DynamicResource ErrorColor}"/>
+                                    </Style>
+                                </TextBlock.Styles>
+                            </TextBlock>
+                            <TextBlock Text="{Binding ScopeViewer.Subtitle}"
+                                       Classes="Small"
+                                       Foreground="{DynamicResource MutedColor}"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Classes="Outline" Height="30" Padding="10,0"
+                                    Content="{helpers:Localize Button_TeachReferenceWaveform}"
+                                    ToolTip.Tip="{helpers:Localize ToolTip_TeachReferenceWaveform}"
+                                    Command="{Binding ScopeViewer.TeachCommand}">
+                                <Button.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="ScopeViewer.IsEnvelope"/>
+                                        <Binding Path="IsDevelopmentMode"/>
+                                    </MultiBinding>
+                                </Button.IsVisible>
+                            </Button>
+                            <!-- Waveform color, a user setting per theme; the same picker as the board view roles -->
+                            <ColorPicker Color="{Binding ScopeViewer.TraceColor, Mode=TwoWay}"
+                                         CornerRadius="6"
+                                         Height="30"
+                                         IsAlphaEnabled="False"
+                                         IsAlphaVisible="False"
+                                         VerticalAlignment="Center"
+                                         ToolTip.Tip="{helpers:Localize ToolTip_ScopeTraceColor}">
+                                <Border Width="14" Height="14" CornerRadius="7" Background="{Binding ScopeViewer.TraceBrush}"/>
+                            </ColorPicker>
+                            <Button Classes="Icon" Width="30" Height="30"
+                                    Background="{DynamicResource ButtonBackground}"
+                                    Click="OnScopeFitClicked"
+                                    ToolTip.Tip="{helpers:Localize ToolTip_ScopeFit}">
+                                <shadui:ButtonAssist.Icon>
+                                    <ContentControl Content="{LucideIconContent Maximize, 16}"/>
+                                </shadui:ButtonAssist.Icon>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <controls:ScopeView Grid.Row="1"
+                                        x:Name="ScopeView"
+                                        MinHeight="120"
+                                        CornerRadius="0,0,8,8"
+                                        TraceBrush="{Binding ScopeViewer.TraceBrush}"
+                                        Waveform="{Binding ScopeViewer.Waveform}"
+                                        Evaluation="{Binding ScopeViewer.Evaluation}"
+                                        Reference="{Binding ScopeViewer.Reference}"/>
+                </Grid>
+            </Border>
+            </Grid>
             </Grid>
         </Grid>
 
@@ -1208,6 +1299,14 @@
                 <controls:BoundaryScanBusStepEditor
                     BoundaryScanBusStepEditorVm="{Binding WorkspaceEditor.BoundaryScanBusStepEditor}"
                     IsVisible="{Binding SelectedStep?.TestStep.EvaluationSource, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=BOUNDARY_SCAN_BUS, TargetNullValue=False}"/>
+
+                <controls:MultimeterStepEditor
+                    MultimeterStepEditorVm="{Binding WorkspaceEditor.MultimeterStepEditor}"
+                    IsVisible="{Binding SelectedStep?.TestStep.EvaluationSource, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=MULTIMETER, TargetNullValue=False}"/>
+
+                <controls:ScopeStepEditor
+                    ScopeStepEditorVm="{Binding WorkspaceEditor.ScopeStepEditor}"
+                    IsVisible="{Binding SelectedStep?.TestStep.EvaluationSource, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=SCOPE, TargetNullValue=False}"/>
 
                 <controls:TestInterfaceCommunication
                     TestInterfaceCommunicationVm="{Binding WorkspaceEditor.TestInterfaceCommunication}"

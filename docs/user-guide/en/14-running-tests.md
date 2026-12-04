@@ -147,6 +147,25 @@ Drag the splitter between step list and board to change how the height is shared
 
 If the board file has changed since the nets were assigned, the view says so. In development mode, **Nets checked** makes the current file the new reference.
 
+## Scope view
+
+When the selected step is an [Oscilloscope](09-evaluation-sources.md#oscilloscope) step, the scope view appears below the step list. If the board view is shown as well, both share the space side by side; drag the splitter between them to change the widths.
+
+The view shows the captured waveform of the step with the time and voltage axes. The title names the step, in red if it failed; next to it are the measurement and its result. The levels the measurement uses (e.g. top, base, 10 % and 90 % for a rise time) are drawn as dashed lines. For an envelope, the band appears in green, the reference waveform as a dashed line and the points outside the band in red. A dotted vertical line marks the trigger point. Steps that evaluate the previous capture show that capture.
+
+| Control | Effect |
+|---------|--------|
+| Mouse wheel | Zoom the time axis at the pointer |
+| `Ctrl` + mouse wheel | Zoom the voltage axis |
+| Drag with the left mouse button | Zoom to the dragged rectangle; a flat or narrow rectangle zooms only the time or voltage axis |
+| Drag with the right or middle mouse button | Pan |
+| Double-click / frame button | Show the whole waveform |
+| Color dot | Choose the waveform color. It is remembered for the user, separately for the light and the dark theme. |
+| Pointer | A vertical line with time and voltage at the pointer |
+| **Teach** | Development mode, envelope only: makes the shown waveform the reference waveform of the step |
+
+The waveform is kept until the step runs again or the next test starts; it is not saved with the project.
+
 ## Debug mode
 
 In development mode, two extra buttons appear to the right of the failed step buttons:

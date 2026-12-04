@@ -1,0 +1,39 @@
+{
+  "kind": "oscilloscope",
+  "name": "Rigol DHO800 / DHO900 / DHO1000",
+  "channels": 4,
+  "configure": [
+    ":ACQ:TYPE NORM",
+    ":CHAN{channel}:DISP ON",
+    ":CHAN{channel}:COUP {coupling}",
+    ":CHAN{channel}:SCAL {verticalScale}",
+    ":CHAN{channel}:OFFS {-verticalOffset}",
+    ":TIM:MODE MAIN",
+    ":TIM:MAIN:SCAL {timeScale}",
+    ":TIM:MAIN:OFFS {timePosition}",
+    ":TRIG:MODE EDGE",
+    ":TRIG:SWE {triggerMode}",
+    ":TRIG:EDGE:SOUR {triggerSource}",
+    ":TRIG:EDGE:SLOP {triggerSlope}",
+    ":TRIG:EDGE:LEV {triggerLevel}"
+  ],
+  "maps": {
+    "triggerMode": { "NORMAL": "NORM", "AUTO": "AUTO" },
+    "triggerSource": { "CH1": "CHAN1", "CH2": "CHAN2", "CH3": "CHAN3", "CH4": "CHAN4", "EXT": "EXT" },
+    "triggerSlope": { "RISING": "POS", "FALLING": "NEG", "EITHER": "RFAL" }
+  },
+  "errorQuery": ":SYST:ERR?",
+  "arm": [ ":SING" ],
+  "armDelayMs": 500,
+  "complete": { "query": ":TRIG:STAT?", "mask": 0, "text": "STOP", "pollIntervalMs": 100 },
+  "stop": [ ":STOP" ],
+  "fetch": {
+    "setup": [ ":WAV:SOUR CHAN{channel}", ":WAV:MODE NORM", ":WAV:FORM WORD" ],
+    "header": { "query": ":WAV:PRE?", "points": 2, "xIncrement": 4, "xOrigin": 5, "xReference": 6, "yIncrement": 7, "yOrigin": 8, "yReference": 9, "yOriginInCounts": true },
+    "data": ":WAV:DATA?",
+    "format": "uint16",
+    "byteOrder": "little",
+    "timeoutMs": 20000
+  },
+  "queryTimeoutMs": 2000
+}

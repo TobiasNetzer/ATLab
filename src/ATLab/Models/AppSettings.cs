@@ -39,6 +39,15 @@ public class AppSettings
     public bool IsFilePathEditorExpanded { get; set; }
     public bool IsBoundaryScanEditorExpanded { get; set; }
     public bool IsBoundaryScanBusEditorExpanded { get; set; }
+    public bool IsScopeEditorExpanded { get; set; } = true;
+
+    public bool IsMultimeterEditorExpanded { get; set; } = true;
+
+    /// <summary>Waveform color of the scope view ("#RRGGBB") in the light theme; null for the default.</summary>
+    public string? ScopeTraceColorLight { get; set; }
+
+    /// <summary>Waveform color of the scope view ("#RRGGBB") in the dark theme; null for the default.</summary>
+    public string? ScopeTraceColorDark { get; set; }
     public bool IsShowBoardView { get; set; }
 
     /// <summary>Share of the height of the step list area taken by the board view.</summary>

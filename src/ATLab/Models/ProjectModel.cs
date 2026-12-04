@@ -179,7 +179,7 @@ public partial class ProjectModel : ObservableObject
             ExtStimChannelNames = ExtStimChannelNames.Select(c => new CustomRelayChannelName(c.ManualName, c.ChannelIndex)).ToList(),
             MeasChannelNames = MeasChannelNames.Select(c => new CustomRelayChannelName(c.ManualName, c.ChannelIndex)).ToList(),
             RuntimeVariables = RuntimeVariables.ToList(),
-            Devices = Devices.ToList(),
+            Devices = Devices.Select(d => d.ForSave(pathService)).ToList(),
             ProjectSettings = settingsClone,
             ProjectDocumentation = documentationClone,
             DeviceUnderTestInfo = DeviceUnderTestInfo,
@@ -248,7 +248,11 @@ public partial class ProjectModel : ObservableObject
         
         Devices.Clear();
         foreach (var device in dto.Devices)
+        {
+            if (pathService != null)
+                device.RestoreAfterLoad(pathService);
             Devices.Add(device);
+        }
         
         RuntimeVariables.Clear();
         foreach (var variable in dto.RuntimeVariables)

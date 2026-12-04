@@ -1,0 +1,365 @@
+{
+  "kind": "multimeter",
+  "name": "Keysight Truevolt 34460A / 34461A",
+  "reset": [
+    "*RST",
+    "*CLS"
+  ],
+  "errorQuery": "SYST:ERR?",
+  "read": "READ?",
+  "readTimeoutMs": 5000,
+  "maps": {
+    "tempSensor": {
+      "PT100_4W": "FRTD,85",
+      "PT100_2W": "RTD,85",
+      "THERMISTOR_5K_4W": "FTH,5000",
+      "THERMISTOR_5K_2W": "THER,5000"
+    }
+  },
+  "functions": {
+    "DC_VOLTAGE": {
+      "configure": [
+        "CONF:VOLT:DC"
+      ],
+      "autoRange": [
+        "VOLT:DC:RANG:AUTO ON"
+      ],
+      "range": [
+        "VOLT:DC:RANG {range}"
+      ],
+      "ranges": [
+        0.1,
+        1,
+        10,
+        100,
+        1000
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.02",
+            "0.2",
+            "1",
+            "10",
+            "100"
+          ],
+          "default": "10",
+          "commands": [
+            "VOLT:DC:NPLC {value}"
+          ]
+        },
+        "inputImpedance": {
+          "values": [
+            "OFF",
+            "ON"
+          ],
+          "default": "OFF",
+          "labels": {
+            "OFF": "10 MΩ",
+            "ON": "> 10 GΩ"
+          },
+          "commands": [
+            "VOLT:DC:IMP:AUTO {value}"
+          ]
+        },
+        "autoZero": {
+          "values": [
+            "ON",
+            "OFF"
+          ],
+          "default": "ON",
+          "commands": [
+            "VOLT:DC:ZERO:AUTO {value}"
+          ]
+        }
+      }
+    },
+    "AC_VOLTAGE": {
+      "configure": [
+        "CONF:VOLT:AC"
+      ],
+      "autoRange": [
+        "VOLT:AC:RANG:AUTO ON"
+      ],
+      "range": [
+        "VOLT:AC:RANG {range}"
+      ],
+      "ranges": [
+        0.1,
+        1,
+        10,
+        100,
+        750
+      ],
+      "options": {
+        "acBandwidth": {
+          "values": [
+            "3",
+            "20",
+            "200"
+          ],
+          "default": "20",
+          "unit": "Hz",
+          "commands": [
+            "VOLT:AC:BAND {value}"
+          ]
+        }
+      }
+    },
+    "DC_CURRENT": {
+      "configure": [
+        "CONF:CURR:DC"
+      ],
+      "autoRange": [
+        "CURR:DC:RANG:AUTO ON"
+      ],
+      "range": [
+        "CURR:DC:RANG {range}"
+      ],
+      "ranges": [
+        0.0001,
+        0.001,
+        0.01,
+        0.1,
+        1,
+        3
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.02",
+            "0.2",
+            "1",
+            "10",
+            "100"
+          ],
+          "default": "10",
+          "commands": [
+            "CURR:DC:NPLC {value}"
+          ]
+        },
+        "autoZero": {
+          "values": [
+            "ON",
+            "OFF"
+          ],
+          "default": "ON",
+          "commands": [
+            "CURR:DC:ZERO:AUTO {value}"
+          ]
+        }
+      }
+    },
+    "AC_CURRENT": {
+      "configure": [
+        "CONF:CURR:AC"
+      ],
+      "autoRange": [
+        "CURR:AC:RANG:AUTO ON"
+      ],
+      "range": [
+        "CURR:AC:RANG {range}"
+      ],
+      "ranges": [
+        0.0001,
+        0.001,
+        0.01,
+        0.1,
+        1,
+        3
+      ],
+      "options": {
+        "acBandwidth": {
+          "values": [
+            "3",
+            "20",
+            "200"
+          ],
+          "default": "20",
+          "unit": "Hz",
+          "commands": [
+            "CURR:AC:BAND {value}"
+          ]
+        }
+      }
+    },
+    "RESISTANCE": {
+      "configure": [
+        "CONF:RES"
+      ],
+      "autoRange": [
+        "RES:RANG:AUTO ON"
+      ],
+      "range": [
+        "RES:RANG {range}"
+      ],
+      "ranges": [
+        100,
+        1000.0,
+        10000.0,
+        100000.0,
+        1000000.0,
+        10000000.0,
+        100000000.0
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.02",
+            "0.2",
+            "1",
+            "10",
+            "100"
+          ],
+          "default": "10",
+          "commands": [
+            "RES:NPLC {value}"
+          ]
+        },
+        "autoZero": {
+          "values": [
+            "ON",
+            "OFF"
+          ],
+          "default": "ON",
+          "commands": [
+            "RES:ZERO:AUTO {value}"
+          ]
+        }
+      }
+    },
+    "RESISTANCE_4W": {
+      "configure": [
+        "CONF:FRES"
+      ],
+      "autoRange": [
+        "FRES:RANG:AUTO ON"
+      ],
+      "range": [
+        "FRES:RANG {range}"
+      ],
+      "ranges": [
+        100,
+        1000.0,
+        10000.0,
+        100000.0,
+        1000000.0,
+        10000000.0,
+        100000000.0
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.02",
+            "0.2",
+            "1",
+            "10",
+            "100"
+          ],
+          "default": "10",
+          "commands": [
+            "FRES:NPLC {value}"
+          ]
+        }
+      }
+    },
+    "FREQUENCY": {
+      "configure": [
+        "CONF:FREQ"
+      ],
+      "options": {
+        "aperture": {
+          "values": [
+            "0.01",
+            "0.1",
+            "1"
+          ],
+          "default": "0.1",
+          "unit": "s",
+          "commands": [
+            "FREQ:APER {value}"
+          ]
+        }
+      }
+    },
+    "PERIOD": {
+      "configure": [
+        "CONF:PER"
+      ],
+      "options": {
+        "aperture": {
+          "values": [
+            "0.01",
+            "0.1",
+            "1"
+          ],
+          "default": "0.1",
+          "unit": "s",
+          "commands": [
+            "PER:APER {value}"
+          ]
+        }
+      }
+    },
+    "CAPACITANCE": {
+      "configure": [
+        "CONF:CAP"
+      ],
+      "autoRange": [
+        "CAP:RANG:AUTO ON"
+      ],
+      "range": [
+        "CAP:RANG {range}"
+      ],
+      "ranges": [
+        1e-09,
+        1e-08,
+        1e-07,
+        1e-06,
+        1e-05,
+        0.0001
+      ]
+    },
+    "TEMPERATURE": {
+      "configure": [
+        "CONF:TEMP {sensor|tempSensor}",
+        "UNIT:TEMP C"
+      ],
+      "options": {
+        "sensor": {
+          "values": [
+            "PT100_4W",
+            "PT100_2W",
+            "THERMISTOR_5K_4W",
+            "THERMISTOR_5K_2W"
+          ],
+          "default": "PT100_4W",
+          "commands": []
+        },
+        "nplc": {
+          "values": [
+            "0.02",
+            "0.2",
+            "1",
+            "10",
+            "100"
+          ],
+          "default": "10",
+          "commands": [
+            "TEMP:NPLC {value}"
+          ]
+        }
+      }
+    },
+    "DIODE": {
+      "configure": [
+        "CONF:DIOD"
+      ]
+    },
+    "CONTINUITY": {
+      "configure": [
+        "CONF:CONT"
+      ]
+    }
+  }
+}

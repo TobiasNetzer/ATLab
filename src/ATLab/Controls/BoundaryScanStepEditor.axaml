@@ -128,6 +128,7 @@
                         <ComboBox Grid.Column="0"
                                   ItemsSource="{Binding Devices}"
                                   SelectedItem="{Binding NewDevice}"
+                                  PlaceholderText="{helpers:Localize Header_ChainDevice}"
                                   HorizontalAlignment="Stretch">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:BoundaryScanDeviceViewModel">
@@ -138,6 +139,7 @@
                         <ComboBox Grid.Column="1"
                                   ItemsSource="{Binding NewPins}"
                                   SelectedItem="{Binding NewPin}"
+                                  PlaceholderText="{helpers:Localize Header_Pin}"
                                   HorizontalAlignment="Stretch"
                                   MaxDropDownHeight="300">
                             <ComboBox.ItemTemplate>
@@ -149,6 +151,7 @@
                         <ComboBox Grid.Column="2"
                                   ItemsSource="{Binding AvailableActions}"
                                   SelectedItem="{Binding NewAction}"
+                                  PlaceholderText="{helpers:Localize Header_PinAction}"
                                   HorizontalAlignment="Stretch">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>

@@ -186,10 +186,22 @@ public partial class TestingTabViewModel : ViewModelBase
         IMessageBoxService messageBoxService,
         IStatusService statusService,
         BoardViewerViewModel boardViewer,
+        ScopeViewerViewModel scopeViewer,
         ResultDetailsDialogViewModel resultDetailsDialog)
     {
         _resultDetailsDialog = resultDetailsDialog;
         BoardViewer = boardViewer;
+        ScopeViewer = scopeViewer;
+        BoardViewer.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(BoardViewerViewModel.IsVisible))
+                OnPropertyChanged(nameof(IsBottomPanelVisible));
+        };
+        ScopeViewer.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ScopeViewerViewModel.IsVisible))
+                OnPropertyChanged(nameof(IsBottomPanelVisible));
+        };
         _hardwareInfo = hardwareAccessor.Hardware.HardwareInfo;
         _settingsService = settingsService;
         _loggingService = loggingService;
@@ -567,9 +579,15 @@ public partial class TestingTabViewModel : ViewModelBase
     /// <summary>The board view below the step list.</summary>
     public BoardViewerViewModel BoardViewer { get; }
 
+    public ScopeViewerViewModel ScopeViewer { get; }
+
+    /// <summary>The area below the step list holds the board view and, for a scope step, the scope view.</summary>
+    public bool IsBottomPanelVisible => BoardViewer.IsVisible || ScopeViewer.IsVisible;
+
     partial void OnSelectedStepChanged(TestStepViewModel? value)
     {
         BoardViewer.ShowStep(value);
+        ScopeViewer.ShowStep(value);
 
         // Without a selection the (disabled) editor shows a blank step that isn't part of the project,
         // so it doesn't keep displaying the previously selected step

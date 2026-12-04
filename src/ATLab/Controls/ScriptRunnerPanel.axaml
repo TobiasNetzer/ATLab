@@ -49,6 +49,7 @@
 
                     <ComboBox ItemsSource="{Binding Devices}"
                               SelectedItem="{Binding SelectedDevice}"
+                              PlaceholderText="{helpers:Localize Watermark_SelectDevice}"
                               IsEnabled="{Binding !IsRunning}"
                               HorizontalAlignment="Stretch">
                         <ComboBox.ItemTemplate>

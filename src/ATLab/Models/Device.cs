@@ -39,4 +39,36 @@ public partial class Device : ObservableObject
     
     [ObservableProperty]
     private DeviceConfiguration _configuration = new();
+
+    /// <summary>
+    /// Id of the built-in instrument profile (oscilloscope or multimeter); empty if the device has none or uses a
+    /// profile file.
+    /// </summary>
+    [ObservableProperty]
+    private string _instrumentProfile = string.Empty;
+
+    /// <summary>Instrument profile file of the user; takes precedence over the built-in profile.</summary>
+    [ObservableProperty]
+    private string _instrumentProfilePath = string.Empty;
+
+    /// <summary>Copy for the project file, with the profile path relative to the project.</summary>
+    public Device ForSave(Services.PathService? pathService) => new(Id)
+    {
+        Name = Name,
+        IsIncludeInReport = IsIncludeInReport,
+        IdentificationQuery = IdentificationQuery,
+        ResourceString = ResourceString,
+        Type = Type,
+        Configuration = Configuration,
+        InstrumentProfile = InstrumentProfile,
+        InstrumentProfilePath = pathService != null && InstrumentProfilePath.Length > 0
+            ? pathService.ToRelative(InstrumentProfilePath)
+            : InstrumentProfilePath
+    };
+
+    public void RestoreAfterLoad(Services.PathService pathService)
+    {
+        if (InstrumentProfilePath.Length > 0)
+            InstrumentProfilePath = pathService.ToAbsolute(InstrumentProfilePath);
+    }
 }

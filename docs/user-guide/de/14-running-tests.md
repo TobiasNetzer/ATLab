@@ -147,6 +147,25 @@ Mit dem Trenner zwischen Schrittliste und Platine lässt sich die Aufteilung der
 
 Hat sich die Platinendatei seit der Zuordnung der Netze geändert, weist die Ansicht darauf hin. Im Entwicklungsmodus macht **Netze geprüft** die aktuelle Datei zur neuen Referenz.
 
+## Oszilloskop-Ansicht
+
+Ist ein [Oszilloskop](09-evaluation-sources.md#oszilloskop)-Schritt ausgewählt, erscheint unter der Schrittliste die Oszilloskop-Ansicht. Ist zugleich die Platinenansicht eingeblendet, teilen sich beide den Platz nebeneinander; mit dem Trenner dazwischen verändern Sie die Breiten.
+
+Die Ansicht zeigt die aufgenommene Kurve des Schritts mit Zeit- und Spannungsachse. Der Titel nennt den Schritt, rot bei einem Fehlschlag; daneben stehen die Messung und ihr Ergebnis. Die Pegel, mit denen die Messung rechnet (etwa oberer und unterer Pegel, 10 % und 90 % bei der Anstiegszeit), sind gestrichelt eingezeichnet. Bei einer Hüllkurve erscheinen das Band grün, die Referenzkurve gestrichelt und die Punkte außerhalb des Bands rot. Eine gepunktete senkrechte Linie markiert den Triggerpunkt. Schritte, die die vorherige Aufnahme auswerten, zeigen diese Aufnahme.
+
+| Bedienung | Wirkung |
+|-----------|---------|
+| Mausrad | Zeitachse an der Mausposition zoomen |
+| `Strg` + Mausrad | Spannungsachse zoomen |
+| Ziehen mit der linken Maustaste | Auf das aufgezogene Rechteck zoomen; ein flaches oder schmales Rechteck zoomt nur die Zeit- bzw. Spannungsachse |
+| Ziehen mit der rechten oder mittleren Maustaste | Verschieben |
+| Doppelklick / Rahmen-Schaltfläche | Ganze Kurve anzeigen |
+| Farbpunkt | Farbe der Kurve wählen. Sie wird für den Benutzer gespeichert, getrennt für das helle und das dunkle Design. |
+| Mauszeiger | Senkrechte Linie mit Zeit und Spannung an der Mausposition |
+| **Einlernen** | Nur im Entwicklungsmodus und bei einer Hüllkurve: Die angezeigte Kurve wird zur Referenzkurve des Schritts |
+
+Die Kurve bleibt erhalten, bis der Schritt erneut läuft oder der nächste Test beginnt; mit dem Projekt wird sie nicht gespeichert.
+
 ## Debug-Modus
 
 Im Entwicklungsmodus erscheinen rechts neben den Schaltflächen für fehlgeschlagene Schritte zwei zusätzliche Schaltflächen:

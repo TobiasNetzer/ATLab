@@ -1,0 +1,252 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:controls="clr-namespace:ATLab.Controls"
+             xmlns:vm="clr-namespace:ATLab.ViewModels"
+             xmlns:models="clr-namespace:ATLab.Models"
+             xmlns:helpers="clr-namespace:ATLab.Helpers"
+             x:Class="ATLab.Controls.ScopeStepEditor"
+             x:DataType="controls:ScopeStepEditor"
+             Width="500">
+
+    <UserControl.Styles>
+        <Style Selector="Border.WithDynamicCorner">
+            <Setter Property="CornerRadius" Value="15"/>
+        </Style>
+        <Style Selector="Border.WithDynamicCorner.expanded">
+            <Setter Property="CornerRadius" Value="15 15 0 0"/>
+        </Style>
+        <Style Selector="ComboBox /template/ Popup#PART_Popup">
+            <Setter Property="Width" Value="220"/>
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel DataContext="{Binding $parent[controls:ScopeStepEditor].ScopeStepEditorVm}"
+                x:DataType="vm:ScopeStepEditorViewModel">
+
+        <Border Classes="WithDynamicCorner"
+                Classes.expanded="{Binding IsExpanded, FallbackValue=False}"
+                Background="{DynamicResource OutlineColor}"
+                Padding="10">
+
+            <DockPanel>
+                <TextBlock Text="{helpers:Localize Header_ScopeStep}"
+                           Classes="h4"
+                           VerticalAlignment="Center"/>
+
+                <Button Command="{Binding ToggleExpandedCommand}"
+                        Classes="Ghost"
+                        DockPanel.Dock="Right"
+                        HorizontalAlignment="Right">
+                    <shadui:ButtonAssist.Icon>
+                        <Grid>
+                            <ContentControl Content="{LucideIconContent ChevronDown}"
+                                            IsVisible="{Binding !IsExpanded, FallbackValue=True}"/>
+                            <ContentControl Content="{LucideIconContent ChevronUp}"
+                                            IsVisible="{Binding IsExpanded, FallbackValue=False}"/>
+                        </Grid>
+                    </shadui:ButtonAssist.Icon>
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <Border CornerRadius="0 0 15 15"
+                BorderThickness="2"
+                BorderBrush="{DynamicResource OutlineColor}"
+                IsVisible="{Binding IsExpanded, FallbackValue=False}">
+
+            <StackPanel Margin="10" Spacing="12">
+
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{helpers:Localize Label_TargetDevice}"/>
+                    <DockPanel>
+                        <Button Background="{DynamicResource ButtonBackground}"
+                                Classes="Icon"
+                                ToolTip.Tip="{helpers:Localize ToolTip_RemoveSelectedDevice}"
+                                Command="{Binding RemoveDeviceCommand}"
+                                Width="35" Height="35"
+                                Margin="5 0 0 0"
+                                DockPanel.Dock="Right">
+                            <shadui:ButtonAssist.Icon>
+                                <ContentControl Content="{LucideIconContent X}"/>
+                            </shadui:ButtonAssist.Icon>
+                        </Button>
+                        <ComboBox ItemsSource="{Binding ScopeDevices}"
+                                  SelectedItem="{Binding SelectedDevice, Mode=TwoWay}"
+                                  PlaceholderText="{helpers:Localize Watermark_SelectScope}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:Device">
+                                    <TextBlock>
+                                        <Run Text="{Binding Name}"/>
+                                        <Run Text=" ("/>
+                                        <Run Text="{Binding ResourceString}"/>
+                                        <Run Text=")"/>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </DockPanel>
+                </StackPanel>
+
+                <CheckBox Content="{helpers:Localize Label_ScopeUsePreviousCapture}"
+                          ToolTip.Tip="{helpers:Localize ToolTip_ScopeUsePreviousCapture}"
+                          IsChecked="{Binding Scope.IsUsePreviousCapture, FallbackValue=False}"/>
+
+                <StackPanel Spacing="12" IsVisible="{Binding IsCapturing}">
+
+                    <!-- Vertical -->
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="15">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeChannel}"/>
+                            <ComboBox ItemsSource="{Binding Channels}"
+                                      SelectedItem="{Binding Scope.Channel, FallbackValue=1}"
+                                      Width="80"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeCoupling}"/>
+                            <ComboBox ItemsSource="{Binding Couplings}"
+                                      SelectedItem="{Binding Scope.Coupling, FallbackValue=DC}"
+                                      Width="80"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeVerticalScale}"/>
+                            <TextBox Text="{Binding VerticalScaleText, UpdateSourceTrigger=LostFocus}"
+                                     helpers:FocusExtensions.MoveFocusOnEnter="True"
+                                     Width="100"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeOffset}"/>
+                            <TextBox Text="{Binding VerticalOffsetText, UpdateSourceTrigger=LostFocus}"
+                                     helpers:FocusExtensions.MoveFocusOnEnter="True"
+                                     Width="100"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Horizontal -->
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="15">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeTimeScale}"/>
+                            <TextBox Text="{Binding TimeScaleText, UpdateSourceTrigger=LostFocus}"
+                                     helpers:FocusExtensions.MoveFocusOnEnter="True"
+                                     Width="100"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeTimePosition}"/>
+                            <TextBox Text="{Binding TimePositionText, UpdateSourceTrigger=LostFocus}"
+                                     helpers:FocusExtensions.MoveFocusOnEnter="True"
+                                     Width="100"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Trigger -->
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="15">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeTriggerSource}"/>
+                            <ComboBox ItemsSource="{Binding TriggerSources}"
+                                      SelectedItem="{Binding Scope.TriggerSource, FallbackValue=CH1}"
+                                      Width="80"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeTriggerSlope}"/>
+                            <ComboBox ItemsSource="{Binding TriggerSlopes}"
+                                      SelectedItem="{Binding Scope.TriggerSlope, FallbackValue=RISING}"
+                                      Width="100">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource EnumLocalizationConverter}}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeTriggerLevel}"/>
+                            <TextBox Text="{Binding TriggerLevelText, UpdateSourceTrigger=LostFocus}"
+                                     helpers:FocusExtensions.MoveFocusOnEnter="True"
+                                     Width="100"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeTriggerMode}"/>
+                            <ComboBox ItemsSource="{Binding TriggerModes}"
+                                      SelectedItem="{Binding Scope.TriggerMode, FallbackValue=NORMAL}"
+                                      Width="100">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource EnumLocalizationConverter}}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="15">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeTriggerTimeout}"/>
+                            <TextBox Text="{Binding TriggerTimeoutText, UpdateSourceTrigger=LostFocus}"
+                                     helpers:FocusExtensions.MoveFocusOnEnter="True"
+                                     Width="100"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeArmTiming}"/>
+                            <ComboBox ItemsSource="{Binding ArmTimings}"
+                                      SelectedItem="{Binding Scope.ArmTiming, FallbackValue=BEFORE_STIMULUS}"
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource EnumLocalizationConverter}}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <Separator Background="{DynamicResource MutedColor}"/>
+
+                <!-- Measurement -->
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{helpers:Localize Label_ScopeMeasurement}"/>
+                    <ComboBox ItemsSource="{Binding Measurements}"
+                              SelectedItem="{Binding Scope.Measurement, FallbackValue=PEAK_TO_PEAK}"
+                              MaxDropDownHeight="520"
+                              Width="220">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource EnumLocalizationConverter}}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Spacing="10" IsVisible="{Binding IsEnvelope}">
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="15">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeVoltageTolerance}"/>
+                            <TextBox Text="{Binding EnvelopeVoltageToleranceText, UpdateSourceTrigger=LostFocus}"
+                                     helpers:FocusExtensions.MoveFocusOnEnter="True"
+                                     Width="100"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock Text="{helpers:Localize Label_ScopeTimeTolerance}"/>
+                            <TextBox Text="{Binding EnvelopeTimeToleranceText, UpdateSourceTrigger=LostFocus}"
+                                     helpers:FocusExtensions.MoveFocusOnEnter="True"
+                                     Width="100"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right"
+                                Classes="Outline" Height="28" Padding="10,0"
+                                Content="{helpers:Localize Button_ClearReferenceWaveform}"
+                                Command="{Binding ClearReferenceWaveformCommand}"/>
+                        <TextBlock Text="{Binding ReferenceInfo}"
+                                   Classes="Small"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   Margin="0 0 10 0"/>
+                    </DockPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

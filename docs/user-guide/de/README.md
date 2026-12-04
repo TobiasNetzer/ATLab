@@ -18,7 +18,7 @@ Dieses Handbuch beschreibt die Installation von ATLab, das Einrichten eines Proj
 | 6 | [Registerkarte Konfiguration](06-configuration.md) | Kanalnamen, Geräte-Manager, Laufzeitvariablen, Projekteinstellungen |
 | 7 | [Registerkarte Skripte](07-scripting.md) | Skriptordner und Geräteskripte mit mehreren Befehlen |
 | 8 | [Prüfsequenzen erstellen](08-building-test-sequences.md) | Schritte bearbeiten, Grenzwerte, Einheiten, Aktionen, Relais |
-| 9 | [Auswertungsquellen](09-evaluation-sources.md) | Skript, Gerätebefehl, Schnittstellenbefehl, Externes Programm, Benutzerbestätigung, Benutzereingabe, Ausdruck, Datei, Boundary Scan, Boundary-Scan-Bus |
+| 9 | [Auswertungsquellen](09-evaluation-sources.md) | Multimeter, Oszilloskop, Gerätebefehl, Skript, Schnittstellenbefehl, Boundary Scan, Boundary-Scan-Bus, Boundary-Scan-Verbindungstest, Benutzerbestätigung, Benutzereingabe, Ausdruck, Datei, Externes Programm |
 | 10 | [Befehle, Variablen & Ausdrücke](10-commands-variables-expressions.md) | Platzhalter, Kodierungen, Arithmetik, Einheiten |
 | 11 | [Antwortverarbeitung](11-response-processing.md) | Überspringen/Länge, Masken, Zahlenextraktion |
 | 12 | [Registerkarte Boundary Scan](12-boundary-scan.md) | JTAG-Probes, Scan-Kette, BSDL-Dateien, Pins lesen und treiben, I²C-/SPI-Busse |

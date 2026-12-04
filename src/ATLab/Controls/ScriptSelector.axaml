@@ -79,6 +79,7 @@
 
                         <ComboBox ItemsSource="{Binding $parent[controls:ScriptSelector].ScriptSelectorVm?.Devices}"
                                   SelectedItem="{Binding $parent[controls:ScriptSelector].ScriptSelectorVm?.SelectedDevice, Mode=TwoWay}"
+                                  PlaceholderText="{helpers:Localize Watermark_SelectDevice}"
                                   HorizontalAlignment="Stretch">
 
                             <ComboBox.ItemTemplate>
@@ -118,6 +119,7 @@
 
                         <ComboBox ItemsSource="{Binding $parent[controls:ScriptSelector].ScriptSelectorVm?.Scripts}"
                                   SelectedItem="{Binding $parent[controls:ScriptSelector].ScriptSelectorVm?.SelectedScript, Mode=TwoWay}"
+                                  PlaceholderText="{helpers:Localize Watermark_SelectScript}"
                                   HorizontalAlignment="Stretch">
 
                             <ComboBox.ItemTemplate>

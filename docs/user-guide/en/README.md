@@ -18,7 +18,7 @@ This guide explains how to install ATLab, set up a project, write instrument scr
 | 6 | [Configuration Tab](06-configuration.md) | Channel names, Device Manager, runtime variables, project settings |
 | 7 | [Scripting Tab](07-scripting.md) | The script folder and multi-command instrument scripts |
 | 8 | [Building Test Sequences](08-building-test-sequences.md) | Editing steps, limits, units, pass/fail actions, relay routing |
-| 9 | [Evaluation Sources](09-evaluation-sources.md) | Script, Device Command, Interface Command, External Program, User Confirmation, User Input, Expression, File, Boundary Scan, Boundary Scan Bus |
+| 9 | [Evaluation Sources](09-evaluation-sources.md) | Multimeter, Oscilloscope, Device Command, Script, Interface Command, Boundary Scan, Boundary Scan Bus, Boundary Scan Interconnect Test, User Confirmation, User Input, Expression, File, External Program |
 | 10 | [Commands, Variables & Expressions](10-commands-variables-expressions.md) | Placeholder syntax, encodings, arithmetic, units |
 | 11 | [Response Processing](11-response-processing.md) | Skip/Length, masks and numeric extraction |
 | 12 | [Boundary Scan Tab](12-boundary-scan.md) | JTAG probes, scan chain, BSDL files, reading and driving pins, I²C/SPI buses |

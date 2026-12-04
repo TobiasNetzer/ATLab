@@ -83,8 +83,15 @@ public partial class MeasurementPanel : UserControl
 
         if (!double.TryParse(MeasuredValue, NumberStyles.Any, CultureInfo.CurrentCulture, out var measured))
         {
-            MeasuredMarker.IsVisible = false;
-            MeasuredText.Text = string.Empty;
+            // Special results (Overflow, Timeout, NACK) are shown as text; an overflow lies above every limit
+            MeasuredText.Text = MeasuredValue ?? string.Empty;
+            var isOverflow = MeasuredValue == "Overflow";
+            MeasuredMarker.IsVisible = isOverflow;
+            if (isOverflow)
+            {
+                Canvas.SetTop(MeasuredMarker, barCenterY - MeasuredMarker.Height / 2);
+                Canvas.SetLeft(MeasuredMarker, barLeft + barWidth - MeasuredMarker.Width / 2);
+            }
         }
         else
         {

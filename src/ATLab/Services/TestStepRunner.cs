@@ -31,6 +31,8 @@ public class TestStepRunner : ITestStepRunner
     private readonly ProjectModel _projectModel;
     private readonly IStatusService _statusService;
     private readonly IBoundaryScanTestSession _boundaryScanSession;
+    private readonly IScopeSession _scopeSession;
+    private readonly IInstrumentProvider _instruments;
 
     public TestStepRunner(
         IHardwareAccessor hardwareAccessor,
@@ -42,7 +44,9 @@ public class TestStepRunner : ITestStepRunner
         IInterfaceCommandExecuter interfaceCommandExecuter,
         ProjectModel projectModel,
         IStatusService statusService,
-        IBoundaryScanTestSession boundaryScanSession)
+        IBoundaryScanTestSession boundaryScanSession,
+        IScopeSession scopeSession,
+        IInstrumentProvider instruments)
     {
         _testHardware = hardwareAccessor.Hardware;
         _scriptRunner = scriptRunner;
@@ -54,6 +58,8 @@ public class TestStepRunner : ITestStepRunner
         _projectModel = projectModel;
         _statusService = statusService;
         _boundaryScanSession = boundaryScanSession;
+        _scopeSession = scopeSession;
+        _instruments = instruments;
     }
     
     /// <summary>
@@ -63,12 +69,51 @@ public class TestStepRunner : ITestStepRunner
     {
         step.ResultDetailLines = [];
         step.IsResponseCheckFailed = false;
+        step.ScopeCapture = null;
+        step.ScopeEvaluation = null;
 
         try
         {
             // detect if the matrix channel is unset or not available
             if (step.TestStep.MatrixState.ActiveChannelHigh == -1 || step.TestStep.MatrixState.ActiveChannelLow == -1)
                 return OperationResult<double>.Failure("Matrix Channel is not available.");
+
+            // The multimeter goes into its function before the relays switch, so it is never connected in the wrong
+            // one (e.g. still measuring current)
+            var multimeterLog = new List<string>();
+            IMultimeter? multimeter = null;
+            if (step.TestStep.EvaluationSource == TestEvaluationSource.MULTIMETER)
+            {
+                var found = _instruments.GetMultimeter(step.TestStep.TargetDeviceId);
+                if (found.IsFailure)
+                    return OperationResult<double>.Failure(found.ErrorMessage);
+                multimeter = found.Value!;
+
+                var prepared = await multimeter.PrepareAsync(step.TestStep.Multimeter, multimeterLog, token);
+                if (!prepared.IsSuccess)
+                {
+                    step.ResultDetailLines = multimeterLog;
+                    return prepared.IsTimeout
+                        ? OperationResult<double>.Timeout(prepared.ErrorMessage)
+                        : OperationResult<double>.Failure(prepared.ErrorMessage);
+                }
+            }
+
+            // A scope that should see what the stimulus causes is armed before the relays switch
+            var scopeLog = new List<string>();
+            var scope = step.TestStep.EvaluationSource == TestEvaluationSource.SCOPE ? step.TestStep.Scope : null;
+            var isArmedBeforeStimulus = scope is { IsUsePreviousCapture: false, ArmTiming: ScopeArmTiming.BEFORE_STIMULUS };
+            if (isArmedBeforeStimulus)
+            {
+                var armed = await _scopeSession.ArmAsync(scope!, step.TestStep.TargetDeviceId, scopeLog, token);
+                if (!armed.IsSuccess)
+                {
+                    step.ResultDetailLines = scopeLog;
+                    return armed.IsTimeout
+                        ? OperationResult<double>.Timeout(armed.ErrorMessage)
+                        : OperationResult<double>.Failure(armed.ErrorMessage);
+                }
+            }
             
             _testHardware.StimChannelStates = step.TestStep.LiveStimState.ToBoolArray();
             _testHardware.ExtStimChannelStates = step.TestStep.LiveExtStimState.ToBoolArray();
@@ -274,6 +319,17 @@ public class TestStepRunner : ITestStepRunner
                         : OperationResult<double>.Failure($"Failed to convert result '{processedBusResponse}' to a number.");
                 }
 
+                case TestEvaluationSource.SCOPE:
+                    return await ExecuteScopeAsync(step, scopeLog, isArmedBeforeStimulus, token);
+
+                case TestEvaluationSource.MULTIMETER:
+                {
+                    var reading = await multimeter!.ReadAsync(step.TestStep.Multimeter, multimeterLog, token);
+                    if (!reading.IsSuccess)
+                        step.ResultDetailLines = multimeterLog;
+                    return reading;
+                }
+
                 default: return OperationResult<double>.Failure("Unknown evaluation source");
             }
         }
@@ -287,5 +343,71 @@ public class TestStepRunner : ITestStepRunner
         {
             return OperationResult<double>.Failure(ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Captures the waveform (or takes the previous capture) and calculates the step's measurement. The waveform is
+    /// kept with the step for the scope view and the report, also when the measurement fails.
+    /// </summary>
+    private async Task<OperationResult<double>> ExecuteScopeAsync(TestStepViewModel step, List<string> log,
+        bool isArmed, CancellationToken token)
+    {
+        var config = step.TestStep.Scope;
+        ScopeWaveform waveform;
+
+        if (config.IsUsePreviousCapture)
+        {
+            if (_scopeSession.LastCapture is not { } previous)
+                return OperationResult<double>.Failure("No waveform captured yet: a scope step that captures must run first.");
+            waveform = previous;
+        }
+        else
+        {
+            if (!isArmed)
+            {
+                var armed = await _scopeSession.ArmAsync(config, step.TestStep.TargetDeviceId, log, token);
+                if (!armed.IsSuccess)
+                {
+                    step.ResultDetailLines = log;
+                    return armed.IsTimeout
+                        ? OperationResult<double>.Timeout(armed.ErrorMessage)
+                        : OperationResult<double>.Failure(armed.ErrorMessage);
+                }
+            }
+
+            _statusService.Progress = 0;
+            _statusService.Text = LocalizationService.Instance["StatusLabel_WaitingForScope"];
+            _statusService.IsIndeterminate = true;
+            _statusService.IsVisible = true;
+            OperationResult<ScopeWaveform> acquired;
+            try
+            {
+                acquired = await _scopeSession.AcquireAsync(config, step.TestStep.TargetDeviceId, log, token);
+            }
+            finally
+            {
+                _statusService.IsVisible = false;
+                _statusService.IsIndeterminate = false;
+            }
+
+            if (!acquired.IsSuccess)
+            {
+                step.ResultDetailLines = log;
+                return acquired.IsTimeout
+                    ? OperationResult<double>.Timeout(acquired.ErrorMessage)
+                    : OperationResult<double>.Failure(acquired.ErrorMessage);
+            }
+
+            waveform = acquired.Value!;
+        }
+
+        step.ScopeCapture = waveform;
+
+        var evaluation = ScopeAnalyzer.Evaluate(waveform, config);
+        if (!evaluation.IsSuccess)
+            return OperationResult<double>.Failure(evaluation.ErrorMessage);
+
+        step.ScopeEvaluation = evaluation.Value;
+        return OperationResult<double>.Success(evaluation.Value!.Value);
     }
 }

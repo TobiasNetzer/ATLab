@@ -25,6 +25,7 @@ public class CommandExecutor : ICommandExecutor
 
     // Test runs and the script runner of the Scripting tab share the connection, one command sequence at a time
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _commandCounts = new();
 
     private bool _disposed;
 
@@ -77,37 +78,13 @@ public class CommandExecutor : ICommandExecutor
                 return OperationResult<byte[]>.Failure($"Target Device ID {targetDeviceId} not found.");
             }
 
-            var resource = device.ResourceString;
-            
-            var configChanged = _lastConfig == null || !_lastConfig.Equals(device.Configuration);
+            var connectResult = await ConnectAsync(device);
+            if (!connectResult.IsSuccess)
+                return OperationResult<byte[]>.Failure(connectResult.ErrorMessage);
 
-            if (_deviceInterface == null ||
-                !_deviceInterface.IsConnected ||
-                _deviceInterface.Resource != resource ||
-                configChanged)
-            {
-                if (_deviceInterface != null)
-                {
-                    await _deviceInterface.DisconnectAsync();
-                    await _deviceInterface.DisposeAsync();
-                }
+            _commandCounts.AddOrUpdate(targetDeviceId, 1, (_, count) => count + 1);
 
-                _deviceInterface = device.Type switch
-                {
-                    DeviceType.SERIAL => _communicationFactory.CreateSerial(device.ResourceString, device.Configuration),
-                    DeviceType.VISA   => _communicationFactory.CreateVisa(device.ResourceString, device.Configuration),
-                    DeviceType.TCP_IP    => _communicationFactory.CreateTcp(device.ResourceString, device.Configuration),
-                    _ => throw new NotSupportedException($"Device type {device.Type} is not supported.")
-                };
-                
-                _lastConfig = device.Configuration.Clone();
-
-                var connectResult = await _deviceInterface.ConnectAsync();
-                if (!connectResult.IsSuccess)
-                    return OperationResult<byte[]>.Failure(connectResult.ErrorMessage);
-            }
-
-            var client = new TransportService(_deviceInterface);
+            var client = new TransportService(_deviceInterface!);
             var commandNumber = 0;
 
             foreach (var command in commands)
@@ -175,6 +152,86 @@ public class CommandExecutor : ICommandExecutor
         catch (Exception ex)
         {
             return OperationResult<byte[]>.Failure(ex.Message);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>Opens the connection to the device, or keeps the open one if device and settings are unchanged.</summary>
+    private async Task<OperationResult> ConnectAsync(Device device)
+    {
+        var configChanged = _lastConfig == null || !_lastConfig.Equals(device.Configuration);
+
+        if (_deviceInterface != null &&
+            _deviceInterface.IsConnected &&
+            _deviceInterface.Resource == device.ResourceString &&
+            !configChanged)
+            return OperationResult.Success();
+
+        if (_deviceInterface != null)
+        {
+            await _deviceInterface.DisconnectAsync();
+            await _deviceInterface.DisposeAsync();
+        }
+
+        _deviceInterface = device.Type switch
+        {
+            DeviceType.SERIAL => _communicationFactory.CreateSerial(device.ResourceString, device.Configuration),
+            DeviceType.VISA   => _communicationFactory.CreateVisa(device.ResourceString, device.Configuration),
+            DeviceType.TCP_IP    => _communicationFactory.CreateTcp(device.ResourceString, device.Configuration),
+            _ => throw new NotSupportedException($"Device type {device.Type} is not supported.")
+        };
+
+        _lastConfig = device.Configuration.Clone();
+
+        return await _deviceInterface.ConnectAsync();
+    }
+
+    public async Task<OperationResult<T>> UseDeviceAsync<T>(
+        string targetDeviceId,
+        Func<Device, ICommunication, Task<OperationResult<T>>> action,
+        CancellationToken token)
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(CommandExecutor));
+
+        if (string.IsNullOrWhiteSpace(targetDeviceId))
+            return OperationResult<T>.Failure("Device is required.");
+
+        try
+        {
+            await _gate.WaitAsync(token);
+        }
+        catch (OperationCanceledException)
+        {
+            return OperationResult<T>.Failure("Operation canceled by user");
+        }
+
+        try
+        {
+            var device = _projectModel.Devices.FirstOrDefault(d => d.Id == targetDeviceId);
+            if (device == null)
+                return OperationResult<T>.Failure($"Target Device ID {targetDeviceId} not found.");
+
+            var connectResult = await ConnectAsync(device);
+            if (!connectResult.IsSuccess)
+                return OperationResult<T>.Failure(connectResult.ErrorMessage);
+
+            return await action(device, _deviceInterface!);
+        }
+        catch (TimeoutException tex)
+        {
+            return OperationResult<T>.Timeout(tex.Message);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return OperationResult<T>.Failure(ex.Message);
         }
         finally
         {
@@ -277,6 +334,8 @@ public class CommandExecutor : ICommandExecutor
             "received '{0}', result {1} not within {2} … {3}.",
             received, value, command.CheckLowerLimit, command.CheckUpperLimit);
     }
+
+    public long GetCommandCount(string deviceId) => _commandCounts.TryGetValue(deviceId, out var count) ? count : 0;
 
     public async Task ReleaseDeviceAsync()
     {

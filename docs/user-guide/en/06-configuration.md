@@ -99,6 +99,153 @@ Steps refer to devices by an internal ID, so renaming a device does not break th
 
 > **Note:** For VISA, the termination setting applies to reading. Commands are written exactly as entered. If your instrument needs a terminator on every command (typical for `::SOCKET` resources), append it explicitly, e.g. `MEAS:VOLT?{hex:0A}`. See [Commands, Variables & Expressions](10-commands-variables-expressions.md#encoding-blocks).
 
+### Instrument profile
+
+Instruments of different makers use different commands. An instrument profile tells ATLab which commands an instrument family understands; with it, a device can be used by [Multimeter](09-evaluation-sources.md#multimeter) and [Oscilloscope](09-evaluation-sources.md#oscilloscope) steps. The field **Instrument profile** lists the built-in profiles with their kind:
+
+| Choice | Effect |
+|--------|--------|
+| **None** | The device is no instrument (default). Script and Device Command steps can still use it. |
+| A built-in profile, e.g. **Rigol DM858 / DM858E (Multimeter)** | Commands for this instrument family, shipped with ATLab. The save button next to it saves the profile as a file you can adapt and switches the device to that file. |
+| **Profile file** | A JSON file of your own. Pick it with the folder button. Files inside the project folder are stored relatively, so the project can be moved together with them. Changes to the file apply at the next step. |
+
+Multimeters work over every interface; oscilloscopes need TCP/IP or VISA, because they send the waveform as a binary block.
+
+#### Multimeter profiles
+
+| Profile | Multimeters | Notes |
+|---------|-------------|-------|
+| **Keysight Truevolt 34460A / 34461A** | Keysight 34460A, 34461A | |
+| **Keysight Truevolt 34465A / 34470A** | Keysight 34465A, 34470A | Adds the 1 µA, 10 µA and 1 GΩ ranges and thermocouples. |
+| **Keithley DMM6500** | Keithley DMM6500 | Needs the SCPI command set (not TSP), set on the meter under *System > Settings*. |
+| **Rohde & Schwarz HMC8012** | R&S HMC8012 | No period. Temperature only with PT100/PT500/PT1000. |
+| **Rigol DM858 / DM858E** | Rigol DM858, DM858E | The 10 A range needs the DM858; the DM858E ends at 3 A. |
+| **Rigol DM3058 / DM3058E** | Rigol DM3058, DM3058E | Rigol's own command set: ranges are sent as index. No temperature, capacitance with auto range only. |
+| **Siglent SDM3065X / SDM3055** | Siglent SDM3065X, SDM3055 | |
+| **Siglent SDM3045X** | Siglent SDM3045X | No auto zero, AC filter or gate time. |
+
+The step editor only offers the functions, ranges and options of the selected meter's profile.
+
+**Multimeter profile file**
+
+```json
+{
+  "kind": "multimeter",
+  "name": "Rigol DM858 / DM858E",
+  "reset": [ "*RST", "*CLS" ],
+  "errorQuery": "SYST:ERR?",
+  "read": "READ?",
+  "readTimeoutMs": 5000,
+  "maps": {
+    "tempSensor": { "PT100_4W": "FRTD,385", "TC_K": "TC,K" }
+  },
+  "functions": {
+    "DC_VOLTAGE": {
+      "configure": [ "CONF:VOLT:DC" ],
+      "autoRange": [ "VOLT:DC:RANG:AUTO ON" ],
+      "range": [ "VOLT:DC:RANG {range}" ],
+      "ranges": [ 0.1, 1, 10, 100, 1000 ],
+      "options": {
+        "nplc": { "values": [ "0.4", "5", "20" ], "default": "20", "commands": [ "VOLT:DC:NPLC {value}" ] }
+      }
+    },
+    "TEMPERATURE": {
+      "configure": [ "CONF:TEMP {sensor|tempSensor}", "UNIT:TEMP C" ],
+      "options": {
+        "sensor": { "values": [ "PT100_4W", "TC_K" ], "default": "PT100_4W", "commands": [] }
+      }
+    }
+  }
+}
+```
+
+(shortened; the built-in profile contains all functions)
+
+| Key | Description |
+|-----|-------------|
+| `kind` / `name` | `multimeter`, and the name shown in the Device Manager and the logs. |
+| `reset` | Sent once per test run, at the first multimeter step, so every run starts from a known state. |
+| `errorQuery` | Read after the setup until it reports code `0`. An error stops the step with the meter's message. Leave it empty to skip the check. |
+| `read` / `readTimeoutMs` | Query that triggers one reading and returns it, and how long to wait for it. Long integration and gate times are added to the timeout. |
+| `functions` | One entry per function the meter offers: `DC_VOLTAGE`, `AC_VOLTAGE`, `DC_CURRENT`, `AC_CURRENT`, `RESISTANCE`, `RESISTANCE_4W`, `FREQUENCY`, `PERIOD`, `CAPACITANCE`, `TEMPERATURE`, `DIODE`, `CONTINUITY`. |
+| `configure` | Commands that select the function. |
+| `autoRange` / `range` / `ranges` | Commands for auto range and for a fixed range (`{range}` is the range value), and the ranges offered in the step editor. Without `range` the function only measures with auto range. |
+| `read` (in a function) | Replaces the profile's `read` for this function. |
+| `options` | Further settings of the function, each with its `values`, a `default` and the `commands` that set it (`{value}`). `labels` gives display texts for values, `unit` formats numeric values (e.g. `s` for a gate time). The options `nplc`, `rate`, `inputImpedance`, `autoZero`, `acBandwidth`, `aperture` and `sensor` get translated names; values such as `ON`, `OFF`, `SLOW` or `PT100_4W` translated texts. An option can also be used as placeholder in the function's commands, e.g. `{sensor}`. |
+| `maps` | Translates values into the meter's words, as with oscilloscopes: `{sensor\|tempSensor}` sends the entry of the map `tempSensor`. |
+
+Commands are sent in this order: `configure`, the range, then the options. The setup is only sent when it differs from the previous multimeter step or when a Script or Device Command step has talked to the meter in between; otherwise the step only reads, which saves a lot of time in long sequences.
+
+> **Note:** The built-in multimeter profiles were written from the programming manuals and only tested against a simulated meter; the DMM6500 and DM3058 profiles also without their full manuals. If your meter rejects a command, the [result details](08-building-test-sequences.md#result-details) of the failed step show which one; correct it in a profile file.
+
+#### Oscilloscope profiles
+
+Built-in oscilloscope profiles:
+
+| Profile | Scopes | Notes |
+|---------|--------|-------|
+| **R&S RTB2000** | R&S RTB2000 (RTB22, RTB24) | Probably also RTM3000 and RTA4000, which share the command set. |
+| **R&S RTC1000** | R&S RTC1002 | 2 channels. Sets the offset as vertical position (`CHAN:POS`, ±4 divisions), because the RTC1002 rejects `CHAN:OFFS`. Reads the samples of the whole record (`DMAX`), not the screen points. |
+| **Keysight InfiniiVision X** | Keysight InfiniiVision 1000X (including EDUX1052A/G), 2000X, 3000T and 4000X | Reads the full record (`:WAV:POIN:MODE RAW`). |
+| **Rigol DS1000Z / MSO1000Z** | Rigol DS1054Z, DS1104Z and related models | Reads the 1200 screen points. No external trigger input. |
+| **Rigol DHO800 / DHO900 / DHO1000** | Rigol DHO804, DHO814, DHO914, DHO1074 and related models | Reads the screen points with 16-bit resolution. `EXT` only on models with an external trigger input. |
+| **Tektronix TBS1000C / TBS2000B** | Tektronix TBS1000C and TBS2000B | Trigger slope **Both** is not available. No error check, as with the MSO series. |
+| **Tektronix MSO 4/5/6 Series** | Tektronix MSO44/46, MSO54/56/58, MSO64 | The trigger `EXT` is the AUX input. These scopes have no error queue that fits ATLab's check, so a rejected command is not reported; the step then fails with a missing trigger or wrong values. |
+
+For a scope that is not built in, save a built-in profile as a file and change its commands following the scope's programming manual. Siglent, Owon, Hantek, UNI-T and GW Instek scopes cannot be described yet: they send the waveform header as a binary block, put text in front of the data or use their own data format.
+
+**Oscilloscope profile file**
+
+```json
+{
+  "kind": "oscilloscope",
+  "name": "R&S RTB2000",
+  "channels": 4,
+  "configure": [
+    "CHAN{channel}:STAT ON",
+    "CHAN{channel}:COUP {coupling}",
+    "CHAN{channel}:SCAL {verticalScale}",
+    "TIM:SCAL {timeScale}",
+    "TRIG:A:SOUR {triggerSource}",
+    "TRIG:A:LEV{triggerSource|levelIndex}:VAL {triggerLevel}"
+  ],
+  "maps": {
+    "coupling": { "DC": "DCL", "AC": "ACL" },
+    "levelIndex": { "CH1": "1", "CH2": "2", "CH3": "3", "CH4": "4", "EXT": "5" }
+  },
+  "errorQuery": "SYST:ERR?",
+  "arm": [ "*CLS", "SING", "*OPC" ],
+  "armDelayMs": 100,
+  "complete": { "query": "*ESR?", "mask": 1 },
+  "stop": [ "STOP" ],
+  "fetch": {
+    "setup": [ "FORM REAL,32", "FORM:BORD LSBF" ],
+    "header": { "query": "CHAN{channel}:DATA:HEAD?", "xStart": 0, "xStop": 1, "points": 2 },
+    "data": "CHAN{channel}:DATA?",
+    "format": "float32",
+    "byteOrder": "little"
+  }
+}
+```
+
+(shortened; the built-in profile contains all settings)
+
+| Key | Description |
+|-----|-------------|
+| `kind` / `name` / `channels` | `oscilloscope`, the name shown in the Device Manager and the logs, and the number of input channels offered in the step editor. |
+| `reset` | Optional, sent once per test run before the first scope step. Empty in the built-in profiles, so the probe settings made on the scope stay. |
+| `configure` | Commands that set up the scope for a step. |
+| `maps` | Translates the step's values into the scope's words. `{coupling}` uses the map `coupling` if there is one, `{triggerSource\|levelIndex}` uses the map `levelIndex`. |
+| `errorQuery` | Read after the setup and before the readout until it reports code `0`. An error stops the step with the scope's message. Leave it empty to skip the check. |
+| `arm` / `armDelayMs` | Commands that start a single acquisition, and a wait afterwards so the scope is ready for the trigger. |
+| `complete` | Polled until the acquisition is done: `query` with `mask` (bit test of the numeric answer; with `"inverted": true` done when the bits are clear, e.g. a run bit) or, with `"mask": 0`, `text` (the answer contains this text). `pollIntervalMs` sets the polling interval. |
+| `stop` | Sent if no trigger comes. |
+| `fetch` | Readout: `setup` commands, `header` query with the positions of its fields, `data` query (an IEEE 488.2 binary block) and the sample `format` (`float32`, `int8`, `uint8`, `int16`, `uint16`) with `byteOrder`. `header.separators` gives the characters between the fields (default `,`). Raw integer formats are scaled with the header fields `yIncrement`, `yOrigin` and `yReference`: (raw − yReference) × yIncrement + yOrigin, or with `"yOriginInCounts": true` (raw − yOrigin − yReference) × yIncrement. `timeoutMs` (default 20000) limits the readout of long records. |
+
+Placeholders in commands: `{channel}`, `{coupling}`, `{verticalScale}`, `{verticalOffset}`, `{timeScale}`, `{timePosition}`, `{triggerSource}`, `{triggerSlope}`, `{triggerMode}`, `{triggerLevel}`. Numbers are written with a decimal point. `{-verticalOffset}`, `{-timePosition}` and `{-triggerLevel}` send the negated value, for scopes that count the other way. `{verticalPosition}` gives the offset as vertical position in divisions (−offset ÷ V/div), for scopes that only have a position setting.
+
+> **Note:** The built-in profiles were written from the programming manuals and only tested against a simulated scope. Check the sign of offset and position on your scope. If your scope rejects a command, the [result details](08-building-test-sequences.md#result-details) of the failed step show which one; correct it in a profile file.
+
 ### Connection handling
 
 ATLab opens the connection to a device the first time a step needs it and keeps it open while consecutive steps talk to the same device. It reconnects when a step addresses a different device or when the device configuration has changed, and it releases the device at the end of each test run.
@@ -143,6 +290,7 @@ How to reference variables is explained in [Commands, Variables & Expressions](1
 | **Export Test Data (CSV)** | Writes a tab-separated data file. |
 | **Export Result File for Evaluation (JSON)** | Writes the results together with run, project, DUT and equipment metadata for evaluation tools (see [JSON result file](15-results-and-reports.md#json-result-file)). |
 | **Export Test Report (PDF)** | Writes a formatted test report. |
+| **Include oscilloscope waveforms** | Below *Export Test Report (PDF)*: adds the waveform of every [Oscilloscope](09-evaluation-sources.md#oscilloscope) step to the report. On by default. |
 | **Show failed steps on the board** | Below *Export Test Report (PDF)*: adds a picture of every failed step on the board to the report (see [Test report](15-results-and-reports.md#pdf-test-report)). Needs a board in the project. |
 | **Board layers…** | What the board pictures in the report show, see [Board pictures in the report](#board-pictures-in-the-report). |
 | **Output folder** | Appears below each enabled export format: the folder for the files of this format, e.g. the PDF reports on a network share and the JSON files in a folder for evaluation. Every enabled format needs a folder; several formats can use the same one. Click **…** to choose. Created if it does not exist. |

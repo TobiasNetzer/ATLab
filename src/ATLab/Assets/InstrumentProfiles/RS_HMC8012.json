@@ -1,0 +1,324 @@
+{
+  "kind": "multimeter",
+  "name": "Rohde & Schwarz HMC8012",
+  "reset": [
+    "*RST",
+    "*CLS"
+  ],
+  "errorQuery": "SYST:ERR?",
+  "read": "READ?",
+  "readTimeoutMs": 5000,
+  "maps": {
+    "tempSensor": {
+      "PT100_4W": "FRTD,PT100",
+      "PT100_2W": "RTD,PT100",
+      "PT500_4W": "FRTD,PT500",
+      "PT500_2W": "RTD,PT500",
+      "PT1000_4W": "FRTD,PT1000",
+      "PT1000_2W": "RTD,PT1000"
+    }
+  },
+  "functions": {
+    "DC_VOLTAGE": {
+      "configure": [
+        "CONF:VOLT:DC"
+      ],
+      "autoRange": [
+        "SENS:VOLT:DC:RANG:AUTO ON"
+      ],
+      "range": [
+        "SENS:VOLT:DC:RANG {range}"
+      ],
+      "ranges": [
+        0.4,
+        4,
+        40,
+        400,
+        1000
+      ],
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            "SENS:ADCR {value}"
+          ]
+        },
+        "autoZero": {
+          "values": [
+            "ON",
+            "OFF"
+          ],
+          "default": "ON",
+          "commands": [
+            "SENS:VOLT:DC:ZERO:AUTO {value}"
+          ]
+        }
+      }
+    },
+    "AC_VOLTAGE": {
+      "configure": [
+        "CONF:VOLT:AC"
+      ],
+      "autoRange": [
+        "SENS:VOLT:AC:RANG:AUTO ON"
+      ],
+      "range": [
+        "SENS:VOLT:AC:RANG {range}"
+      ],
+      "ranges": [
+        0.4,
+        4,
+        40,
+        400,
+        750
+      ],
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            "SENS:ADCR {value}"
+          ]
+        },
+        "acBandwidth": {
+          "values": [
+            "10",
+            "50",
+            "400"
+          ],
+          "default": "50",
+          "unit": "Hz",
+          "commands": [
+            "SENS:VOLT:AC:BAND {value}"
+          ]
+        }
+      }
+    },
+    "DC_CURRENT": {
+      "configure": [
+        "CONF:CURR:DC"
+      ],
+      "autoRange": [
+        "SENS:CURR:DC:RANG:AUTO ON"
+      ],
+      "range": [
+        "SENS:CURR:DC:RANG {range}"
+      ],
+      "ranges": [
+        0.02,
+        0.2,
+        2,
+        10
+      ],
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            "SENS:ADCR {value}"
+          ]
+        }
+      }
+    },
+    "AC_CURRENT": {
+      "configure": [
+        "CONF:CURR:AC"
+      ],
+      "autoRange": [
+        "SENS:CURR:AC:RANG:AUTO ON"
+      ],
+      "range": [
+        "SENS:CURR:AC:RANG {range}"
+      ],
+      "ranges": [
+        0.02,
+        0.2,
+        2,
+        10
+      ],
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            "SENS:ADCR {value}"
+          ]
+        },
+        "acBandwidth": {
+          "values": [
+            "10",
+            "50",
+            "400"
+          ],
+          "default": "50",
+          "unit": "Hz",
+          "commands": [
+            "SENS:CURR:AC:BAND {value}"
+          ]
+        }
+      }
+    },
+    "RESISTANCE": {
+      "configure": [
+        "CONF:RES"
+      ],
+      "autoRange": [
+        "SENS:RES:RANG:AUTO ON"
+      ],
+      "range": [
+        "SENS:RES:RANG {range}"
+      ],
+      "ranges": [
+        400,
+        4000.0,
+        40000.0,
+        400000.0,
+        4000000.0,
+        40000000.0,
+        250000000.0
+      ],
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            "SENS:ADCR {value}"
+          ]
+        }
+      }
+    },
+    "RESISTANCE_4W": {
+      "configure": [
+        "CONF:FRES"
+      ],
+      "autoRange": [
+        "SENS:FRES:RANG:AUTO ON"
+      ],
+      "range": [
+        "SENS:FRES:RANG {range}"
+      ],
+      "ranges": [
+        400,
+        4000.0,
+        40000.0,
+        400000.0,
+        4000000.0
+      ],
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            "SENS:ADCR {value}"
+          ]
+        }
+      }
+    },
+    "FREQUENCY": {
+      "configure": [
+        "CONF:FREQ:VOLT"
+      ],
+      "options": {
+        "aperture": {
+          "values": [
+            "0.01",
+            "0.1",
+            "1"
+          ],
+          "default": "0.1",
+          "unit": "s",
+          "commands": [
+            "SENS:FREQ:APER {value}"
+          ]
+        }
+      }
+    },
+    "CAPACITANCE": {
+      "configure": [
+        "CONF:CAP"
+      ],
+      "autoRange": [
+        "SENS:CAP:RANG:AUTO ON"
+      ],
+      "range": [
+        "SENS:CAP:RANG {range}"
+      ],
+      "ranges": [
+        5e-09,
+        5e-08,
+        5e-07,
+        5e-06,
+        5e-05,
+        0.0005
+      ],
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            "SENS:ADCR {value}"
+          ]
+        }
+      }
+    },
+    "TEMPERATURE": {
+      "configure": [
+        "CONF:TEMP {sensor|tempSensor}",
+        "UNIT:TEMP C"
+      ],
+      "options": {
+        "sensor": {
+          "values": [
+            "PT100_4W",
+            "PT100_2W",
+            "PT500_4W",
+            "PT500_2W",
+            "PT1000_4W",
+            "PT1000_2W"
+          ],
+          "default": "PT100_4W",
+          "commands": []
+        }
+      }
+    },
+    "DIODE": {
+      "configure": [
+        "CONF:DIOD"
+      ]
+    },
+    "CONTINUITY": {
+      "configure": [
+        "CONF:CONT"
+      ]
+    }
+  }
+}

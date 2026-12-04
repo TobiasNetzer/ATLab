@@ -143,7 +143,8 @@ Contents:
 6. **Overall verdict** – a large **PASS** (green) or **FAIL** (red). If failed steps are excluded from export, a note below says how many are not shown.
 7. **Results table** – step, name, lower limit, measured value, upper limit and a pass/fail icon, grouped by module with a heading row per module.
 8. **Failed Steps on the Board** – a picture of the board for every failed step (at most 20). The nets of the step are drawn in the colors of the [board view](14-running-tests.md#board-view), with the legend below. Side and layers are set under [Board pictures in the report](06-configuration.md#board-pictures-in-the-report). This section only appears if the project has a board and **Show failed steps on the board** is enabled (under **Export Test Report (PDF)** in the [project settings](06-configuration.md#project-settings)).
-9. **Footer** – ATLab version and page number.
+9. **Oscilloscope waveforms** – the waveform of every executed [Oscilloscope](09-evaluation-sources.md#oscilloscope) step with measurement and result, drawn like the [scope view](14-running-tests.md#scope-view): levels, and for an envelope the band and the points outside it. This section appears if **Include oscilloscope waveforms** is enabled (on by default, under **Export Test Report (PDF)** in the [project settings](06-configuration.md#project-settings)).
+10. **Footer** – ATLab version and page number.
 
 The overall verdict in the report is the result of the **whole run**, the same as in the Testing tab, the `Pass` / `Fail` subfolders and the JSON file. A failed step marked **Exclude from Export** is not listed in the table, but the report still shows **FAIL** with the note *"1 failed step is excluded from this report."*
 

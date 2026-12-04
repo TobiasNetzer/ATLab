@@ -1874,4 +1874,328 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="Button_Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="Enum_TestEvaluationSource_SCOPE" xml:space="preserve">
+    <value>Oscilloscope</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_MAXIMUM" xml:space="preserve">
+    <value>Maximum</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_MINIMUM" xml:space="preserve">
+    <value>Minimum</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_PEAK_TO_PEAK" xml:space="preserve">
+    <value>Peak-peak</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_MEAN" xml:space="preserve">
+    <value>Mean</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_RMS" xml:space="preserve">
+    <value>RMS</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_TOP" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_BASE" xml:space="preserve">
+    <value>Base</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_AMPLITUDE" xml:space="preserve">
+    <value>Amplitude</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_FREQUENCY" xml:space="preserve">
+    <value>Frequency</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_PERIOD" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_RISE_TIME" xml:space="preserve">
+    <value>Rise time</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_FALL_TIME" xml:space="preserve">
+    <value>Fall time</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_POSITIVE_PULSE_WIDTH" xml:space="preserve">
+    <value>Positive pulse width</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_NEGATIVE_PULSE_WIDTH" xml:space="preserve">
+    <value>Negative pulse width</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_DUTY_CYCLE" xml:space="preserve">
+    <value>Duty cycle</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_POSITIVE_OVERSHOOT" xml:space="preserve">
+    <value>Positive overshoot</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_NEGATIVE_OVERSHOOT" xml:space="preserve">
+    <value>Negative overshoot</value>
+  </data>
+  <data name="Enum_ScopeMeasurement_ENVELOPE" xml:space="preserve">
+    <value>Envelope (reference waveform)</value>
+  </data>
+  <data name="Enum_ScopeTriggerSlope_RISING" xml:space="preserve">
+    <value>Rising</value>
+  </data>
+  <data name="Enum_ScopeTriggerSlope_FALLING" xml:space="preserve">
+    <value>Falling</value>
+  </data>
+  <data name="Enum_ScopeTriggerSlope_EITHER" xml:space="preserve">
+    <value>Both</value>
+  </data>
+  <data name="Enum_ScopeTriggerMode_NORMAL" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Enum_ScopeTriggerMode_AUTO" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Enum_ScopeArmTiming_BEFORE_STIMULUS" xml:space="preserve">
+    <value>Before the stimulus</value>
+  </data>
+  <data name="Enum_ScopeArmTiming_AFTER_STIMULUS" xml:space="preserve">
+    <value>After stimulus and delay</value>
+  </data>
+  <data name="Header_ScopeStep" xml:space="preserve">
+    <value>Oscilloscope</value>
+  </data>
+  <data name="Watermark_SelectScope" xml:space="preserve">
+    <value>Select oscilloscope</value>
+  </data>
+  <data name="Label_ScopeUsePreviousCapture" xml:space="preserve">
+    <value>Evaluate previous capture</value>
+  </data>
+  <data name="ToolTip_ScopeUsePreviousCapture" xml:space="preserve">
+    <value>Evaluates the waveform of the last scope step again instead of capturing a new one.</value>
+  </data>
+  <data name="Label_ScopeChannel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="Label_ScopeCoupling" xml:space="preserve">
+    <value>Coupling</value>
+  </data>
+  <data name="Label_ScopeVerticalScale" xml:space="preserve">
+    <value>V/div</value>
+  </data>
+  <data name="Label_ScopeOffset" xml:space="preserve">
+    <value>Offset</value>
+  </data>
+  <data name="Label_ScopeTimeScale" xml:space="preserve">
+    <value>Time/div</value>
+  </data>
+  <data name="Label_ScopeTimePosition" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Label_ScopeTriggerSource" xml:space="preserve">
+    <value>Trigger</value>
+  </data>
+  <data name="Label_ScopeTriggerSlope" xml:space="preserve">
+    <value>Slope</value>
+  </data>
+  <data name="Label_ScopeTriggerLevel" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="Label_ScopeTriggerMode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="Label_ScopeTriggerTimeout" xml:space="preserve">
+    <value>Trigger timeout</value>
+  </data>
+  <data name="Label_ScopeArmTiming" xml:space="preserve">
+    <value>Arm scope</value>
+  </data>
+  <data name="Label_ScopeMeasurement" xml:space="preserve">
+    <value>Measurement</value>
+  </data>
+  <data name="Label_ScopeVoltageTolerance" xml:space="preserve">
+    <value>Tolerance ±V</value>
+  </data>
+  <data name="Label_ScopeTimeTolerance" xml:space="preserve">
+    <value>Tolerance ±t</value>
+  </data>
+  <data name="Button_ClearReferenceWaveform" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Scope_NoReferenceWaveform" xml:space="preserve">
+    <value>No reference waveform yet.</value>
+  </data>
+  <data name="Scope_ReferenceWaveformInfo" xml:space="preserve">
+    <value>Reference waveform: {0} points, {1} … {2}</value>
+  </data>
+  <data name="Button_TeachReferenceWaveform" xml:space="preserve">
+    <value>Teach</value>
+  </data>
+  <data name="ToolTip_TeachReferenceWaveform" xml:space="preserve">
+    <value>Uses this waveform as reference waveform of the envelope.</value>
+  </data>
+  <data name="ToolTip_ScopeFit" xml:space="preserve">
+    <value>Show the whole waveform</value>
+  </data>
+  <data name="Scope_HintNoCapture" xml:space="preserve">
+    <value>Run the step to see its waveform.</value>
+  </data>
+  <data name="StatusLabel_WaitingForScope" xml:space="preserve">
+    <value>Waiting for oscilloscope...</value>
+  </data>
+  <data name="Label_InstrumentProfile" xml:space="preserve">
+    <value>Instrument profile</value>
+  </data>
+  <data name="InstrumentProfile_None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="InstrumentProfile_File" xml:space="preserve">
+    <value>Profile file</value>
+  </data>
+  <data name="ToolTip_SelectInstrumentProfileFile" xml:space="preserve">
+    <value>Select a profile file</value>
+  </data>
+  <data name="ToolTip_SaveInstrumentProfile" xml:space="preserve">
+    <value>Saves the profile as a file you can adapt</value>
+  </data>
+  <data name="Label_IncludeScopeWaveformsInReport" xml:space="preserve">
+    <value>Include oscilloscope waveforms</value>
+  </data>
+  <data name="ToolTip_IncludeScopeWaveformsInReport" xml:space="preserve">
+    <value>Adds the waveform of every scope step to the PDF report.</value>
+  </data>
+  <data name="ReportLabel_ScopeWaveforms" xml:space="preserve">
+    <value>Oscilloscope waveforms</value>
+  </data>
+  <data name="Enum_TestEvaluationSource_MULTIMETER" xml:space="preserve">
+    <value>Multimeter</value>
+  </data>
+  <data name="Enum_MultimeterFunction_DC_VOLTAGE" xml:space="preserve">
+    <value>DC voltage</value>
+  </data>
+  <data name="Enum_MultimeterFunction_AC_VOLTAGE" xml:space="preserve">
+    <value>AC voltage</value>
+  </data>
+  <data name="Enum_MultimeterFunction_DC_CURRENT" xml:space="preserve">
+    <value>DC current</value>
+  </data>
+  <data name="Enum_MultimeterFunction_AC_CURRENT" xml:space="preserve">
+    <value>AC current</value>
+  </data>
+  <data name="Enum_MultimeterFunction_RESISTANCE" xml:space="preserve">
+    <value>Resistance (2-wire)</value>
+  </data>
+  <data name="Enum_MultimeterFunction_RESISTANCE_4W" xml:space="preserve">
+    <value>Resistance (4-wire)</value>
+  </data>
+  <data name="Enum_MultimeterFunction_FREQUENCY" xml:space="preserve">
+    <value>Frequency</value>
+  </data>
+  <data name="Enum_MultimeterFunction_PERIOD" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Enum_MultimeterFunction_CAPACITANCE" xml:space="preserve">
+    <value>Capacitance</value>
+  </data>
+  <data name="Enum_MultimeterFunction_TEMPERATURE" xml:space="preserve">
+    <value>Temperature</value>
+  </data>
+  <data name="Enum_MultimeterFunction_DIODE" xml:space="preserve">
+    <value>Diode</value>
+  </data>
+  <data name="Enum_MultimeterFunction_CONTINUITY" xml:space="preserve">
+    <value>Continuity</value>
+  </data>
+  <data name="Header_MultimeterStep" xml:space="preserve">
+    <value>Multimeter</value>
+  </data>
+  <data name="Watermark_SelectMultimeter" xml:space="preserve">
+    <value>Select multimeter</value>
+  </data>
+  <data name="Label_MultimeterFunction" xml:space="preserve">
+    <value>Function</value>
+  </data>
+  <data name="Label_MultimeterRange" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="Multimeter_AutoRange" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Multimeter_FunctionMissing" xml:space="preserve">
+    <value>The selected multimeter has no function "{0}".</value>
+  </data>
+  <data name="MultimeterOption_nplc" xml:space="preserve">
+    <value>Integration (NPLC)</value>
+  </data>
+  <data name="MultimeterOption_rate" xml:space="preserve">
+    <value>Measurement rate</value>
+  </data>
+  <data name="MultimeterOption_inputImpedance" xml:space="preserve">
+    <value>Input impedance</value>
+  </data>
+  <data name="MultimeterOption_autoZero" xml:space="preserve">
+    <value>Auto zero</value>
+  </data>
+  <data name="MultimeterOption_acBandwidth" xml:space="preserve">
+    <value>AC filter</value>
+  </data>
+  <data name="MultimeterOption_aperture" xml:space="preserve">
+    <value>Gate time</value>
+  </data>
+  <data name="MultimeterOption_sensor" xml:space="preserve">
+    <value>Sensor</value>
+  </data>
+  <data name="MultimeterValue_ON" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="MultimeterValue_OFF" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="InstrumentKind_multimeter" xml:space="preserve">
+    <value>Multimeter</value>
+  </data>
+  <data name="InstrumentKind_oscilloscope" xml:space="preserve">
+    <value>Oscilloscope</value>
+  </data>
+  <data name="MultimeterValue_SLOW" xml:space="preserve">
+    <value>Slow</value>
+  </data>
+  <data name="MultimeterValue_MED" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="MultimeterValue_FAST" xml:space="preserve">
+    <value>Fast</value>
+  </data>
+  <data name="MultimeterValue_PT100_4W" xml:space="preserve">
+    <value>PT100, 4-wire</value>
+  </data>
+  <data name="MultimeterValue_PT100_2W" xml:space="preserve">
+    <value>PT100, 2-wire</value>
+  </data>
+  <data name="MultimeterValue_PT500_4W" xml:space="preserve">
+    <value>PT500, 4-wire</value>
+  </data>
+  <data name="MultimeterValue_PT500_2W" xml:space="preserve">
+    <value>PT500, 2-wire</value>
+  </data>
+  <data name="MultimeterValue_PT1000_4W" xml:space="preserve">
+    <value>PT1000, 4-wire</value>
+  </data>
+  <data name="MultimeterValue_PT1000_2W" xml:space="preserve">
+    <value>PT1000, 2-wire</value>
+  </data>
+  <data name="MultimeterValue_THERMISTOR_5K_4W" xml:space="preserve">
+    <value>Thermistor 5 kΩ, 4-wire</value>
+  </data>
+  <data name="MultimeterValue_THERMISTOR_5K_2W" xml:space="preserve">
+    <value>Thermistor 5 kΩ, 2-wire</value>
+  </data>
+  <data name="MultimeterValue_TC_K" xml:space="preserve">
+    <value>Thermocouple type K</value>
+  </data>
+  <data name="MultimeterValue_TC_J" xml:space="preserve">
+    <value>Thermocouple type J</value>
+  </data>
+  <data name="MultimeterValue_TC_T" xml:space="preserve">
+    <value>Thermocouple type T</value>
+  </data>
+  <data name="Watermark_SelectDevice" xml:space="preserve">
+    <value>Select device</value>
+  </data>
+  <data name="Watermark_SelectScript" xml:space="preserve">
+    <value>Select script</value>
+  </data>
+  <data name="ToolTip_ScopeTraceColor" xml:space="preserve">
+    <value>Waveform color</value>
+  </data>
 </root>

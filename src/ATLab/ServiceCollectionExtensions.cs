@@ -58,6 +58,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommunicationFactory, CommunicationFactory>();
         services.AddSingleton<IBoundaryScanService, BoundaryScanService>();
         services.AddSingleton<IBoundaryScanTestSession, BoundaryScanTestSession>();
+        services.AddSingleton<IInstrumentProvider, InstrumentProvider>();
+        services.AddSingleton<IScopeSession, ScopeSession>();
         
         services.AddSingleton<ControlModuleService>();
         
@@ -97,6 +99,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<FilePathEditorViewModel>();
         services.AddSingleton<BoundaryScanStepEditorViewModel>();
         services.AddSingleton<BoundaryScanBusStepEditorViewModel>();
+        services.AddSingleton<ScopeStepEditorViewModel>();
+        services.AddSingleton<MultimeterStepEditorViewModel>();
+        services.AddSingleton<ScopeViewerViewModel>();
         services.AddSingleton<ResponseMaskEditorViewModel>();
         services.AddSingleton<ProjectDocumentationViewModel>();
         services.AddSingleton<DeviceUnderTestInfoPanelViewModel>();

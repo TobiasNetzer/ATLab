@@ -1,0 +1,252 @@
+{
+  "kind": "multimeter",
+  "name": "Rigol DM858 / DM858E",
+  "//": "The 10 A range needs the DM858; the DM858E ends at 3 A.",
+  "reset": [
+    "*RST",
+    "*CLS"
+  ],
+  "errorQuery": "SYST:ERR?",
+  "read": "READ?",
+  "readTimeoutMs": 5000,
+  "maps": {
+    "tempSensor": {
+      "PT100_4W": "FRTD,385",
+      "PT100_2W": "RTD,385",
+      "THERMISTOR_5K_4W": "FTH,5000",
+      "THERMISTOR_5K_2W": "THER,5000",
+      "TC_K": "TC,K",
+      "TC_J": "TC,J",
+      "TC_T": "TC,T"
+    }
+  },
+  "functions": {
+    "DC_VOLTAGE": {
+      "configure": [
+        "CONF:VOLT:DC"
+      ],
+      "autoRange": [
+        "VOLT:DC:RANG:AUTO ON"
+      ],
+      "range": [
+        "VOLT:DC:RANG {range}"
+      ],
+      "ranges": [
+        0.1,
+        1,
+        10,
+        100,
+        1000
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.4",
+            "5",
+            "20"
+          ],
+          "default": "20",
+          "commands": [
+            "VOLT:DC:NPLC {value}"
+          ]
+        }
+      }
+    },
+    "AC_VOLTAGE": {
+      "configure": [
+        "CONF:VOLT:AC"
+      ],
+      "autoRange": [
+        "VOLT:AC:RANG:AUTO ON"
+      ],
+      "range": [
+        "VOLT:AC:RANG {range}"
+      ],
+      "ranges": [
+        0.1,
+        1,
+        10,
+        100,
+        750
+      ]
+    },
+    "DC_CURRENT": {
+      "configure": [
+        "CONF:CURR:DC"
+      ],
+      "autoRange": [
+        "CURR:DC:RANG:AUTO ON"
+      ],
+      "range": [
+        "CURR:DC:RANG {range}"
+      ],
+      "ranges": [
+        0.0001,
+        0.001,
+        0.01,
+        0.1,
+        1,
+        10
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.4",
+            "5",
+            "20"
+          ],
+          "default": "20",
+          "commands": [
+            "CURR:DC:NPLC {value}"
+          ]
+        }
+      }
+    },
+    "AC_CURRENT": {
+      "configure": [
+        "CONF:CURR:AC"
+      ],
+      "autoRange": [
+        "CURR:AC:RANG:AUTO ON"
+      ],
+      "range": [
+        "CURR:AC:RANG {range}"
+      ],
+      "ranges": [
+        0.0001,
+        0.001,
+        0.01,
+        0.1,
+        1,
+        10
+      ]
+    },
+    "RESISTANCE": {
+      "configure": [
+        "CONF:RES"
+      ],
+      "autoRange": [
+        "RES:RANG:AUTO ON"
+      ],
+      "range": [
+        "RES:RANG {range}"
+      ],
+      "ranges": [
+        100,
+        1000.0,
+        10000.0,
+        100000.0,
+        1000000.0,
+        10000000.0,
+        100000000.0
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.4",
+            "5",
+            "20"
+          ],
+          "default": "20",
+          "commands": [
+            "RES:NPLC {value}"
+          ]
+        }
+      }
+    },
+    "RESISTANCE_4W": {
+      "configure": [
+        "CONF:FRES"
+      ],
+      "autoRange": [
+        "FRES:RANG:AUTO ON"
+      ],
+      "range": [
+        "FRES:RANG {range}"
+      ],
+      "ranges": [
+        100,
+        1000.0,
+        10000.0,
+        100000.0,
+        1000000.0,
+        10000000.0,
+        100000000.0
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.4",
+            "5",
+            "20"
+          ],
+          "default": "20",
+          "commands": [
+            "FRES:NPLC {value}"
+          ]
+        }
+      }
+    },
+    "FREQUENCY": {
+      "configure": [
+        "CONF:FREQ"
+      ]
+    },
+    "PERIOD": {
+      "configure": [
+        "CONF:PER"
+      ]
+    },
+    "CAPACITANCE": {
+      "configure": [
+        "CONF:CAP"
+      ],
+      "autoRange": [
+        "CAP:RANG:AUTO ON"
+      ],
+      "range": [
+        "CAP:RANG {range}"
+      ],
+      "ranges": [
+        1e-09,
+        1e-08,
+        1e-07,
+        1e-06,
+        1e-05,
+        0.0001,
+        0.001
+      ]
+    },
+    "TEMPERATURE": {
+      "configure": [
+        "CONF:TEMP {sensor|tempSensor}",
+        "UNIT:TEMP C"
+      ],
+      "options": {
+        "sensor": {
+          "values": [
+            "PT100_4W",
+            "PT100_2W",
+            "THERMISTOR_5K_4W",
+            "THERMISTOR_5K_2W",
+            "TC_K",
+            "TC_J",
+            "TC_T"
+          ],
+          "default": "PT100_4W",
+          "commands": []
+        }
+      }
+    },
+    "DIODE": {
+      "configure": [
+        "CONF:DIOD"
+      ]
+    },
+    "CONTINUITY": {
+      "configure": [
+        "CONF:CONT"
+      ]
+    }
+  }
+}

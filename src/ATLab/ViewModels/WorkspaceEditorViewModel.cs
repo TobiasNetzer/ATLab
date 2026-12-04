@@ -16,6 +16,8 @@ public class WorkspaceEditorViewModel
     public BoundaryScanStepEditorViewModel BoundaryScanStepEditor { get; }
     public BoundaryScanBusStepEditorViewModel BoundaryScanBusStepEditor { get; }
     public TestInterfaceCommunicationViewModel TestInterfaceCommunication { get; }
+    public ScopeStepEditorViewModel ScopeStepEditor { get; }
+    public MultimeterStepEditorViewModel MultimeterStepEditor { get; }
 
     public WorkspaceEditorViewModel(
         TestHardwareRelayChannelsViewModel testHardwareRelayChannels,
@@ -28,7 +30,9 @@ public class WorkspaceEditorViewModel
         FilePathEditorViewModel filePathEditor,
         BoundaryScanStepEditorViewModel boundaryScanStepEditor,
         BoundaryScanBusStepEditorViewModel boundaryScanBusStepEditor,
-        TestInterfaceCommunicationViewModel testInterfaceCommunication)
+        TestInterfaceCommunicationViewModel testInterfaceCommunication,
+        ScopeStepEditorViewModel scopeStepEditor,
+        MultimeterStepEditorViewModel multimeterStepEditor)
     {
         TestHardwareRelayChannels = testHardwareRelayChannels;
         TestStepConfigurator = testStepConfigurator;
@@ -41,6 +45,8 @@ public class WorkspaceEditorViewModel
         BoundaryScanStepEditor = boundaryScanStepEditor;
         BoundaryScanBusStepEditor = boundaryScanBusStepEditor;
         TestInterfaceCommunication = testInterfaceCommunication;
+        ScopeStepEditor = scopeStepEditor;
+        MultimeterStepEditor = multimeterStepEditor;
     }
 
     public void LoadTestStep(
@@ -59,6 +65,8 @@ public class WorkspaceEditorViewModel
         FilePathEditor.LoadTestStep(vm.TestStep);
         BoundaryScanStepEditor.LoadTestStep(vm.TestStep);
         BoundaryScanBusStepEditor.LoadTestStep(vm.TestStep);
+        ScopeStepEditor.LoadTestStep(vm.TestStep);
+        MultimeterStepEditor.LoadTestStep(vm.TestStep);
         ResponseMaskEditor.LoadTestStep(vm);
     }
 }

@@ -33,6 +33,7 @@ public class TestReportComposer
 
     // Drawings of the board with the nets of the failed steps, if the project asks for them
     private readonly IReadOnlyList<ReportBoardView> _boardViews;
+    private readonly IReadOnlyList<ReportScopeView> _scopeViews;
 
     // Simulated runs have no real test hardware to list in the report
     private readonly bool _isSimulation;
@@ -60,9 +61,10 @@ public class TestReportComposer
         LoadResource("ATLab.Assets.Fail.png");
 
     public TestReportComposer(List<TestStepViewModel> testResults, int failedExcludedSteps, TestInfo info, IHardwareInfo hardwareInfo, bool isSimulation, List<DeviceIdentification> deviceIdentification,
-        IReadOnlyList<ReportBoardView>? boardViews = null)
+        IReadOnlyList<ReportBoardView>? boardViews = null, IReadOnlyList<ReportScopeView>? scopeViews = null)
     {
         _boardViews = boardViews ?? [];
+        _scopeViews = scopeViews ?? [];
         _testResults = testResults;
         _failedExcludedSteps = failedExcludedSteps;
         _info = info;
@@ -124,6 +126,12 @@ public class TestReportComposer
             {
                 col.Item().PageBreak();
                 col.Item().Element(ComposeBoardViews);
+            }
+
+            if (_scopeViews.Count > 0)
+            {
+                col.Item().PageBreak();
+                col.Item().Element(ComposeScopeViews);
             }
             
         });
@@ -422,6 +430,38 @@ public class TestReportComposer
                             .FontSize(9).FontColor(Colors.Grey.Darken1);
                     });
                     item.Item().Height(300).AlignCenter().Svg(view.Svg).FitArea();
+                });
+            }
+        });
+    }
+
+    /// <summary>The waveform of every scope step with its measurement and result.</summary>
+    private void ComposeScopeViews(IContainer container)
+    {
+        container.Column(col =>
+        {
+            col.Spacing(12);
+
+            col.Item().Text(LocalizationService.Instance["ReportLabel_ScopeWaveforms"])
+                .FontSize(16)
+                .SemiBold()
+                .FontColor(Colors.Black);
+            col.Item().BorderBottom(2).BorderColor(Colors.Grey.Darken1);
+
+            foreach (var view in _scopeViews)
+            {
+                col.Item().ShowEntire().Column(item =>
+                {
+                    item.Spacing(4);
+                    item.Item().Text($"{view.StepNumber} - {view.StepName}").SemiBold()
+                        .FontColor(view.IsPassed ? Colors.Black : Colors.Red.Darken2);
+                    item.Item().Text(text =>
+                    {
+                        text.DefaultTextStyle(t => t.FontSize(9));
+                        text.Span($"{view.Measurement}: ").SemiBold();
+                        text.Span(view.Result);
+                    });
+                    item.Item().Height(220).AlignCenter().Svg(view.Svg).FitArea();
                 });
             }
         });

@@ -1,20 +1,23 @@
-﻿namespace ATLab.Enums;
+namespace ATLab.Enums;
 
 /// <summary>
-/// Where a test step gets its measured value from. New values are appended so stored projects keep their numbers.
+/// Where a test step gets its measured value from, in the order of the selection list: instruments, devices and
+/// interfaces, boundary scan, the operator, calculations and other sources.
 /// </summary>
 public enum TestEvaluationSource
 {
     NONE,
-    SCRIPT,
+    MULTIMETER,
+    SCOPE,
     COMMAND,
+    SCRIPT,
     INTERFACE,
-    EXTERNAL_PROGRAM,
+    BOUNDARY_SCAN,
+    BOUNDARY_SCAN_BUS,
+    BOUNDARY_SCAN_INTERCONNECT,
     USER_CONFIRMATION,
     USER_INPUT,
     EXPRESSION,
     FILE,
-    BOUNDARY_SCAN,
-    BOUNDARY_SCAN_BUS,
-    BOUNDARY_SCAN_INTERCONNECT
+    EXTERNAL_PROGRAM
 }

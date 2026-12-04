@@ -157,6 +157,12 @@
                                             IsVisible="{Binding Settings.IsExportPdf}">
                                     <!-- The check box gives its text any width; the limit (room left in the column after indent and box) lets
                                          a long label wrap -->
+                                    <CheckBox IsChecked="{Binding Settings.IsIncludeScopeWaveformsInReport}"
+                                              IsEnabled="{Binding CanSaveTestResult}"
+                                              ToolTip.Tip="{helpers:Localize ToolTip_IncludeScopeWaveformsInReport}">
+                                        <TextBlock Text="{helpers:Localize Label_IncludeScopeWaveformsInReport}"
+                                                   TextWrapping="Wrap" MaxWidth="260"/>
+                                    </CheckBox>
                                     <CheckBox IsChecked="{Binding Settings.IsIncludeBoardViewInReport}"
                                               IsEnabled="{Binding CanSaveTestResult}"
                                               ToolTip.Tip="{helpers:Localize ToolTip_IncludeBoardViewInReport}">

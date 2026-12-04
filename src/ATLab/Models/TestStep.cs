@@ -188,6 +188,14 @@ public partial class TestStep : ObservableObject
     [ObservableProperty]
     [property: JsonPropertyOrder(34)]
     private BoundaryScanBusStepConfig _boundaryScanBus = new();
+
+    [ObservableProperty]
+    [property: JsonPropertyOrder(35)]
+    private ScopeStepConfig _scope = new();
+
+    [ObservableProperty]
+    [property: JsonPropertyOrder(36)]
+    private MultimeterStepConfig _multimeter = new();
     
     [JsonIgnore]
     public IBrush StepBrush => new SolidColorBrush(StepColor);
@@ -211,6 +219,8 @@ public partial class TestStep : ObservableObject
         LiveExtStimState.PropertyChanged += Child_PropertyChanged;
         BoundaryScan.PropertyChanged += Child_PropertyChanged;
         BoundaryScanBus.PropertyChanged += Child_PropertyChanged;
+        Scope.PropertyChanged += Child_PropertyChanged;
+        Multimeter.PropertyChanged += Child_PropertyChanged;
     }
 
     partial void OnOnPassChanged(PassFailAction? oldValue, PassFailAction newValue)
@@ -256,6 +266,18 @@ public partial class TestStep : ObservableObject
     }
 
     partial void OnBoundaryScanBusChanged(BoundaryScanBusStepConfig? oldValue, BoundaryScanBusStepConfig newValue)
+    {
+        if (oldValue != null) oldValue.PropertyChanged -= Child_PropertyChanged;
+        newValue.PropertyChanged += Child_PropertyChanged;
+    }
+
+    partial void OnScopeChanged(ScopeStepConfig? oldValue, ScopeStepConfig newValue)
+    {
+        if (oldValue != null) oldValue.PropertyChanged -= Child_PropertyChanged;
+        newValue.PropertyChanged += Child_PropertyChanged;
+    }
+
+    partial void OnMultimeterChanged(MultimeterStepConfig? oldValue, MultimeterStepConfig newValue)
     {
         if (oldValue != null) oldValue.PropertyChanged -= Child_PropertyChanged;
         newValue.PropertyChanged += Child_PropertyChanged;
@@ -319,6 +341,8 @@ public partial class TestStep : ObservableObject
         else if (ReferenceEquals(sender, LiveExtStimState)) OnPropertyChanged(nameof(LiveExtStimState));
         else if (ReferenceEquals(sender, BoundaryScan)) OnPropertyChanged(nameof(BoundaryScan));
         else if (ReferenceEquals(sender, BoundaryScanBus)) OnPropertyChanged(nameof(BoundaryScanBus));
+        else if (ReferenceEquals(sender, Scope)) OnPropertyChanged(nameof(Scope));
+        else if (ReferenceEquals(sender, Multimeter)) OnPropertyChanged(nameof(Multimeter));
         else if (sender is CustomVariable) OnPropertyChanged(nameof(ScriptVariables));
     }
 
@@ -390,7 +414,9 @@ public partial class TestStep : ObservableObject
             LiveExtStimState = new RelayGroup(LiveExtStimState),
             StepColor = StepColor,
             BoundaryScan = new BoundaryScanStepConfig(BoundaryScan),
-            BoundaryScanBus = new BoundaryScanBusStepConfig(BoundaryScanBus)
+            BoundaryScanBus = new BoundaryScanBusStepConfig(BoundaryScanBus),
+            Scope = new ScopeStepConfig(Scope),
+            Multimeter = new MultimeterStepConfig(Multimeter)
         };
         
         clone.ScriptVariables = new ObservableCollection<CustomVariable>(

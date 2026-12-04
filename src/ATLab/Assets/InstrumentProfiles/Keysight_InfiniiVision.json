@@ -1,0 +1,39 @@
+{
+  "kind": "oscilloscope",
+  "name": "Keysight InfiniiVision X",
+  "channels": 4,
+  "configure": [
+    ":ACQ:TYPE NORM",
+    ":CHAN{channel}:DISP 1",
+    ":CHAN{channel}:COUP {coupling}",
+    ":CHAN{channel}:SCAL {verticalScale}",
+    ":CHAN{channel}:OFFS {verticalOffset}",
+    ":TIM:MODE MAIN",
+    ":TIM:SCAL {timeScale}",
+    ":TIM:POS {timePosition}",
+    ":TRIG:MODE EDGE",
+    ":TRIG:SWE {triggerMode}",
+    ":TRIG:EDGE:SOUR {triggerSource}",
+    ":TRIG:EDGE:SLOP {triggerSlope}",
+    ":TRIG:EDGE:LEV {triggerLevel}"
+  ],
+  "maps": {
+    "triggerMode": { "NORMAL": "NORM", "AUTO": "AUTO" },
+    "triggerSource": { "CH1": "CHAN1", "CH2": "CHAN2", "CH3": "CHAN3", "CH4": "CHAN4", "EXT": "EXT" },
+    "triggerSlope": { "RISING": "POS", "FALLING": "NEG", "EITHER": "EITH" }
+  },
+  "errorQuery": ":SYST:ERR?",
+  "arm": [ "*CLS", ":SING" ],
+  "armDelayMs": 200,
+  "complete": { "query": ":OPER:COND?", "mask": 8, "inverted": true, "pollIntervalMs": 50 },
+  "stop": [ ":STOP" ],
+  "fetch": {
+    "setup": [ ":WAV:SOUR CHAN{channel}", ":WAV:FORM WORD", ":WAV:BYT LSBF", ":WAV:UNS 0", ":WAV:POIN:MODE RAW", ":WAV:POIN MAX" ],
+    "header": { "query": ":WAV:PRE?", "points": 2, "xIncrement": 4, "xOrigin": 5, "xReference": 6, "yIncrement": 7, "yOrigin": 8, "yReference": 9 },
+    "data": ":WAV:DATA?",
+    "format": "int16",
+    "byteOrder": "little",
+    "timeoutMs": 20000
+  },
+  "queryTimeoutMs": 2000
+}

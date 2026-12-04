@@ -35,6 +35,14 @@ public partial class TestStepViewModel : ViewModelBase
 
     public bool HasResultDetails => ResultDetailLines.Count > 0;
 
+    /// <summary>Waveform of the last run of a scope step, shown in the scope view and the report.</summary>
+    [ObservableProperty]
+    private ScopeWaveform? _scopeCapture;
+
+    /// <summary>What the measurement of the last run drew on the waveform (levels, envelope band).</summary>
+    [ObservableProperty]
+    private ScopeEvaluation? _scopeEvaluation;
+
     // A response check of the step's script failed: the step fails even if its value is within the limits
     public bool IsResponseCheckFailed { get; set; }
     
@@ -74,5 +82,7 @@ public partial class TestStepViewModel : ViewModelBase
         IsExecuted = false;
         ResultDetailLines = [];
         IsResponseCheckFailed = false;
+        ScopeCapture = null;
+        ScopeEvaluation = null;
     }
 }

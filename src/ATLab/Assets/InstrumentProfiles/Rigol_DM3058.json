@@ -1,0 +1,301 @@
+{
+  "kind": "multimeter",
+  "name": "Rigol DM3058 / DM3058E",
+  "//": "Rigol command set: ranges are sent as index, values read with :MEAS:<function>?. Written from documentation, not yet tried on a device.",
+  "reset": [
+    "*RST",
+    "*CLS"
+  ],
+  "errorQuery": ":SYST:ERR?",
+  "read": ":MEAS?",
+  "readTimeoutMs": 5000,
+  "maps": {
+    "dcvRange": {
+      "0.2": "0",
+      "2": "1",
+      "20": "2",
+      "200": "3",
+      "1000": "4"
+    },
+    "acvRange": {
+      "0.2": "0",
+      "2": "1",
+      "20": "2",
+      "200": "3",
+      "750": "4"
+    },
+    "dciRange": {
+      "0.0002": "0",
+      "0.002": "1",
+      "0.02": "2",
+      "0.2": "3",
+      "2": "4",
+      "10": "5"
+    },
+    "aciRange": {
+      "0.02": "0",
+      "0.2": "1",
+      "2": "2",
+      "10": "3"
+    },
+    "resRange": {
+      "200": "0",
+      "2000": "1",
+      "20000": "2",
+      "200000": "3",
+      "2000000": "4",
+      "10000000": "5",
+      "100000000": "6"
+    },
+    "rate": {
+      "SLOW": "S",
+      "MED": "M",
+      "FAST": "F"
+    }
+  },
+  "functions": {
+    "DC_VOLTAGE": {
+      "configure": [
+        ":FUNC:VOLT:DC"
+      ],
+      "autoRange": [
+        ":MEAS:VOLT:DC AUTO"
+      ],
+      "range": [
+        ":MEAS:VOLT:DC {range|dcvRange}"
+      ],
+      "ranges": [
+        0.2,
+        2,
+        20,
+        200,
+        1000
+      ],
+      "read": ":MEAS:VOLT:DC?",
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            ":RATE:VOLT:DC {value|rate}"
+          ]
+        },
+        "inputImpedance": {
+          "values": [
+            "10M",
+            "10G"
+          ],
+          "default": "10M",
+          "labels": {
+            "10M": "10 MΩ",
+            "10G": "> 10 GΩ"
+          },
+          "commands": [
+            ":MEAS:VOLT:DC:IMPE {value}"
+          ]
+        }
+      }
+    },
+    "AC_VOLTAGE": {
+      "configure": [
+        ":FUNC:VOLT:AC"
+      ],
+      "autoRange": [
+        ":MEAS:VOLT:AC AUTO"
+      ],
+      "range": [
+        ":MEAS:VOLT:AC {range|acvRange}"
+      ],
+      "ranges": [
+        0.2,
+        2,
+        20,
+        200,
+        750
+      ],
+      "read": ":MEAS:VOLT:AC?",
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            ":RATE:VOLT:AC {value|rate}"
+          ]
+        }
+      }
+    },
+    "DC_CURRENT": {
+      "configure": [
+        ":FUNC:CURR:DC"
+      ],
+      "autoRange": [
+        ":MEAS:CURR:DC AUTO"
+      ],
+      "range": [
+        ":MEAS:CURR:DC {range|dciRange}"
+      ],
+      "ranges": [
+        0.0002,
+        0.002,
+        0.02,
+        0.2,
+        2,
+        10
+      ],
+      "read": ":MEAS:CURR:DC?",
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            ":RATE:CURR:DC {value|rate}"
+          ]
+        }
+      }
+    },
+    "AC_CURRENT": {
+      "configure": [
+        ":FUNC:CURR:AC"
+      ],
+      "autoRange": [
+        ":MEAS:CURR:AC AUTO"
+      ],
+      "range": [
+        ":MEAS:CURR:AC {range|aciRange}"
+      ],
+      "ranges": [
+        0.02,
+        0.2,
+        2,
+        10
+      ],
+      "read": ":MEAS:CURR:AC?",
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            ":RATE:CURR:AC {value|rate}"
+          ]
+        }
+      }
+    },
+    "RESISTANCE": {
+      "configure": [
+        ":FUNC:RES"
+      ],
+      "autoRange": [
+        ":MEAS:RES AUTO"
+      ],
+      "range": [
+        ":MEAS:RES {range|resRange}"
+      ],
+      "ranges": [
+        200,
+        2000.0,
+        20000.0,
+        200000.0,
+        2000000.0,
+        10000000.0,
+        100000000.0
+      ],
+      "read": ":MEAS:RES?",
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            ":RATE:RES {value|rate}"
+          ]
+        }
+      }
+    },
+    "RESISTANCE_4W": {
+      "configure": [
+        ":FUNC:FRES"
+      ],
+      "autoRange": [
+        ":MEAS:FRES AUTO"
+      ],
+      "range": [
+        ":MEAS:FRES {range|resRange}"
+      ],
+      "ranges": [
+        200,
+        2000.0,
+        20000.0,
+        200000.0,
+        2000000.0,
+        10000000.0,
+        100000000.0
+      ],
+      "read": ":MEAS:FRES?",
+      "options": {
+        "rate": {
+          "values": [
+            "SLOW",
+            "MED",
+            "FAST"
+          ],
+          "default": "SLOW",
+          "commands": [
+            ":RATE:FRES {value|rate}"
+          ]
+        }
+      }
+    },
+    "FREQUENCY": {
+      "configure": [
+        ":FUNC:FREQ"
+      ],
+      "read": ":MEAS:FREQ?"
+    },
+    "PERIOD": {
+      "configure": [
+        ":FUNC:PER"
+      ],
+      "read": ":MEAS:PER?"
+    },
+    "CAPACITANCE": {
+      "configure": [
+        ":FUNC:CAP"
+      ],
+      "autoRange": [
+        ":MEAS:CAP AUTO"
+      ],
+      "read": ":MEAS:CAP?"
+    },
+    "DIODE": {
+      "configure": [
+        ":FUNC:DIOD"
+      ],
+      "read": ":MEAS:DIOD?"
+    },
+    "CONTINUITY": {
+      "configure": [
+        ":FUNC:CONT"
+      ],
+      "read": ":MEAS:CONT?"
+    }
+  }
+}

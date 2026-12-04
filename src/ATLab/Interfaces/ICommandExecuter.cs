@@ -33,5 +33,20 @@ public interface ICommandExecutor : IAsyncDisposable
         List<CustomVariable>? runtimeVariables = null,
         ResponseMask? mask = null);
 
+    /// <summary>
+    /// Runs an action on the open connection to the device (connecting first if needed), one at a time with the
+    /// other commands. Used by the oscilloscope source, which talks to the device with its own sequence.
+    /// </summary>
+    Task<OperationResult<T>> UseDeviceAsync<T>(
+        string targetDeviceId,
+        Func<Device, ICommunication, Task<OperationResult<T>>> action,
+        CancellationToken token);
+
+    /// <summary>
+    /// How often script and command steps have talked to the device. Instrument drivers compare it to know whether
+    /// their setup may have been changed in between.
+    /// </summary>
+    long GetCommandCount(string deviceId);
+
     Task ReleaseDeviceAsync();
 }

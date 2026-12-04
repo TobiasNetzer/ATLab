@@ -138,9 +138,32 @@ public class PdfExportService : IPdfExportService
             _hardwareInfo,
             _applicationState.IsSimulationMode,
             testEquipment.ToList(),
-            CreateBoardViews(stepList));
+            CreateBoardViews(stepList),
+            CreateScopeViews(stepList));
 
         return document.GeneratePdf();
+    }
+
+    /// <summary>The waveforms of the scope steps that captured one, if the project asks for them.</summary>
+    private List<ReportScopeView> CreateScopeViews(IEnumerable<TestStepViewModel> steps)
+    {
+        if (!_projectModel.Settings.IsIncludeScopeWaveformsInReport)
+            return [];
+
+        var views = new List<ReportScopeView>();
+        foreach (var step in steps)
+        {
+            if (step.TestStep.EvaluationSource != TestEvaluationSource.SCOPE || step.ScopeCapture is not { } capture)
+                continue;
+
+            var config = step.TestStep.Scope;
+            var reference = config.Measurement == ScopeMeasurement.ENVELOPE ? config.ReferenceWaveform?.Waveform : null;
+            var measurement = LocalizationService.Instance.GetString($"Enum_ScopeMeasurement_{config.Measurement}");
+            views.Add(new ReportScopeView(step.TestStep.Number, step.TestStep.Name, measurement, step.Result ?? string.Empty,
+                step.IsPassed, ScopeSvgRenderer.Render(capture, step.ScopeEvaluation, reference)));
+        }
+
+        return views;
     }
 
     /// <summary>Drawings of the failed steps on the board, if the project asks for them and has a board.</summary>

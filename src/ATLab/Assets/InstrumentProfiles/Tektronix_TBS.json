@@ -1,0 +1,43 @@
+{
+  "kind": "oscilloscope",
+  "name": "Tektronix TBS1000C / TBS2000B",
+  "channels": 4,
+  "configure": [
+    "HEADer OFF",
+    "ACQuire:MODe SAMple",
+    "SELect:CH{channel} ON",
+    "CH{channel}:COUPling {coupling}",
+    "CH{channel}:SCAle {verticalScale}",
+    "CH{channel}:POSition {verticalPosition}",
+    "HORizontal:MAIn:SCAle {timeScale}",
+    "HORizontal:MAIn:POSition {timePosition}",
+    "TRIGger:MAIn:TYPe EDGe",
+    "TRIGger:MAIn:MODe {triggerMode}",
+    "TRIGger:MAIn:EDGE:SOUrce {triggerSource}",
+    "TRIGger:MAIn:EDGE:SLOpe {triggerSlope}",
+    "TRIGger:MAIn:LEVel {triggerLevel}"
+  ],
+  "maps": {
+    "triggerMode": { "NORMAL": "NORMal", "AUTO": "AUTO" },
+    "triggerSource": { "CH1": "CH1", "CH2": "CH2", "CH3": "CH3", "CH4": "CH4", "EXT": "EXT" },
+    "triggerSlope": { "RISING": "RISe", "FALLING": "FALL" }
+  },
+  "errorQuery": "",
+  "arm": [ "*CLS", "ACQuire:STOPAfter SEQuence", "ACQuire:STATE ON", "*OPC" ],
+  "armDelayMs": 300,
+  "complete": { "query": "*ESR?", "mask": 1, "pollIntervalMs": 100 },
+  "stop": [ "ACQuire:STATE OFF" ],
+  "fetch": {
+    "setup": [ "DATa:SOUrce CH{channel}", "DATa:ENCdg RIBinary", "DATa:WIDth 1", "DATa:STARt 1", "DATa:STOP 20000" ],
+    "header": {
+      "query": ":WFMPre:XINcr?;:WFMPre:XZEro?;:WFMPre:PT_OFf?;:WFMPre:YMUlt?;:WFMPre:YOFf?;:WFMPre:YZEro?;:WFMPre:NR_Pt?",
+      "separators": ";",
+      "xIncrement": 0, "xOrigin": 1, "xReference": 2, "yIncrement": 3, "yReference": 4, "yOrigin": 5, "points": 6
+    },
+    "data": "CURVe?",
+    "format": "int8",
+    "byteOrder": "big",
+    "timeoutMs": 20000
+  },
+  "queryTimeoutMs": 2000
+}

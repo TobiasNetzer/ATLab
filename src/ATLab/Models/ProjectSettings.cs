@@ -110,6 +110,12 @@ public partial class ProjectSettings : ObservableObject
 
     partial void OnIsIncludeBoardViewInReportChanged(bool value) => OnSettingsChanged();
 
+    /// <summary>Adds the waveform of every scope step to the PDF test report.</summary>
+    [ObservableProperty]
+    private bool _isIncludeScopeWaveformsInReport = true;
+
+    partial void OnIsIncludeScopeWaveformsInReportChanged(bool value) => OnSettingsChanged();
+
     /// <summary>
     /// KiCad layers drawn when a board picture of the report shows the top side ("@PadsTop", "@PadsBottom" and
     /// "@Holes" for pads and holes); null for the default, the top pads.
@@ -185,6 +191,7 @@ public partial class ProjectSettings : ObservableObject
         SerialNumberValidationContains = string.Empty;
         IsControlModuleEnabled = false;
         IsIncludeBoardViewInReport = false;
+        IsIncludeScopeWaveformsInReport = true;
         ReportBoardLayers = null;
         ReportBoardLayersBottom = null;
         ReportBoardLayerOpacity = null;
@@ -244,6 +251,7 @@ public partial class ProjectSettings : ObservableObject
         SerialNumberValidationContains = other.SerialNumberValidationContains;
         IsControlModuleEnabled = other.IsControlModuleEnabled;
         IsIncludeBoardViewInReport = other.IsIncludeBoardViewInReport;
+        IsIncludeScopeWaveformsInReport = other.IsIncludeScopeWaveformsInReport;
         ReportBoardLayers = other.ReportBoardLayers is null ? null : [.. other.ReportBoardLayers];
         ReportBoardLayersBottom = other.ReportBoardLayersBottom is null ? null : [.. other.ReportBoardLayersBottom];
         ReportBoardLayerOpacity = other.ReportBoardLayerOpacity is null ? null : new(other.ReportBoardLayerOpacity);

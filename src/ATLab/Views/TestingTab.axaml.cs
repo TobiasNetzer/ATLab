@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using ATLab.ViewModels;
 using Avalonia;
@@ -41,26 +42,43 @@ public partial class TestingTab : UserControl
             if (_viewModel is not null && list + board > 0)
                 _viewModel.BoardViewer.HeightRatio = board / (list + board);
         };
+
+        // Board view and scope view side by side: the split between them is kept for the session
+        ScopeSplitter.DragCompleted += (_, _) =>
+        {
+            var board = BottomArea.ColumnDefinitions[0].ActualWidth;
+            var scope = BottomArea.ColumnDefinitions[2].ActualWidth;
+            if (board + scope > 0)
+                _scopeWidthRatio = Math.Clamp(scope / (board + scope), 0.15, 0.85);
+        };
     }
+
+    private double _scopeWidthRatio = 0.5;
 
     protected override void OnDataContextChanged(System.EventArgs e)
     {
         base.OnDataContextChanged(e);
 
         if (_viewModel is not null)
+        {
             _viewModel.BoardViewer.PropertyChanged -= OnBoardViewerChanged;
+            _viewModel.ScopeViewer.PropertyChanged -= OnBoardViewerChanged;
+        }
 
         _viewModel = DataContext as TestingTabViewModel;
 
         if (_viewModel is not null)
+        {
             _viewModel.BoardViewer.PropertyChanged += OnBoardViewerChanged;
+            _viewModel.ScopeViewer.PropertyChanged += OnBoardViewerChanged;
+        }
 
         UpdateBoardHeight();
     }
 
     private void OnBoardViewerChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(BoardViewerViewModel.IsVisible))
+        if (e.PropertyName is nameof(BoardViewerViewModel.IsVisible) or nameof(ScopeViewerViewModel.IsVisible))
             UpdateBoardHeight();
     }
 
@@ -68,12 +86,22 @@ public partial class TestingTab : UserControl
     private const double MinStepListHeight = 120;
     private const double MinBoardViewHeight = 260;
 
-    /// <summary>Hidden: the step list takes the whole height. Shown: the split the user chose last.</summary>
+    /// <summary>
+    /// Hidden: the step list takes the whole height. Shown: the split the user chose last. Board and scope view share
+    /// the area below the list; only one of them takes its whole width.
+    /// </summary>
     private void UpdateBoardHeight()
     {
         var rows = StepArea.RowDefinitions;
         rows[0].MinHeight = MinStepListHeight;
-        if (_viewModel?.BoardViewer is { IsVisible: true } viewer)
+
+        var isBoard = _viewModel?.BoardViewer.IsVisible == true;
+        var isScope = _viewModel?.ScopeViewer.IsVisible == true;
+        var columns = BottomArea.ColumnDefinitions;
+        columns[0].Width = isBoard ? new GridLength(isScope ? 1 - _scopeWidthRatio : 1, GridUnitType.Star) : new GridLength(0);
+        columns[2].Width = isScope ? new GridLength(isBoard ? _scopeWidthRatio : 1, GridUnitType.Star) : new GridLength(0);
+
+        if (_viewModel?.BoardViewer is { } viewer && (isBoard || isScope))
         {
             rows[0].Height = new GridLength(1 - viewer.HeightRatio, GridUnitType.Star);
             rows[2].Height = new GridLength(viewer.HeightRatio, GridUnitType.Star);
@@ -88,6 +116,8 @@ public partial class TestingTab : UserControl
     }
 
     private void OnBoardFitClicked(object? sender, RoutedEventArgs e) => BoardView.FitToView();
+
+    private void OnScopeFitClicked(object? sender, RoutedEventArgs e) => ScopeView.FitToView();
 
     // F2 jumps into the step name field
     protected override void OnKeyDown(KeyEventArgs e)

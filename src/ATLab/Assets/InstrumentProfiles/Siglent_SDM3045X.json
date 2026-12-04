@@ -1,0 +1,248 @@
+{
+  "kind": "multimeter",
+  "name": "Siglent SDM3045X",
+  "reset": [
+    "*RST",
+    "*CLS"
+  ],
+  "errorQuery": "SYST:ERR?",
+  "read": "READ?",
+  "readTimeoutMs": 5000,
+  "maps": {
+    "tempSensor": {
+      "PT100_4W": "FRTD,PT100",
+      "PT100_2W": "RTD,PT100",
+      "TC_K": "THER,KITS90",
+      "TC_J": "THER,JITS90",
+      "TC_T": "THER,TITS90"
+    }
+  },
+  "functions": {
+    "DC_VOLTAGE": {
+      "configure": [
+        "CONF:VOLT:DC"
+      ],
+      "autoRange": [
+        "VOLT:DC:RANG:AUTO ON"
+      ],
+      "range": [
+        "VOLT:DC:RANG {range}"
+      ],
+      "ranges": [
+        0.6,
+        6,
+        60,
+        600,
+        1000
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.3",
+            "1",
+            "10"
+          ],
+          "default": "10",
+          "commands": [
+            "VOLT:DC:NPLC {value}"
+          ]
+        },
+        "inputImpedance": {
+          "values": [
+            "10M",
+            "10G"
+          ],
+          "default": "10M",
+          "labels": {
+            "10M": "10 MΩ",
+            "10G": "10 GΩ"
+          },
+          "commands": [
+            "VOLT:DC:IMP {value}"
+          ]
+        }
+      }
+    },
+    "AC_VOLTAGE": {
+      "configure": [
+        "CONF:VOLT:AC"
+      ],
+      "autoRange": [
+        "VOLT:AC:RANG:AUTO ON"
+      ],
+      "range": [
+        "VOLT:AC:RANG {range}"
+      ],
+      "ranges": [
+        0.6,
+        6,
+        60,
+        600,
+        750
+      ]
+    },
+    "DC_CURRENT": {
+      "configure": [
+        "CONF:CURR:DC"
+      ],
+      "autoRange": [
+        "CURR:DC:RANG:AUTO ON"
+      ],
+      "range": [
+        "CURR:DC:RANG {range}"
+      ],
+      "ranges": [
+        0.0006,
+        0.006,
+        0.06,
+        0.6,
+        6,
+        10
+      ]
+    },
+    "AC_CURRENT": {
+      "configure": [
+        "CONF:CURR:AC"
+      ],
+      "autoRange": [
+        "CURR:AC:RANG:AUTO ON"
+      ],
+      "range": [
+        "CURR:AC:RANG {range}"
+      ],
+      "ranges": [
+        0.0006,
+        0.006,
+        0.06,
+        0.6,
+        6,
+        10
+      ]
+    },
+    "RESISTANCE": {
+      "configure": [
+        "CONF:RES"
+      ],
+      "autoRange": [
+        "RES:RANG:AUTO ON"
+      ],
+      "range": [
+        "RES:RANG {range}"
+      ],
+      "ranges": [
+        600,
+        6000.0,
+        60000.0,
+        600000.0,
+        6000000.0,
+        60000000.0,
+        100000000.0
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.3",
+            "1",
+            "10"
+          ],
+          "default": "10",
+          "commands": [
+            "RES:NPLC {value}"
+          ]
+        }
+      }
+    },
+    "RESISTANCE_4W": {
+      "configure": [
+        "CONF:FRES"
+      ],
+      "autoRange": [
+        "FRES:RANG:AUTO ON"
+      ],
+      "range": [
+        "FRES:RANG {range}"
+      ],
+      "ranges": [
+        600,
+        6000.0,
+        60000.0,
+        600000.0,
+        6000000.0,
+        60000000.0,
+        100000000.0
+      ],
+      "options": {
+        "nplc": {
+          "values": [
+            "0.3",
+            "1",
+            "10"
+          ],
+          "default": "10",
+          "commands": [
+            "FRES:NPLC {value}"
+          ]
+        }
+      }
+    },
+    "FREQUENCY": {
+      "configure": [
+        "CONF:FREQ"
+      ]
+    },
+    "PERIOD": {
+      "configure": [
+        "CONF:PER"
+      ]
+    },
+    "CAPACITANCE": {
+      "configure": [
+        "CONF:CAP"
+      ],
+      "autoRange": [
+        "CAP:RANG:AUTO ON"
+      ],
+      "range": [
+        "CAP:RANG {range}"
+      ],
+      "ranges": [
+        2e-09,
+        2e-08,
+        2e-07,
+        2e-06,
+        2e-05,
+        0.0002,
+        0.01
+      ]
+    },
+    "TEMPERATURE": {
+      "configure": [
+        "CONF:TEMP {sensor|tempSensor}",
+        "UNIT:TEMP C"
+      ],
+      "options": {
+        "sensor": {
+          "values": [
+            "PT100_4W",
+            "PT100_2W",
+            "TC_K",
+            "TC_J",
+            "TC_T"
+          ],
+          "default": "PT100_4W",
+          "commands": []
+        }
+      }
+    },
+    "DIODE": {
+      "configure": [
+        "CONF:DIOD"
+      ]
+    },
+    "CONTINUITY": {
+      "configure": [
+        "CONF:CONT"
+      ]
+    }
+  }
+}
