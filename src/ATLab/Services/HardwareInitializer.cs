@@ -51,9 +51,7 @@ public sealed class HardwareInitializer : IHardwareInitializer
             return false;
         }
 
-        var communication = _communicationFactory.CreateSerial(
-            lastPort,
-            new DeviceConfiguration());
+        var communication = _communicationFactory.CreateCtiaSerial(lastPort);
 
         var connectResult = await communication.ConnectAsync();
 

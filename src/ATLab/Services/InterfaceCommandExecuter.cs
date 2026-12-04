@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using ATLab.Enums;
 using ATLab.Helpers;
@@ -26,12 +27,19 @@ public class InterfaceCommandExecuter : IInterfaceCommandExecuter
         TestInterfaceConfig config,
         List<CustomVariable> runtimeVariables,
         ResponseMask? mask,
-        ICollection<string> details)
+        ICollection<string> details,
+        CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
+
+        // The adapter takes the byte count in one byte
+        if (config.BytesToRead is < 0 or > byte.MaxValue)
+            return OperationResult<double>.Failure($"Bytes to read must be between 0 and {byte.MaxValue}, is {config.BytesToRead}.");
+
         switch (config.InterfaceType)
         {
             case CommunicationInterfaceType.I2C:
-                return await ExecuteI2CAsync(config, runtimeVariables, mask, details);
+                return await ExecuteI2CAsync(config, runtimeVariables, mask, details, token);
             case CommunicationInterfaceType.UART:
                 return await ExecuteUartAsync(config, runtimeVariables, mask, details);
             default:
@@ -43,10 +51,15 @@ public class InterfaceCommandExecuter : IInterfaceCommandExecuter
         TestInterfaceConfig config,
         List<CustomVariable> runtimeVariables,
         ResponseMask? mask,
-        ICollection<string> details)
+        ICollection<string> details,
+        CancellationToken token)
     {
         if (!_testHardware.HardwareInfo.InterfaceAvailableI2C)
             return OperationResult<double>.Failure("Interface not available");
+
+        // 7-bit address
+        if (config.I2CAddress is < 0 or > 0x7F)
+            return OperationResult<double>.Failure($"I²C address must be between 0x00 and 0x7F, is 0x{config.I2CAddress:X}.");
 
         double result = 0;
         
@@ -81,6 +94,8 @@ public class InterfaceCommandExecuter : IInterfaceCommandExecuter
         
         if (config.BytesToRead > 0)
         {
+            token.ThrowIfCancellationRequested();
+
             var status = await _testHardware.ExecuteI2CReceive(
                 Convert.ToByte(config.I2CAddress),
                 Convert.ToByte(config.BytesToRead),
@@ -131,7 +146,9 @@ public class InterfaceCommandExecuter : IInterfaceCommandExecuter
         if (configResp.IsFailure)
             return OperationResult<double>.Failure(configResp.ErrorMessage);
         
-        var compiled = CommandProcessor.CompileToBytes(config.Command, runtimeVariables);
+        var compiled = string.IsNullOrEmpty(config.Command)
+            ? []
+            : CommandProcessor.CompileToBytes(config.Command, runtimeVariables);
         
         var terminated = ApplyTermination(compiled, config.SerialTerminationMode);
 

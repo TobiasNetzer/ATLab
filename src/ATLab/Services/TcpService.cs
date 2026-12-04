@@ -126,22 +126,68 @@ public class TcpService : ICommunication, IBinaryBlockTransport
         if (_disposed) throw new ObjectDisposedException(nameof(TcpService));
         if (!IsConnected || _stream == null) throw new InvalidOperationException("Not connected.");
 
-        DiscardStaleData(_stream);
+        var stream = _stream;
+        DiscardStaleData(stream);
         SendRaw(data);
 
+        // A response can arrive in several segments: read until it ends with the terminator, or (without one, or
+        // for a device that answers without it) until nothing more arrives for a short time
+        var response = new System.Collections.Generic.List<byte>();
         var buffer = new byte[8192];
-        using var cts = new CancellationTokenSource(timeoutMs);
-        try
+        var deadline = Environment.TickCount64 + timeoutMs;
+
+        while (true)
         {
-            var read = await _stream.ReadAsync(buffer, 0, buffer.Length, cts.Token);
-            var result = new byte[read];
-            Buffer.BlockCopy(buffer, 0, result, 0, read);
-            return result;
+            var remaining = deadline - Environment.TickCount64;
+            if (response.Count > 0)
+                remaining = Math.Min(remaining, ResponseGapMs);
+
+            if (remaining <= 0)
+            {
+                if (response.Count > 0)
+                    return response.ToArray();
+                throw new TimeoutException("Timed out waiting for response from device.");
+            }
+
+            int read;
+            using (var cts = new CancellationTokenSource((int)remaining))
+            {
+                try
+                {
+                    read = await stream.ReadAsync(buffer, cts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    if (response.Count > 0)
+                        return response.ToArray();
+                    throw new TimeoutException("Timed out waiting for response from device.");
+                }
+            }
+
+            if (read == 0)
+            {
+                CloseConnection();
+                throw new System.IO.IOException("The connection was closed by the device.");
+            }
+
+            response.AddRange(new ArraySegment<byte>(buffer, 0, read));
+
+            if (EndsWithTermination(response))
+                return response.ToArray();
         }
-        catch (OperationCanceledException)
-        {
-            throw new TimeoutException("Timed out waiting for response from device.");
-        }
+    }
+
+    // Time without new data after which a response without terminator counts as complete
+    private const int ResponseGapMs = 100;
+
+    private bool EndsWithTermination(System.Collections.Generic.List<byte> response)
+    {
+        if (_terminationBytes.Length == 0 || response.Count == 0)
+            return false;
+
+        // CR LF and LF answers both end with LF; a CR termination ends with CR
+        var last = _terminationBytes[^1];
+        return response[^1] == last;
     }
 
     public async Task<byte[]> ReceiveAsync(CancellationToken cancellationToken = default)
@@ -151,6 +197,12 @@ public class TcpService : ICommunication, IBinaryBlockTransport
 
         var buffer = new byte[8192];
         var read = await _stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
+        if (read == 0)
+        {
+            CloseConnection();
+            throw new System.IO.IOException("The connection was closed by the device.");
+        }
+
         var result = new byte[read];
         Buffer.BlockCopy(buffer, 0, result, 0, read);
         return result;

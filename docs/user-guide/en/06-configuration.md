@@ -87,7 +87,7 @@ Steps refer to devices by an internal ID, so renaming a device does not break th
 | **IP-Address** | – | e.g. `192.168.20.2` |
 | **Port** | 5025 | 5025 is the usual SCPI-RAW port. |
 | **Timeout (ms)** | 2000 | Connection timeout. |
-| **Termination Character** | LF | Appended to every command. |
+| **Termination Character** | LF | Appended to every command. A response is complete when it ends with this character, or when no further data arrives for 100 ms. |
 
 ### VISA (Windows, requires NI-VISA)
 
@@ -95,9 +95,9 @@ Steps refer to devices by an internal ID, so renaming a device does not break th
 |-------|---------|-------------|
 | **Resource** | – | VISA resource string, e.g. `USB0::0x1AB1::0x0588::DM3R123456::INSTR` or `TCPIP0::192.168.1.10::inst0::INSTR`. The refresh button lists all USB, GPIB, serial (ASRL) and TCPIP resources found by NI-VISA. |
 | **Timeout (ms)** | 2000 | VISA I/O timeout. |
-| **Termination Character** | LF | Termination character for *reading* responses. |
+| **Termination Character** | LF | Ends the responses that are read, and is appended to every command that does not already end with it. |
 
-> **Note:** For VISA, the termination setting applies to reading. Commands are written exactly as entered. If your instrument needs a terminator on every command (typical for `::SOCKET` resources), append it explicitly, e.g. `MEAS:VOLT?{hex:0A}`. See [Commands, Variables & Expressions](10-commands-variables-expressions.md#encoding-blocks).
+> **Note:** With `NONE`, VISA commands are written exactly as entered. If your instrument then needs a terminator (typical for `::SOCKET` resources), append it explicitly, e.g. `MEAS:VOLT?{hex:0A}`. See [Commands, Variables & Expressions](10-commands-variables-expressions.md#encoding-blocks).
 
 ### Instrument profile
 
@@ -248,7 +248,7 @@ Placeholders in commands: `{channel}`, `{coupling}`, `{verticalScale}`, `{vertic
 
 ### Connection handling
 
-ATLab opens the connection to a device the first time a step needs it and keeps it open while consecutive steps talk to the same device. It reconnects when a step addresses a different device or when the device configuration has changed, and it releases the device at the end of each test run.
+ATLab opens the connection to a device the first time a step needs it and keeps it open for the rest of the run, also while other steps talk to other devices. It reconnects when the device configuration has changed, and it releases all devices at the end of each test run. Two devices on the same port or resource share it: opening one closes the other.
 
 ---
 

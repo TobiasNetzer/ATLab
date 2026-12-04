@@ -140,6 +140,7 @@ Hinweise:
 - Ohne Verzögerung laufen wiederholte Schritte so schnell wie möglich (mit einer minimalen Pause, damit die Oberfläche reagiert). Eine Verzögerung begrenzt die Abfragerate.
 - Ein Sprung zu einem gelöschten oder ignorierten Schritt oder zu einem Schritt in einem deaktivierten Modul protokolliert einen Fehler, markiert den Schritt als fehlgeschlagen und beendet den Test.
 - Jede Wiederholung überschreibt das vorherige Ergebnis; nur das letzte zählt.
+- Ein Ausführungsfehler (z. B. ein nicht erreichbares Gerät) beendet den Test, ohne dass die Fail-Action greift. Er kann also nie zu einem Bestanden umgedreht werden.
 
 **Beispiel – warten, bis eine Versorgung hochgefahren ist:**
 

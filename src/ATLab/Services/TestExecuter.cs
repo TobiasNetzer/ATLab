@@ -32,6 +32,10 @@ public class TestExecutor : ITestExecutor
     private CancellationTokenSource? _cts;
     private bool _repeatTest;
 
+    // Completes once the running test or single step has released the hardware; Stop waits for it, so it never
+    // clears the relays while a step can still switch them
+    private Task _execution = Task.CompletedTask;
+
     private readonly SemaphoreSlim _relaySemaphore = new(1, 1);
     private bool _relayStatesCleared;
 
@@ -125,24 +129,28 @@ public class TestExecutor : ITestExecutor
             return;
         }
 
-        // A run starts from the safe pin values, state left over from single steps is released
-        await _boundaryScanSession.EndAsync();
-
-        ResetRelayClearFlag();
-        await EnsureRelayStatesClearedAsync();
-        ResetRelayClearFlag();
-        
-        await Task.Delay(200);
-
-        _cts = new CancellationTokenSource();
-        // "Use previous capture" never evaluates a waveform of an earlier run
-        _scopeSession.Reset();
-        _instruments.BeginRun();
-        OnTestStarted();
+        var cts = new CancellationTokenSource();
+        _cts = cts;
+        var execution = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _execution = execution.Task;
 
         try
         {
-            await ExecuteAsync(steps, startIndex, runtimeVariables, _cts.Token);
+            // A run starts from the safe pin values, state left over from single steps is released
+            await _boundaryScanSession.EndAsync();
+
+            ResetRelayClearFlag();
+            await EnsureRelayStatesClearedAsync();
+            ResetRelayClearFlag();
+
+            await Task.Delay(200, cts.Token);
+
+            // "Use previous capture" never evaluates a waveform of an earlier run
+            _scopeSession.Reset();
+            _instruments.BeginRun();
+            OnTestStarted();
+
+            await ExecuteAsync(steps, startIndex, runtimeVariables, cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -155,15 +163,24 @@ public class TestExecutor : ITestExecutor
         }
         finally
         {
-            // Release the boundary scan outputs before the relays switch
-            await _boundaryScanSession.EndAsync();
-            await EnsureRelayStatesClearedAsync();
-            await _commandExecutor.ReleaseDeviceAsync();
-            // Released devices may be changed by hand, the next step resets and sets them up again
-            _instruments.BeginRun();
+            try
+            {
+                // Release the boundary scan outputs before the relays switch
+                await _boundaryScanSession.EndAsync();
+                await EnsureRelayStatesClearedAsync();
+                await _commandExecutor.ReleaseDeviceAsync();
+                // Released devices may be changed by hand, the next step resets and sets them up again
+                _instruments.BeginRun();
+            }
+            finally
+            {
+                if (_cts == cts)
+                    _cts = null;
+                cts.Dispose();
+                execution.TrySetResult();
+            }
+
             await OnTestCompleted();
-            _cts?.Dispose();
-            _cts = null;
         }
     }
 
@@ -183,7 +200,10 @@ public class TestExecutor : ITestExecutor
         if (step.TestStep.IsIgnoreStep)
             return;
         
-        _cts = new CancellationTokenSource();
+        var cts = new CancellationTokenSource();
+        _cts = cts;
+        var execution = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _execution = execution.Task;
 
         ResetRelayClearFlag();
         
@@ -196,9 +216,9 @@ public class TestExecutor : ITestExecutor
                 return;
             }
             
-            var result = await _runner.ExecuteAsync(step, runtimeVariables, _cts.Token);
+            var result = await _runner.ExecuteAsync(step, runtimeVariables, cts.Token);
 
-            if (_cts.Token.IsCancellationRequested)
+            if (cts.Token.IsCancellationRequested)
                 return;
 
             switch (result.Status)
@@ -238,16 +258,33 @@ public class TestExecutor : ITestExecutor
         {
             // The boundary scan chain stays under test control so the next single step continues from this
             // pin state, Stop releases it
-            _cts?.Dispose();
-            _cts = null;
+            if (_cts == cts)
+                _cts = null;
+            cts.Dispose();
+            execution.TrySetResult();
         }
     }
 
     public async Task CancelTest()
     {
-        _cts?.CancelAsync();
         _repeatTest = false;
 
+        try
+        {
+            var cts = _cts;
+            if (cts != null)
+                await cts.CancelAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // the run ended meanwhile
+        }
+
+        // The step may still be finishing an instrument command and switch relays; release the hardware only after it
+        await _execution;
+
+        // Relays are cleared again even if the run already did, a single step leaves them switched
+        ResetRelayClearFlag();
         await _boundaryScanSession.EndAsync();
         await EnsureRelayStatesClearedAsync();
         await _commandExecutor.ReleaseDeviceAsync();
@@ -379,7 +416,11 @@ public class TestExecutor : ITestExecutor
                         throw new ArgumentOutOfRangeException();
                 }
                 
-                var nextIndex = await EvaluateNextStepIndex(steps, i, step, runtimeVariables);
+                // An execution error ends the run as it is: its Fail action (jump, comment, inverted result) does not
+                // apply, so a step that measured nothing never shows as passed
+                var nextIndex = stepExecutionResult.IsFailure
+                    ? null
+                    : await EvaluateNextStepIndex(steps, i, step, runtimeVariables);
 
                 // A step that repeats until a device acknowledges stays quiet until its last attempt
                 if (i == nextIndex && (stepExecutionResult.IsSuccess || stepExecutionResult.IsNack))
@@ -658,8 +699,9 @@ public class TestExecutor : ITestExecutor
         return OperationResult<double>.Success(UnitParser.TryParse(expression, out var litResult, unit) ? litResult : runtimeFallback);
     }
 
-    private bool IsOverflow(double value) =>
-        value >= 9.9E37;
+    // SCPI overload readings are +9.9E37 and -9.9E37 (9.91E37 is "not a number")
+    private static bool IsOverflow(double value) =>
+        Math.Abs(value) >= 9.9E37;
 
     private void OnTestStarted() =>
         TestStarted.Invoke();
@@ -690,6 +732,10 @@ public class TestExecutor : ITestExecutor
     private void OnTestRepeated() =>
         TestRepeated.Invoke();
     
-    private void OnExecutionError() =>
+    // A continuous run does not restart after an execution error, it would only repeat the error
+    private void OnExecutionError()
+    {
+        _repeatTest = false;
         ExecutionError.Invoke();
+    }
 }

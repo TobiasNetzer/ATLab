@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using ATLab.Models;
 using System;
 using System.Linq;
@@ -181,6 +181,10 @@ public class CtiaCommand
     private readonly ICtiaCommunication _ctia;
     public CtiaCommand(ICtiaCommunication cTia) => _ctia = cTia;
 
+    /// <summary>Status byte of an error response, null if the response carries none.</summary>
+    private static CtiaStatus? StatusOf(CtiaCommandFrame frame) =>
+        frame.Payload.Length > 0 ? (CtiaStatus)frame.Payload[0] : null;
+
     #region SET_CMD
     
     public async Task<OperationResult<bool>> SetExclusiveMeasChH(byte channel)
@@ -200,7 +204,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_OK)
             return OperationResult<bool>.Success(true);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<bool>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -221,7 +225,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_OK)
             return OperationResult<bool>.Success(true);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<bool>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -242,7 +246,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_OK)
             return OperationResult<bool>.Success(true);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
 
         return OperationResult<bool>.Failure(status == CtiaStatus.CTIA_UNAVAILABLE
             ? "External Probe not detected."
@@ -281,14 +285,15 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_OK)
             return OperationResult<bool>.Success(true);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<bool>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
     public async Task<OperationResult<bool>> SetExtStimChBitfield(bool[] states)
     {
 
-        var bytes = 1 + (states.Length / 8);
+        // One bit per channel, at least one byte
+        var bytes = Math.Max(1, (states.Length + 7) / 8);
         var array = new byte[bytes];
 
         for (var i = 0; i < states.Length; i++)
@@ -303,7 +308,7 @@ public class CtiaCommand
         var frame = new CtiaCommandFrame
         {
             Command = (ushort)SetCmd.SET_BITFIELD_EXT_STIM_CH,
-            PayloadSize = Convert.ToByte(1 + (array.Length / 8)),
+            PayloadSize = Convert.ToByte(array.Length),
             Payload = array
         };
 
@@ -315,7 +320,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_OK)
             return OperationResult<bool>.Success(true);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<bool>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -335,10 +340,10 @@ public class CtiaCommand
         if (responseFrame is null)
             return OperationResult<ushort>.Failure("Communication with test hardware failed.");
 
-        if ((RespCmd)responseFrame.Command == RespCmd.RESP_DEVICE_ID)
+        if ((RespCmd)responseFrame.Command == RespCmd.RESP_DEVICE_ID && responseFrame.Payload.Length >= 2)
             return OperationResult<ushort>.Success(BitConverter.ToUInt16(responseFrame.Payload, 0));
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<ushort>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
 
@@ -357,7 +362,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_FW_VERSION)
             return OperationResult<string>.Success(Encoding.ASCII.GetString(responseFrame.Payload));
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<string>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
 
@@ -376,7 +381,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_FW_BUILD_DATE)
             return OperationResult<string>.Success(Encoding.ASCII.GetString(responseFrame.Payload));
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<string>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
 
@@ -395,7 +400,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_FW_BUILD_TIME)
             return OperationResult<string>.Success(Encoding.ASCII.GetString(responseFrame.Payload));
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<string>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
 
@@ -414,7 +419,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_DEVICE_NAME)
             return OperationResult<string>.Success(Encoding.ASCII.GetString(responseFrame.Payload));
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<string>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -436,7 +441,7 @@ public class CtiaCommand
             return OperationResult<string>.Success(serial.ToString());
         }
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<string>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -452,10 +457,10 @@ public class CtiaCommand
         if (responseFrame is null)
             return OperationResult<int>.Failure("Communication with test hardware failed.");
 
-        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_MEAS_CH)
+        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_MEAS_CH && responseFrame.Payload.Length > 0)
             return OperationResult<int>.Success(responseFrame.Payload[0]);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<int>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -471,10 +476,10 @@ public class CtiaCommand
         if (responseFrame is null)
             return OperationResult<int>.Failure("Communication with test hardware failed.");
 
-        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_STIM_CH)
+        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_STIM_CH && responseFrame.Payload.Length > 0)
             return OperationResult<int>.Success(responseFrame.Payload[0]);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<int>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -490,10 +495,10 @@ public class CtiaCommand
         if (responseFrame is null)
             return OperationResult<int>.Failure("Communication with test hardware failed.");
 
-        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_EXT_STIM_CH)
+        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_EXT_STIM_CH && responseFrame.Payload.Length > 0)
             return OperationResult<int>.Success(responseFrame.Payload[0]);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<int>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -509,10 +514,10 @@ public class CtiaCommand
         if (responseFrame is null)
             return OperationResult<int>.Failure("Communication with test hardware failed.");
 
-        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_I2C_INTERFACE)
+        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_I2C_INTERFACE && responseFrame.Payload.Length > 0)
             return OperationResult<int>.Success(responseFrame.Payload[0]);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<int>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -528,10 +533,10 @@ public class CtiaCommand
         if (responseFrame is null)
             return OperationResult<int>.Failure("Communication with test hardware failed.");
 
-        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_UART_INTERFACE)
+        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_UART_INTERFACE && responseFrame.Payload.Length > 0)
             return OperationResult<int>.Success(responseFrame.Payload[0]);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<int>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -547,10 +552,10 @@ public class CtiaCommand
         if (responseFrame is null)
             return OperationResult<int>.Failure("Communication with test hardware failed.");
 
-        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_RS485_INTERFACE)
+        if ((RespCmd)responseFrame.Command == RespCmd.RESP_AVAILABLE_RS485_INTERFACE && responseFrame.Payload.Length > 0)
             return OperationResult<int>.Success(responseFrame.Payload[0]);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<int>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -573,7 +578,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_OK)
             return OperationResult<bool>.Success(true);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<bool>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -592,7 +597,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_OK)
             return OperationResult<bool>.Success(true);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<bool>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -611,7 +616,7 @@ public class CtiaCommand
         if ((RespCmd)responseFrame.Command == RespCmd.RESP_OK)
             return OperationResult<bool>.Success(true);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<bool>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -640,7 +645,7 @@ public class CtiaCommand
         if (responseFrame.Payload.Length < 1)
             return OperationResult.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} (no status byte)");
 
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -689,7 +694,7 @@ public class CtiaCommand
         if (responseFrame.Payload.Length < 1)
             return OperationResult.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} (no status byte)");
 
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -711,7 +716,7 @@ public class CtiaCommand
 
         if ((RespCmd)responseFrame.Command != RespCmd.RESP_EXECUTE_SELFTEST)
         {
-            return OperationResult<TestHardwareDiagnostics>.Failure((CtiaStatus)responseFrame.Payload[0] == CtiaStatus.CTIA_FAIL
+            return OperationResult<TestHardwareDiagnostics>.Failure(StatusOf(responseFrame) == CtiaStatus.CTIA_FAIL
                 ? "Analog Bus is permanently shorted. Unable to detect defective relays."
                 : $"Unexpected response: CMD:{responseFrame.Command:X4}");
         }
@@ -781,7 +786,7 @@ public class CtiaCommand
         if (responseFrame.Payload.Length == 1 && (RespCmd)responseFrame.Command == RespCmd.RESP_EXECUTE_EXT_PROBE_FIND_CHANNEL)
             return OperationResult<byte>.Success(responseFrame.Payload[0]);
         
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
 
         return OperationResult<byte>.Failure(status == CtiaStatus.CTIA_UNAVAILABLE
             ? "External Probe not detected."
@@ -828,7 +833,7 @@ public class CtiaCommand
         if (responseFrame.Payload.Length < 1)
             return OperationResult<I2CResponse>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} (no status byte)");
 
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<I2CResponse>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -871,7 +876,7 @@ public class CtiaCommand
         if (responseFrame.Payload.Length < 1)
             return OperationResult<I2CResponse>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} (no status byte)");
 
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<I2CResponse>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     
@@ -911,7 +916,7 @@ public class CtiaCommand
         if (responseFrame.Payload.Length < 1)
             return OperationResult<byte[]>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} (no status byte)");
 
-        var status = (CtiaStatus)responseFrame.Payload[0];
+        var status = StatusOf(responseFrame);
         return OperationResult<byte[]>.Failure($"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
     

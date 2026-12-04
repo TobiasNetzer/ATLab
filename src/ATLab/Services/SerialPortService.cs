@@ -39,6 +39,41 @@ public class SerialPortService : ICommunication
         MessageFramingMode framingMode,
         int framingTimeoutMs = 100,
         SerialTerminationMode terminationMode = SerialTerminationMode.NONE)
+        : this(portName, baudRate, dataBits, parity, stopBits, handshake, terminationMode,
+            self => framingMode switch
+            {
+                MessageFramingMode.LF_TERMINATED => new LfMessageFramer(),
+                MessageFramingMode.CHUNK => new ChunkMessageFramer(),
+                MessageFramingMode.CR_LF_TERMINATED => new CrLfMessageFramer(),
+                MessageFramingMode.TIMEOUT_BASED => new TimeoutMessageFramer(framingTimeoutMs, self._rxBuffer, self._lock, self.ProcessTimeoutMessage),
+                _ => new ChunkMessageFramer()
+            })
+    {
+    }
+
+    /// <summary>Serial port with a framer of its own, e.g. for the binary frames of the cTIA protocol.</summary>
+    public SerialPortService(
+        string portName,
+        int baudRate,
+        int dataBits,
+        Parity parity,
+        StopBits stopBits,
+        Handshake handshake,
+        IMessageFramer framer,
+        SerialTerminationMode terminationMode = SerialTerminationMode.NONE)
+        : this(portName, baudRate, dataBits, parity, stopBits, handshake, terminationMode, _ => framer)
+    {
+    }
+
+    private SerialPortService(
+        string portName,
+        int baudRate,
+        int dataBits,
+        Parity parity,
+        StopBits stopBits,
+        Handshake handshake,
+        SerialTerminationMode terminationMode,
+        Func<SerialPortService, IMessageFramer> createFramer)
     {
         _terminationBytes = terminationMode switch
         {
@@ -48,15 +83,8 @@ public class SerialPortService : ICommunication
             _ => Array.Empty<byte>()
         };
 
-        _framer = framingMode switch
-        {
-            MessageFramingMode.LF_TERMINATED => new LfMessageFramer(),
-            MessageFramingMode.CHUNK => new ChunkMessageFramer(),
-            MessageFramingMode.CR_LF_TERMINATED => new CrLfMessageFramer(),
-            MessageFramingMode.TIMEOUT_BASED => new TimeoutMessageFramer(framingTimeoutMs, _rxBuffer, _lock, ProcessTimeoutMessage),
-            _ => new ChunkMessageFramer()
-        };
-        
+        _framer = createFramer(this);
+
         _port = new SerialPort(portName, baudRate, parity, dataBits, stopBits)
         {
             Handshake = handshake,
@@ -200,9 +228,17 @@ public class SerialPortService : ICommunication
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // optional logging
+            // A waiting request gets the error at once instead of running into its timeout
+            lock (_lock)
+            {
+                if (_pendingTcs != null)
+                {
+                    _pendingTcs.TrySetException(new IOException($"Receive error on {_port.PortName}: {ex.Message}", ex));
+                    _pendingTcs = null;
+                }
+            }
         }
     }
 

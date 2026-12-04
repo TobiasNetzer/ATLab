@@ -11,7 +11,7 @@ Tests werden auf der Registerkarte **Testausführung** gestartet. Bediener arbei
 | **Einzelschritt ausführen** | `F3` | Führt nur den ausgewählten Schritt aus (siehe unten). |
 | **Testausführung des ausgewählten Moduls starten** | `F4` | Führt nur die Schritte des ausgewählten Moduls aus, auch wenn das Modul deaktiviert ist. |
 | **Testausführung ab ausgewähltem Schritt starten** | `Umschalt+F4` | Führt das Modul des ausgewählten Schritts ab diesem Schritt aus. Der Lauf endet mit dem letzten Schritt des Moduls, auch wenn das Modul deaktiviert ist. |
-| **Dauertest starten** | `Strg+F5` | Führt die ganze Sequenz in einer Endlosschleife aus, bis sie gestoppt wird. |
+| **Dauertest starten** | `Strg+F5` | Führt die ganze Sequenz in einer Endlosschleife aus, bis sie gestoppt wird oder ein Ausführungsfehler auftritt. |
 | **Testausführung starten** (▶) | `F5` | Führt die ganze Sequenz einmal aus. |
 | **Testausführung fortsetzen** | `Enter` | Während eines Laufs sichtbar. Beendet einen sich wiederholenden Schritt (Aktion *Wiederholen*) und fährt mit dem nächsten Schritt fort. |
 | **Testausführung stoppen** (■) | `Esc` | Bricht den laufenden Test ab. |
@@ -193,7 +193,7 @@ Haltepunkte gelten nur für die laufende Sitzung und werden nicht im Projekt ges
 
 Maßgeblich ist das endgültige Ergebnis des Schritts: Ein durch die Fail-Action invertiertes Ergebnis gilt nicht als Fehler, und ein wiederholter Schritt hält erst nach seinem letzten Versuch an. Auch Ausführungsfehler halten den Lauf an. Zeigt die Fail-Action einen Kommentardialog, erscheint dieser zuerst.
 
-Mit `F5` oder `F10` geht es so weiter, wie die Fail-Action es vorsieht – der Lauf endet also z. B. und gibt die Hardware frei.
+Mit `F5` oder `F10` geht es so weiter, wie die Fail-Action es vorsieht – der Lauf endet also z. B. und gibt die Hardware frei. Nach einem Ausführungsfehler endet der Lauf in jedem Fall.
 
 ## Steuermodul
 

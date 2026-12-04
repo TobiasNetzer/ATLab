@@ -87,7 +87,7 @@ Schritte verweisen über eine interne ID auf Geräte; Umbenennen eines Geräts s
 | **IP-Adresse** | – | z. B. `192.168.20.2` |
 | **Port** | 5025 | 5025 ist der übliche SCPI-RAW-Port. |
 | **Timeout (ms)** | 2000 | Verbindungs-Timeout. |
-| **Abschlusszeichen** | LF | Wird an jeden Befehl angehängt. |
+| **Abschlusszeichen** | LF | Wird an jeden Befehl angehängt. Eine Antwort ist vollständig, sobald sie mit diesem Zeichen endet oder 100 ms lang nichts mehr nachkommt. |
 
 ### VISA (Windows, erfordert NI-VISA)
 
@@ -95,9 +95,9 @@ Schritte verweisen über eine interne ID auf Geräte; Umbenennen eines Geräts s
 |------|----------|--------------|
 | **Ressource** | – | VISA-Ressourcenstring, z. B. `USB0::0x1AB1::0x0588::DM3R123456::INSTR` oder `TCPIP0::192.168.1.10::inst0::INSTR`. Die Aktualisieren-Schaltfläche listet alle von NI-VISA gefundenen USB-, GPIB-, seriellen (ASRL) und TCPIP-Ressourcen. |
 | **Timeout (ms)** | 2000 | VISA-I/O-Timeout. |
-| **Abschlusszeichen** | LF | Abschlusszeichen beim *Lesen* von Antworten. |
+| **Abschlusszeichen** | LF | Beendet gelesene Antworten und wird an jeden Befehl angehängt, der nicht schon damit endet. |
 
-> **Hinweis:** Bei VISA gilt das Abschlusszeichen für das Lesen. Befehle werden exakt wie eingegeben geschrieben. Benötigt Ihr Gerät ein Abschlusszeichen an jedem Befehl (typisch bei `::SOCKET`-Ressourcen), hängen Sie es explizit an, z. B. `MEAS:VOLT?{hex:0A}`. Siehe [Befehle, Variablen & Ausdrücke](10-commands-variables-expressions.md#kodierungsblöcke).
+> **Hinweis:** Mit `NONE` schreibt VISA Befehle genau so, wie sie eingegeben sind. Braucht Ihr Gerät dann trotzdem ein Abschlusszeichen (typisch bei `::SOCKET`-Ressourcen), hängen Sie es selbst an, z. B. `MEAS:VOLT?{hex:0A}`. Siehe [Befehle, Variablen & Ausdrücke](10-commands-variables-expressions.md#kodierungsblöcke).
 
 ### Geräteprofil
 
@@ -248,7 +248,7 @@ Platzhalter in Befehlen: `{channel}`, `{coupling}`, `{verticalScale}`, `{vertica
 
 ### Verbindungsverwaltung
 
-ATLab öffnet die Verbindung zu einem Gerät, sobald ein Schritt sie erstmals benötigt, und hält sie offen, solange aufeinanderfolgende Schritte mit demselben Gerät arbeiten. Spricht ein Schritt ein anderes Gerät an oder wurde die Gerätekonfiguration geändert, wird neu verbunden. Am Ende jedes Testlaufs wird das Gerät freigegeben.
+ATLab öffnet die Verbindung zu einem Gerät, sobald ein Schritt sie erstmals benötigt, und hält sie bis zum Ende des Laufs offen – auch wenn zwischendurch andere Geräte angesprochen werden. Neu verbunden wird nur, wenn sich die Gerätekonfiguration geändert hat. Am Ende jedes Testlaufs werden alle Geräte freigegeben. Teilen sich zwei Geräte denselben Port oder dieselbe Ressource, schließt das Öffnen des einen die Verbindung des anderen.
 
 ---
 

@@ -18,6 +18,19 @@ public class CommunicationFactory : ICommunicationFactory
             config.FramingTimeoutMs,
             config.SerialTerminationMode);
 
+    public ICommunication CreateCtiaSerial(string portName)
+    {
+        var config = new DeviceConfiguration();
+        return new SerialPortService(
+            portName,
+            config.BaudRate,
+            config.DataBits,
+            config.Parity,
+            config.StopBits,
+            config.Handshake,
+            new CtiaMessageFramer());
+    }
+
     public ICommunication CreateVisa(string resourceString, DeviceConfiguration config)
         => new NiVisaService(
             resourceString,

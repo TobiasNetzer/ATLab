@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -12,16 +12,24 @@ using ATLab.Models;
 namespace ATLab.Services;
 
 /// <summary>
-/// Sends commands to devices from the Device Manager. The connection to the last device is kept open between steps
-/// and only recreated when the device or its settings change.
+/// Sends commands to devices from the Device Manager. Each device keeps its connection open between steps; it is only
+/// recreated when the device's resource or settings change, and all are closed by <see cref="ReleaseDeviceAsync"/>.
 /// </summary>
 public class CommandExecutor : ICommandExecutor
 {
     private readonly ICommunicationFactory _communicationFactory;
     private readonly ProjectModel _projectModel;
 
-    private ICommunication? _deviceInterface;
-    private DeviceConfiguration? _lastConfig;
+    private sealed class Connection(ICommunication transport, DeviceType type, string resource, DeviceConfiguration config)
+    {
+        public ICommunication Transport { get; } = transport;
+        public DeviceType Type { get; } = type;
+        public string Resource { get; } = resource;
+        public DeviceConfiguration Config { get; } = config;
+    }
+
+    // Open connections by device ID; only used inside the gate
+    private readonly Dictionary<string, Connection> _connections = new();
 
     // Test runs and the script runner of the Scripting tab share the connection, one command sequence at a time
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -84,15 +92,15 @@ public class CommandExecutor : ICommandExecutor
 
             _commandCounts.AddOrUpdate(targetDeviceId, 1, (_, count) => count + 1);
 
-            var client = new TransportService(_deviceInterface!);
+            var client = new TransportService(connectResult.Value!);
             var commandNumber = 0;
 
             foreach (var command in commands)
             {
                 commandNumber++;
 
-                if (token.IsCancellationRequested)
-                    break;
+                // A canceled sequence is never reported as a (partial) success
+                token.ThrowIfCancellationRequested();
 
                 var commandText = command.Command;
                 if (string.IsNullOrWhiteSpace(commandText))
@@ -159,34 +167,59 @@ public class CommandExecutor : ICommandExecutor
         }
     }
 
-    /// <summary>Opens the connection to the device, or keeps the open one if device and settings are unchanged.</summary>
-    private async Task<OperationResult> ConnectAsync(Device device)
+    /// <summary>
+    /// Returns the open connection of the device, or opens it if there is none or the device's type, resource or
+    /// settings changed. Must be called inside the gate.
+    /// </summary>
+    private async Task<OperationResult<ICommunication>> ConnectAsync(Device device)
     {
-        var configChanged = _lastConfig == null || !_lastConfig.Equals(device.Configuration);
-
-        if (_deviceInterface != null &&
-            _deviceInterface.IsConnected &&
-            _deviceInterface.Resource == device.ResourceString &&
-            !configChanged)
-            return OperationResult.Success();
-
-        if (_deviceInterface != null)
+        if (_connections.TryGetValue(device.Id, out var existing))
         {
-            await _deviceInterface.DisconnectAsync();
-            await _deviceInterface.DisposeAsync();
+            if (existing.Transport.IsConnected &&
+                existing.Type == device.Type &&
+                existing.Resource == device.ResourceString &&
+                existing.Config.Equals(device.Configuration))
+                return OperationResult<ICommunication>.Success(existing.Transport);
+
+            await CloseAsync(device.Id, existing);
         }
 
-        _deviceInterface = device.Type switch
+        // A port or resource can only be open once: another device entry on it gives it up
+        foreach (var (id, other) in _connections.Where(c => c.Value.Type == device.Type &&
+                                                           string.Equals(c.Value.Resource, device.ResourceString, StringComparison.OrdinalIgnoreCase)).ToList())
+            await CloseAsync(id, other);
+
+        var transport = device.Type switch
         {
             DeviceType.SERIAL => _communicationFactory.CreateSerial(device.ResourceString, device.Configuration),
             DeviceType.VISA   => _communicationFactory.CreateVisa(device.ResourceString, device.Configuration),
-            DeviceType.TCP_IP    => _communicationFactory.CreateTcp(device.ResourceString, device.Configuration),
+            DeviceType.TCP_IP => _communicationFactory.CreateTcp(device.ResourceString, device.Configuration),
             _ => throw new NotSupportedException($"Device type {device.Type} is not supported.")
         };
 
-        _lastConfig = device.Configuration.Clone();
+        var connected = await transport.ConnectAsync();
+        if (!connected.IsSuccess)
+        {
+            await transport.DisposeAsync();
+            return OperationResult<ICommunication>.Failure(connected.ErrorMessage);
+        }
 
-        return await _deviceInterface.ConnectAsync();
+        _connections[device.Id] = new Connection(transport, device.Type, device.ResourceString, device.Configuration.Clone());
+        return OperationResult<ICommunication>.Success(transport);
+    }
+
+    private async Task CloseAsync(string deviceId, Connection connection)
+    {
+        _connections.Remove(deviceId);
+        try
+        {
+            await connection.Transport.DisconnectAsync();
+            await connection.Transport.DisposeAsync();
+        }
+        catch
+        {
+            // closing a connection that is already broken
+        }
     }
 
     public async Task<OperationResult<T>> UseDeviceAsync<T>(
@@ -219,7 +252,7 @@ public class CommandExecutor : ICommandExecutor
             if (!connectResult.IsSuccess)
                 return OperationResult<T>.Failure(connectResult.ErrorMessage);
 
-            return await action(device, _deviceInterface!);
+            return await action(device, connectResult.Value!);
         }
         catch (TimeoutException tex)
         {
@@ -253,6 +286,10 @@ public class CommandExecutor : ICommandExecutor
 
         if (result.IsFailure)
             return OperationResult<T>.Failure(result.ErrorMessage);
+
+        // A response that is evaluated must have arrived, an empty one is never taken as 0
+        if (command.IsExpectResponse && command.IsEvaluate && (result.Value == null || result.Value.Length == 0))
+            return OperationResult<T>.Failure("The device sent an empty response.");
 
         if (mask == null && (result.Value == null || result.Value.Length == 0))
             return OperationResult<T>.Success(default!);
@@ -342,14 +379,8 @@ public class CommandExecutor : ICommandExecutor
         await _gate.WaitAsync();
         try
         {
-            if (_deviceInterface != null)
-            {
-                await _deviceInterface.DisconnectAsync();
-                await _deviceInterface.DisposeAsync();
-                _deviceInterface = null;
-            }
-
-            _lastConfig = null;
+            foreach (var (id, connection) in _connections.ToList())
+                await CloseAsync(id, connection);
         }
         finally
         {

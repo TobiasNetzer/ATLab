@@ -11,7 +11,7 @@ Tests are run from the **Test Execution** tab. Operators normally work with deve
 | **Execute single step** | `F3` | Runs only the selected step (see below). |
 | **Start test execution of selected module** | `F4` | Runs only the steps of the selected module, even if the module is disabled. |
 | **Start test execution from selected step** | `Shift+F4` | Runs the selected step's module, starting at the selected step. The run ends with the last step of the module, even if the module is disabled. |
-| **Start continuous test execution** | `Ctrl+F5` | Runs the whole sequence in an endless loop until stopped. |
+| **Start continuous test execution** | `Ctrl+F5` | Runs the whole sequence in an endless loop until stopped or until an execution error occurs. |
 | **Start test execution** (▶) | `F5` | Runs the whole sequence once. |
 | **Continue test execution** | `Enter` | Visible during a run. Ends a step that is repeating (Pass/Fail-Action *Repeat*) and proceeds to the next step. |
 | **Stop test execution** (■) | `Esc` | Cancels the running test. |
@@ -193,7 +193,7 @@ Breakpoints belong to the session: they are not saved with the project.
 
 The step's final result counts: a result inverted by its Fail-Action is no failure, and a step that repeats pauses only after its last attempt. Execution errors pause as well. A Fail-Action with a comment dialog shows the dialog first.
 
-With `F5` or `F10` the run goes on as the Fail-Action says, e.g. it ends and releases the hardware.
+With `F5` or `F10` the run goes on as the Fail-Action says, e.g. it ends and releases the hardware. After an execution error the run always ends.
 
 ## Control module
 

@@ -49,6 +49,8 @@ public class ScriptRunner : IScriptRunner
         ResponseMask? mask = null,
         List<ScriptCommandResult>? commandResults = null)
     {
+        commandResults ??= [];
+        var firstResult = commandResults.Count;
         var result = await RunCoreAsync(scriptId, deviceId, scriptVariables, token, runtimeVariables, commandResults);
         
         if (result.IsTimeout)
@@ -56,6 +58,11 @@ public class ScriptRunner : IScriptRunner
 
         if (result.IsFailure)
             return OperationResult<T>.Failure(result.ErrorMessage);
+
+        // A response that is evaluated must have arrived, an empty one is never taken as 0
+        var isEvaluated = commandResults.Skip(firstResult).Any(r => r.IsEvaluate);
+        if (isEvaluated && (result.Value == null || result.Value.Length == 0))
+            return OperationResult<T>.Failure("The device sent an empty response.");
 
         if (mask == null && (result.Value == null || result.Value.Length == 0))
             return OperationResult<T>.Success(default!);

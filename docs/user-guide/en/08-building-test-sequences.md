@@ -140,6 +140,7 @@ Notes:
 - Without a delay, repeated steps run as fast as possible (with a minimal pause to keep the UI responsive). Add a delay to limit the polling rate.
 - Jumping to a deleted or ignored step, or to a step in a disabled module, logs an error, marks the step as failed and ends the test.
 - Each repetition overwrites the previous result; only the final one counts.
+- An execution error (e.g. a device that cannot be reached) ends the test without applying the Fail-Action, so it is never inverted into a pass.
 
 **Example – wait for a supply to come up (max. ~10 s):**
 

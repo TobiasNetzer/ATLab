@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using ATLab.Interfaces;
@@ -14,6 +14,11 @@ namespace ATLab.CTIA
         private readonly ICommunication _communication;
         private readonly ILoggingService _loggingService;
         private bool _isDisposed;
+
+        // After a timeout the late answer may still arrive; it is waited for and dropped (the next send clears the
+        // receive buffer), so it is not taken as the answer to the next command. The protocol has no request ID.
+        private bool _isLastTimedOut;
+        private const int LateAnswerSettleMs = 100;
 
         public CtiaCommunication(ICommunication communication, ILoggingService loggingService)
         {
@@ -41,11 +46,18 @@ namespace ATLab.CTIA
                     }
                 }
 
+                if (_isLastTimedOut)
+                {
+                    _isLastTimedOut = false;
+                    await Task.Delay(LateAnswerSettleMs);
+                }
+
                 var responseBytes = await _communication.SendAsync(frame.ToByteArray(), timeoutMs);
                 return CtiaCommandFrame.Parse(responseBytes);
             }
             catch (TimeoutException)
             {
+                _isLastTimedOut = true;
                 _loggingService.Error("Timeout during communication with test hardware.");
                 return null;
             }
@@ -56,9 +68,18 @@ namespace ATLab.CTIA
             }
         }
 
+        /// <summary>Sends a frame without waiting for a response (for frames that ask the adapter not to send one).</summary>
         public void WriteCommand(CtiaCommandFrame frame)
         {
-            _communication.SendAsync(frame.ToByteArray());
+            try
+            {
+                if (_communication.IsConnected)
+                    _communication.SendRaw(frame.ToByteArray());
+            }
+            catch (Exception ex)
+            {
+                _loggingService.Error($"Unexpected error while sending command to test hardware: {ex.Message}");
+            }
         }
 
         public async Task<OperationResult> ReconnectAsync()

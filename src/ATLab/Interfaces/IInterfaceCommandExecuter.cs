@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using ATLab.Models;
 
@@ -11,5 +12,6 @@ public interface IInterfaceCommandExecuter
         TestInterfaceConfig config,
         List<CustomVariable> runtimeVariables,
         ResponseMask? mask,
-        ICollection<string> details);
+        ICollection<string> details,
+        CancellationToken token = default);
 }

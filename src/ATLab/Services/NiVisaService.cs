@@ -41,7 +41,14 @@ public class NiVisaService : ICommunication, IBinaryBlockTransport
         try
         {
             _resourceManager = new ResourceManager();
-            _session = (MessageBasedSession)_resourceManager.Open(Resource);
+            var opened = _resourceManager.Open(Resource);
+            if (opened is not MessageBasedSession session)
+            {
+                opened.Dispose();
+                CloseSession();
+                return Task.FromResult(OperationResult.Failure($"'{Resource}' is not a message-based VISA resource."));
+            }
+            _session = session;
 
             _session.TimeoutMilliseconds = _timeoutMs;
 
@@ -103,7 +110,7 @@ public class NiVisaService : ICommunication, IBinaryBlockTransport
         if (_disposed) throw new ObjectDisposedException(nameof(NiVisaService));
         if (_session == null) throw new InvalidOperationException("Not connected.");
 
-        _session.RawIO.Write(data);
+        _session.RawIO.Write(WithWriteTermination(data));
     }
 
     public async Task<byte[]> SendAsync(byte[] data, int timeoutMs = 1000)
@@ -113,12 +120,22 @@ public class NiVisaService : ICommunication, IBinaryBlockTransport
         // capture the session, as a disconnect during the blocking read sets the field to null
         var session = _session ?? throw new InvalidOperationException("Not connected.");
 
-        session.TimeoutMilliseconds = timeoutMs;
-
         return await Task.Run(() =>
         {
-            session.RawIO.Write(data);
-            return session.RawIO.Read();
+            session.TimeoutMilliseconds = timeoutMs;
+            try
+            {
+                session.RawIO.Write(WithWriteTermination(data));
+                return session.RawIO.Read();
+            }
+            catch (IOTimeoutException)
+            {
+                throw new TimeoutException("Timed out waiting for response from device.");
+            }
+            finally
+            {
+                session.TimeoutMilliseconds = _timeoutMs;
+            }
         });
     }
 
@@ -130,14 +147,21 @@ public class NiVisaService : ICommunication, IBinaryBlockTransport
         return await Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return session.RawIO.Read();
+            try
+            {
+                return session.RawIO.Read();
+            }
+            catch (IOTimeoutException)
+            {
+                throw new TimeoutException("Timed out waiting for data from device.");
+            }
         }, cancellationToken);
     }
 
     public void SendLine(byte[] command)
     {
-        // Raw writes carry no termination; a line feed ends the command also on socket resources
-        SendRaw([.. command, (byte)'\n']);
+        // SendRaw adds the configured termination; without one, a line feed ends the command also on socket resources
+        SendRaw(_terminationMode != VisaTerminationMode.NONE ? command : [.. command, (byte)'\n']);
     }
 
     public async Task<string> QueryLineAsync(byte[] command, int timeoutMs, CancellationToken token = default)
@@ -278,6 +302,26 @@ public class NiVisaService : ICommunication, IBinaryBlockTransport
 
         _resourceManager?.Dispose();
         _resourceManager = null;
+    }
+
+    /// <summary>
+    /// Adds the configured termination to a raw write, unless the command already ends with it. USB and GPIB end a
+    /// message with EOI anyway, socket resources need the termination characters.
+    /// </summary>
+    private byte[] WithWriteTermination(byte[] data)
+    {
+        byte[] termination = _terminationMode switch
+        {
+            VisaTerminationMode.LF => [(byte)'\n'],
+            VisaTerminationMode.CR => [(byte)'\r'],
+            VisaTerminationMode.CRLF => [(byte)'\r', (byte)'\n'],
+            _ => []
+        };
+
+        if (termination.Length == 0 || data.AsSpan().EndsWith(termination))
+            return data;
+
+        return [.. data, .. termination];
     }
 
     private static byte ToTerminationByte(VisaTerminationMode mode)

@@ -115,6 +115,9 @@ public class TestStepRunner : ITestStepRunner
                 }
             }
             
+            // Stopped while the instruments were prepared: the relays are not switched any more
+            token.ThrowIfCancellationRequested();
+
             _testHardware.StimChannelStates = step.TestStep.LiveStimState.ToBoolArray();
             _testHardware.ExtStimChannelStates = step.TestStep.LiveExtStimState.ToBoolArray();
             _testHardware.ActiveMeasChannelH = Convert.ToByte(step.TestStep.MatrixState.ActiveChannelHigh);
@@ -186,7 +189,7 @@ public class TestStepRunner : ITestStepRunner
                 case TestEvaluationSource.INTERFACE:
                 {
                     var details = new List<string>();
-                    var interfaceResult = await _interfaceCommandExecuter.ExecuteAsync(step.TestStep.InterfaceConfig, runtimeVariables, mask, details);
+                    var interfaceResult = await _interfaceCommandExecuter.ExecuteAsync(step.TestStep.InterfaceConfig, runtimeVariables, mask, details, token);
                     step.ResultDetailLines = details;
                     return interfaceResult;
                 }

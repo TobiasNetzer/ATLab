@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -190,15 +190,16 @@ public class CtiaHardware : ITestHardware
     
     public async Task<OperationResult> ConfigureI2CInterface(I2CSpeedMode speedMode)
     {
-        if (_speedMode == speedMode)
-            return OperationResult.Success();
-        
-        _speedMode = speedMode;
-        
         await _ioLock.WaitAsync();
         try
         {
-            return await _command.ConfI2CSettings(speedMode);
+            if (_speedMode == speedMode)
+                return OperationResult.Success();
+
+            // Remembered only once the adapter took it, a failed attempt is sent again by the next step
+            var result = await _command.ConfI2CSettings(speedMode);
+            _speedMode = result.IsSuccess ? speedMode : I2CSpeedMode.I2C_SPEED_UNDEFINED;
+            return result;
         }
         finally
         {
@@ -208,21 +209,22 @@ public class CtiaHardware : ITestHardware
     
     public async Task<OperationResult> ConfigureUartInterface(int baudRate, int dataBits, SerialParity parity, SerialStopBits stopBits)
     {
-        if (baudRate == _baudRate &&
-            dataBits == _dataBits &&
-            parity == _serialParity &&
-            stopBits == _stopBits)
-            return OperationResult.Success();
-        
-        _baudRate = baudRate;
-        _dataBits = dataBits;
-        _serialParity = parity;
-        _stopBits = stopBits;
-        
         await _ioLock.WaitAsync();
         try
         {
-            return await _command.ConfUartSettings(baudRate, dataBits, parity, stopBits);
+            if (baudRate == _baudRate &&
+                dataBits == _dataBits &&
+                parity == _serialParity &&
+                stopBits == _stopBits)
+                return OperationResult.Success();
+
+            // Remembered only once the adapter took them, a failed attempt is sent again by the next step
+            var result = await _command.ConfUartSettings(baudRate, dataBits, parity, stopBits);
+            _baudRate = result.IsSuccess ? baudRate : 0;
+            _dataBits = dataBits;
+            _serialParity = parity;
+            _stopBits = stopBits;
+            return result;
         }
         finally
         {

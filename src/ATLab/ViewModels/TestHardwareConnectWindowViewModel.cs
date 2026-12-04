@@ -79,7 +79,7 @@ public partial class TestHardwareConnectWindowViewModel : ViewModelBase
         }
         
         var factory = _serviceProvider.GetRequiredService<ICommunicationFactory>();
-        var comm = factory.CreateSerial(SelectedPort, new DeviceConfiguration());
+        var comm = factory.CreateCtiaSerial(SelectedPort);
         
         var openResult = await comm.ConnectAsync();
         if (!openResult.IsSuccess)
