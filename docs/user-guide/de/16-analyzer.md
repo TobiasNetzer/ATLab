@@ -66,7 +66,7 @@ Die Tabelle zeigt jeden Schritt über alle gefilterten Läufe. Schritte werden �
 
 | Spalte | Bedeutung |
 |--------|-----------|
-| Ausgeführt / Fehler / Fehlerrate | Anzahl der Läufe, die den Schritt ausgeführt haben, fehlgeschlagene Ergebnisse und deren Anteil |
+| Ausgeführt / Fehler / Fehlerrate | Wie oft der Schritt ausgeführt wurde, fehlgeschlagene Ergebnisse und deren Anteil. Läuft ein Schritt in einem Lauf mehrmals (z. B. in einer Schleife), zählt jede Ausführung, und alle Werte fließen in die Statistik ein. |
 | Untergrenze / Obergrenze | Grenzwerte des neuesten Laufs |
 | Mittelwert, Std.-Abw., Min, Max | Statistik der Messwerte (Stichproben-Standardabweichung) |
 | Cp | (Obergrenze − Untergrenze) / 6σ: passt die Streuung zwischen die Grenzwerte? |
@@ -110,7 +110,7 @@ Nach dem Zoomen passt sich die andere Achse an die sichtbaren Werte an. Die Ausw
 
 ### Kennzahlen
 
-Das Feld rechts zeigt Modul, Grenzwerte, ausgeführte/bestandene/fehlgeschlagene Läufe, Fehlerrate, Mittelwert, Median, Standardabweichung, Minimum und Maximum, Spannweite, Cp und Cpk des ausgewählten Schritts, und bei Schritten mit ungültigen Ergebnissen deren Anzahl nach Status (z. B. `10 (NACK 7, Timeout 3)`).
+Das Feld rechts zeigt Modul, Grenzwerte, ausgeführte/bestandene/fehlgeschlagene Ausführungen, Fehlerrate, Mittelwert, Median, Standardabweichung, Minimum und Maximum, Spannweite, Cp und Cpk des ausgewählten Schritts, und bei Schritten mit ungültigen Ergebnissen deren Anzahl nach Status (z. B. `10 (NACK 7, Timeout 3)`).
 
 ## Registerkarte Läufe
 
@@ -126,9 +126,9 @@ Die linke Tabelle listet die gefilterten Läufe, neueste zuerst, mit Startzeit, 
 |--------|--------|
 | **Schrittstatistik** | Eine Zeile pro Schritt mit den Kennzahlen der Registerkarte Schritte |
 | **Laufliste** | Eine Zeile pro Lauf mit den Spalten der Registerkarte Läufe |
-| **Ausgewählter Schritt (alle Läufe)** | Eine Zeile pro Lauf, der den ausgewählten Schritt ausgeführt hat: Startzeit, Seriennummer, Laufergebnis, Grenzwerte, Wert, Einheit, Abweichung, Ergebnis, Details, Bediener, Station |
+| **Ausgewählter Schritt (alle Läufe)** | Eine Zeile pro Ausführung des ausgewählten Schritts: Startzeit, Seriennummer, Laufergebnis, Grenzwerte, Wert, Einheit, Abweichung, Ergebnis, Details, Bediener, Station |
 | **Ausgewählter Lauf (alle Schritte)** | Die Schritte des ausgewählten Laufs mit denselben Spalten wie die CSV-Datendatei von ATLab |
-| **Alle Werte (eine Zeile pro Lauf)** | Eine Zeile pro Lauf und eine Spalte pro Schritt mit dem Messwert, für Auswertungen in Excel oder Statistikprogrammen. Ein Schritt ohne Wert zeigt seinen Status (z. B. `Timeout`), ein vom Lauf nicht ausgeführter Schritt bleibt leer. |
+| **Alle Werte (eine Zeile pro Lauf)** | Eine Zeile pro Lauf und eine Spalte pro Schritt mit dem Messwert, für Auswertungen in Excel oder Statistikprogrammen. Ein Schritt ohne Wert zeigt seinen Status (z. B. `Timeout`), ein vom Lauf nicht ausgeführter Schritt bleibt leer. Hat ein Lauf einen Schritt mehrmals ausgeführt, bekommt er eine Spalte pro Ausführung, alle mit dem Namen des Schritts. |
 
 Alle Exporte berücksichtigen die Filter. Wie die CSV-Datendatei von ATLab sind es tabulatorgetrennte UTF-8-Dateien mit Zahlen in einfacher Schreibweise, mit `.` als Dezimaltrennzeichen und ohne SI-Präfix (`0.005` für 5 mV). Spaltenüberschriften sind englisch.
 

@@ -8,7 +8,7 @@ using ATLab.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ATLab.ViewModels;
-/// <summary>A step in the step list with the result of its last execution.</summary>
+/// <summary>A step in the step list with the result of its last execution, or a snapshot of one execution for the export.</summary>
 public partial class TestStepViewModel : ViewModelBase
 {
     [ObservableProperty]
@@ -65,6 +65,30 @@ public partial class TestStepViewModel : ViewModelBase
         
         TestStep.InitializeRuntimeState(hardwareInfo);
     }
+
+    // For snapshots: the step copy keeps its relay states and resolved limits as they were
+    private TestStepViewModel(TestStep testStep, TestModule module)
+    {
+        TestStep = testStep;
+        Module = module;
+    }
+
+    /// <summary>
+    /// A detached copy of the step with its current result, for the export: a step that runs again (e.g. after a jump)
+    /// overwrites its result here, the copies of the earlier executions keep theirs.
+    /// </summary>
+    public TestStepViewModel CreateExecutionSnapshot() => new(TestStep.Clone(preserveId: true), Module)
+    {
+        Result = Result,
+        ResultNoFormatting = ResultNoFormatting,
+        IsPassed = IsPassed,
+        Deviation = Deviation,
+        IsExecuted = IsExecuted,
+        ResultDetailLines = ResultDetailLines.ToList(),
+        IsResponseCheckFailed = IsResponseCheckFailed,
+        ScopeCapture = ScopeCapture,
+        ScopeEvaluation = ScopeEvaluation
+    };
 
     partial void OnTestStepChanged(TestStep? oldValue, TestStep newValue)
     {

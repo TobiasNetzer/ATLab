@@ -115,27 +115,47 @@ public static class CsvExporter
 
     /// <summary>
     /// One row per run and one column per step with the measured value, for analyses in Excel or other tools.
-    /// A step without value shows its status (e.g. Timeout), a step the run did not execute stays empty.
+    /// A step without value shows its status (e.g. Timeout), a step the run did not execute stays empty. A step that a
+    /// run executed several times (e.g. in a loop) gets as many columns, all with the step's header, filled in the order
+    /// of execution.
     /// </summary>
     public static string ValueMatrix(IEnumerable<LoadedRun> runs, IReadOnlyList<StepSeries> steps, CultureInfo? culture = null)
     {
         culture ??= CultureInfo.InvariantCulture;
         var sb = new StringBuilder();
 
-        var stepHeaders = steps.Select(s =>
+        var orderedRuns = runs.OrderBy(r => r.StartTime).ToList();
+        var resultsByRun = orderedRuns
+            .Select(run => run.File.Steps
+                .GroupBy(s => s.StepId, System.StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.ToList(), System.StringComparer.Ordinal))
+            .ToList();
+
+        // Columns per step: the most executions of the step in one run
+        var columnCounts = steps
+            .Select(step => System.Math.Max(1,
+                resultsByRun.Select(r => r.TryGetValue(step.StepId, out var list) ? list.Count : 0).DefaultIfEmpty(0).Max()))
+            .ToList();
+
+        var stepHeaders = steps.SelectMany((s, i) =>
         {
             var unit = ValueFormatter.DisplayUnit(s.Unit);
-            return Text($"{s.Module} {s.Number} {s.Name}" + (unit.Length > 0 ? $" [{unit}]" : ""));
+            var header = Text($"{s.Module} {s.Number} {s.Name}" + (unit.Length > 0 ? $" [{unit}]" : ""));
+            return Enumerable.Repeat(header, columnCounts[i]);
         });
         sb.AppendLine(string.Join(Separator, new[] { "Start time", "Serial number", "Result" }.Concat(stepHeaders)));
 
-        foreach (var run in runs.OrderBy(r => r.StartTime))
+        for (var r = 0; r < orderedRuns.Count; r++)
         {
-            var byId = new Dictionary<string, TestStepResult>();
-            foreach (var s in run.File.Steps)
-                byId.TryAdd(s.StepId, s);
+            var run = orderedRuns[r];
+            var byId = resultsByRun[r];
 
-            var cells = steps.Select(step => byId.TryGetValue(step.StepId, out var s) ? ValueOrStatus(s, culture) : "");
+            var cells = steps.SelectMany((step, i) =>
+            {
+                var results = byId.TryGetValue(step.StepId, out var list) ? list : [];
+                return Enumerable.Range(0, columnCounts[i])
+                    .Select(n => n < results.Count ? ValueOrStatus(results[n], culture) : "");
+            });
             sb.AppendLine(string.Join(Separator,
                 new[] { StartTime(run), Text(run.SerialNumber), run.Result.ToString() }.Concat(cells)));
         }

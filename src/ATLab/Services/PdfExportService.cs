@@ -173,7 +173,8 @@ public class PdfExportService : IPdfExportService
             return [];
 
         var views = new List<ReportBoardView>();
-        foreach (var step in steps.Where(s => !s.IsPassed))
+        // A step that failed in several executions shows the same nets: drawn once
+        foreach (var step in steps.Where(s => !s.IsPassed).DistinctBy(s => s.TestStep.Id))
         {
             var highlight = _boardService.GetHighlight(step.TestStep);
             if (highlight.IsEmpty)

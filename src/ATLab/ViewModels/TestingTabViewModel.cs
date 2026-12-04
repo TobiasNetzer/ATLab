@@ -42,6 +42,11 @@ public partial class TestingTabViewModel : ViewModelBase
 
     // Flattened steps of all enabled modules, captured when a test run starts
     private List<TestStepViewModel> _executionSteps = new();
+
+    // Every completed execution of the current run in the order it ran, for the export: a step that runs again after
+    // a jump adds another entry, a repeating step only its final attempt
+    private readonly List<TestStepViewModel> _completedExecutions = new();
+
     private readonly SystemVariables _systemVariables = new();
     
     public IStatusService StatusService { get; }
@@ -1285,6 +1290,7 @@ public partial class TestingTabViewModel : ViewModelBase
         TestStatus = TestStatus.IDLE;
         foreach (var module in Modules)
             module.ResetResults();
+        _completedExecutions.Clear();
     }
 
     private async Task<bool> RequestSerialNumber()
@@ -1356,6 +1362,7 @@ public partial class TestingTabViewModel : ViewModelBase
             UpdateSystemVariables(step);
 
             step.IsExecuted = true;
+            _completedExecutions.Add(step.CreateExecutionSnapshot());
         };
         
         _testExecutor.StepRepeated += () =>
@@ -1413,7 +1420,7 @@ public partial class TestingTabViewModel : ViewModelBase
                     DeviceUnderTestInfo = _projectModel.DeviceUnderTestInfo
                 };
                 
-                await _testResultExportService.SaveAsync(_executionSteps, testInfo);
+                await _testResultExportService.SaveAsync(_completedExecutions, testInfo);
             }
 
             if (NumberFailedSteps > 0)

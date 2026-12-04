@@ -50,6 +50,8 @@ All files contain only steps that
 - are not marked **Ignore Step**, and
 - are not marked **Exclude from Export**.
 
+The steps are listed in the order they ran. A step that runs again in the same run, e.g. after a *Jump To*, is listed once for each execution with its own value. A step with *Repeat* is listed once, with its final attempt.
+
 ## CSV data file
 
 Despite the `.csv` extension, the file is **tab-separated** (UTF-8). It opens directly in Excel or LibreOffice Calc; choose *Tab* as separator if asked.

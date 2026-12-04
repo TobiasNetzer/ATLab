@@ -50,6 +50,8 @@ Alle Dateien enthalten nur Schritte, die
 - nicht als **Schritt ignorieren** markiert sind und
 - nicht als **Vom Export ausschließen** markiert sind.
 
+Die Schritte stehen in der Reihenfolge, in der sie gelaufen sind. Läuft ein Schritt im selben Lauf erneut, etwa nach einem *Springe zu*, erscheint er bei jeder Ausführung mit seinem eigenen Wert. Ein Schritt mit *Wiederholen* erscheint nur einmal, mit seinem letzten Versuch.
+
 ## CSV-Datendatei
 
 Trotz der Endung `.csv` ist die Datei **tabulatorgetrennt** (UTF-8). Sie lässt sich direkt in Excel oder LibreOffice Calc öffnen; wählen Sie bei Nachfrage *Tabulator* als Trennzeichen.

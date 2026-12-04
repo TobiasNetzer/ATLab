@@ -66,7 +66,7 @@ The table shows every step across all filtered runs. Steps are matched by their 
 
 | Column | Meaning |
 |--------|---------|
-| Executed / Failed / Fail rate | Number of runs that executed the step, failed results and their share |
+| Executed / Failed / Fail rate | Number of executions of the step, failed results and their share. A step that a run executed several times (e.g. in a loop) counts once per execution, and all its values go into the statistics. |
 | Lower limit / Upper limit | Limits of the newest run |
 | Mean, Std dev, Min, Max | Statistics of the measured values (sample standard deviation) |
 | Cp | (upper limit − lower limit) / 6σ: does the spread fit between the limits? |
@@ -110,7 +110,7 @@ After zooming, the other axis fits itself to the visible values. Selecting anoth
 
 ### Figures
 
-The panel on the right lists module, limits, executed/passed/failed runs, fail rate, mean, median, standard deviation, minimum and maximum, range, Cp and Cpk of the selected step, and for steps with invalid results their number by status (e.g. `10 (NACK 7, Timeout 3)`).
+The panel on the right lists module, limits, executed/passed/failed executions, fail rate, mean, median, standard deviation, minimum and maximum, range, Cp and Cpk of the selected step, and for steps with invalid results their number by status (e.g. `10 (NACK 7, Timeout 3)`).
 
 ## Runs tab
 
@@ -126,9 +126,9 @@ The left table lists the filtered runs, newest first, with start time, serial nu
 |--------|---------|
 | **Step statistics** | One row per step with the figures of the Steps tab |
 | **Run list** | One row per run with the columns of the Runs tab |
-| **Selected step (all runs)** | One row per run that executed the selected step: start time, serial number, run result, limits, value, unit, deviation, result, details, operator, station |
+| **Selected step (all runs)** | One row per execution of the selected step: start time, serial number, run result, limits, value, unit, deviation, result, details, operator, station |
 | **Selected run (all steps)** | The steps of the selected run with the same columns as ATLab's CSV data file |
-| **All values (one row per run)** | One row per run and one column per step with the measured value, for analyses in Excel or statistics tools. A step without value shows its status (e.g. `Timeout`), a step the run did not execute stays empty. |
+| **All values (one row per run)** | One row per run and one column per step with the measured value, for analyses in Excel or statistics tools. A step without value shows its status (e.g. `Timeout`), a step the run did not execute stays empty. A step that a run executed several times gets one column per execution, all with the step's name. |
 
 All exports follow the filters. Like ATLab's CSV data file, they are tab-separated UTF-8 files with numbers in plain notation with `.` as decimal separator and without SI prefix (`0.005` for 5 mV).
 
