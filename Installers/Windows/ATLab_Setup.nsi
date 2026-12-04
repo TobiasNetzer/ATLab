@@ -23,6 +23,8 @@
 ; Extract version from published ATLab.exe
 !getdllversion "..\..\out\ATLab.exe" ATLAB_VER_
 !define ATLAB_VERSION "${ATLAB_VER_1}.${ATLAB_VER_2}.${ATLAB_VER_3}.${ATLAB_VER_4}"
+; What the user sees, like the release tag; the fourth part is only a build number from the commit
+!define ATLAB_DISPLAY_VERSION "${ATLAB_VER_1}.${ATLAB_VER_2}.${ATLAB_VER_3}"
 
 !system 'powershell -NoProfile -ExecutionPolicy Bypass -File "${__FILEDIR__}\gen-manifest.ps1" -Source "${__FILEDIR__}\..\..\out" -Output "${__FILEDIR__}\manifest.nsh"' = 0
 !include "${__FILEDIR__}\manifest.nsh"
@@ -38,7 +40,7 @@
 
 !define MUI_WELCOMEPAGE_TITLE "Welcome to the ${PRODUCT_NAME} Installer"
 !define MUI_WELCOMEPAGE_TITLE_3LINES
-!define MUI_WELCOMEPAGE_TEXT "${PRODUCT_NAME} is a cross-platform automated testing framework for interfacing with hardware through the Test Interface Adapter and controlling external test instruments through remote control interfaces.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "Setup will install ${PRODUCT_NAME} version ${ATLAB_DISPLAY_VERSION}.$\r$\n$\r$\n${PRODUCT_NAME} is a cross-platform automated testing framework for interfacing with hardware through the Test Interface Adapter and controlling external test instruments through remote control interfaces.$\r$\n$\r$\nClick Next to continue."
 
 ; Launched through a function, so ATLab does not inherit the installer's administrator rights
 !define MUI_FINISHPAGE_RUN
@@ -60,7 +62,8 @@
 
 !insertmacro MUI_LANGUAGE "English"
 
-Name "${PRODUCT_NAME}"
+; With the version: window title, folder and finish page show what is installed
+Name "${PRODUCT_NAME} ${ATLAB_DISPLAY_VERSION}"
 OutFile "..\..\Installers\Windows\ATLab-setup.exe"
 InstallDir "$PROGRAMFILES64\${PRODUCT_NAME}"
 RequestExecutionLevel admin
@@ -209,7 +212,6 @@ Section "Install ATLab"
   Call RemoveLegacyEntries
 
   File /r "..\..\out\*.*"
-  ${GetFileVersion} "$INSTDIR\ATLab.exe" $R0
 
   FileOpen $9 "$INSTDIR\${MANIFEST}" w
   !insertmacro WRITE_MANIFEST
@@ -243,7 +245,7 @@ Section "Install ATLab"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT_NAME}"
-  WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "$R0"
+  WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${ATLAB_DISPLAY_VERSION}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "Publisher" "${PRODUCT_PUBLISHER}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${PRODUCT_NAME}.exe"
