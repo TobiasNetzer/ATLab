@@ -11,7 +11,7 @@
 | `Ctrl+S` | Save project |
 | `Ctrl+Shift+S` | Save project as |
 | `Ctrl+W` | Close project |
-| `F5` | Start test execution |
+| `F5` | Start test execution; continue a paused run (development mode) |
 | `Ctrl+F5` | Start continuous test execution (development mode) |
 | `F3` | Execute single step (development mode) |
 | `F4` | Start test execution of selected module (development mode) |
@@ -19,7 +19,7 @@
 | `F8` | Go to next failed test step |
 | `Shift+F8` | Go to previous failed test step |
 | `F9` | Enable / disable debug mode (development mode) |
-| `F10` | Advance single step (debug mode) |
+| `F10` | Advance single step (paused run) |
 | `F12` | Determine matrix channel via external probe |
 | `Enter` | Continue test execution (end a repeating step) |
 | `Esc` | Stop test execution |
@@ -35,6 +35,7 @@
 | `Ctrl+X` | Cut selected steps (development mode) |
 | `Ctrl+V` | Paste steps (development mode) |
 | `Ctrl+D` | Duplicate selected steps (development mode) |
+| `Ctrl+B` | Toggle breakpoint on the selected steps (development mode) |
 | `F2` | Edit the name of the selected step (development mode) |
 | `Ctrl`/`Shift` + click | Multi-select |
 
@@ -75,7 +76,7 @@ From left to right:
 | Editing | Add · Remove · Move up · Move down · Duplicate · Cut · Copy · Paste |
 | Execution | Execute single step · Start selected module · Start from selected step · Start continuous execution · Start test execution · Continue (during run) · Stop |
 | Failed steps | Go to previous failed step · Go to next failed step |
-| Debug (development mode only) | Enable debug mode · Advance single step |
+| Debug (development mode only) | Enable debug mode · Stop on failure · Continue to next breakpoint · Advance single step |
 | View | Show measurement panel · Show board view · Enable development mode |
 
 The **Modules** panel (development mode) has its own buttons: Add · Remove · Move up · Move down · Duplicate.

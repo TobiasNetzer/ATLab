@@ -19,7 +19,7 @@ namespace ATLab.ViewModels;
 
 /// <summary>
 /// Testing tab: module and step lists, editing commands, test start in all variants (full run, from step, single
-/// step, module, repeat), debug mode and the run statistics.
+/// step, module, repeat), the debug pauses (debug mode, breakpoints, stop on failure) and the run statistics.
 /// </summary>
 public partial class TestingTabViewModel : ViewModelBase
 {
@@ -67,15 +67,27 @@ public partial class TestingTabViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isDevelopmentMode;
     
+    // Debug mode switches breakpoints and stop on failure on, and only in development mode, see ApplyDebugOptions
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ToggleStopOnFailureCommand))]
     private bool _isDebugMode;
+
+    [ObservableProperty]
+    private bool _isStopOnFailure;
     
     [ObservableProperty]
     private bool _isShowContinueButton;
     
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RequestSingleStepContinueCommand))]
-    private bool _isSingleStepContinueRequested;
+    [NotifyCanExecuteChangedFor(nameof(RequestSingleStepContinueCommand), nameof(ContinueTestCommand), nameof(RunOrContinueTestCommand))]
+    [NotifyPropertyChangedFor(nameof(IsPausedBeforeStep))]
+    private bool _isPaused;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPausedBeforeStep))]
+    private bool _isPausedOnFailure;
+
+    public bool IsPausedBeforeStep => IsPaused && !IsPausedOnFailure;
     
     [ObservableProperty]
     private bool _isShowMeasurementPanel;
@@ -269,7 +281,9 @@ public partial class TestingTabViewModel : ViewModelBase
             });
         };
         
-        _testExecutor.SingleStepContinueRequestedChanged += OnSingleStepContinueRequestedChanged;
+        _testExecutor.Paused += OnTestPaused;
+        _testExecutor.Resumed += OnTestResumed;
+        ApplyDebugOptions();
     }
     
     private void ProjectModulesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -504,6 +518,9 @@ public partial class TestingTabViewModel : ViewModelBase
         if (e.PropertyName is nameof(TestStepViewModel.IsExecuted) or nameof(TestStepViewModel.IsPassed))
             NotifyFailedStepCommandsChanged();
 
+        if (e.PropertyName == nameof(TestStepViewModel.IsBreakpoint))
+            RemoveAllBreakpointsCommand.NotifyCanExecuteChanged();
+
         if (_isUpdatingMultipleSteps || _isChangingSelection || sender is not TestStepViewModel changedVm)
             return;
 
@@ -665,7 +682,9 @@ public partial class TestingTabViewModel : ViewModelBase
         StartModuleTestCommand.NotifyCanExecuteChanged();
         RequestBreakRepeatCommand.NotifyCanExecuteChanged();
         RequestSingleStepContinueCommand.NotifyCanExecuteChanged();
-        ToggleDebugModeCommand.NotifyCanExecuteChanged();
+        ContinueTestCommand.NotifyCanExecuteChanged();
+        RunOrContinueTestCommand.NotifyCanExecuteChanged();
+        NotifyDebugCommandsChanged();
         ToggleDevelopmentModeCommand.NotifyCanExecuteChanged();
         AddModuleCommand.NotifyCanExecuteChanged();
         NotifyModuleCommandsChanged();
@@ -684,7 +703,30 @@ public partial class TestingTabViewModel : ViewModelBase
         StartModuleTestCommand.NotifyCanExecuteChanged();
         StartTestFromSelectionCommand.NotifyCanExecuteChanged();
         StartTestRepeatCommand.NotifyCanExecuteChanged();
+        NotifyDebugCommandsChanged();
+        ApplyDebugOptions();
+    }
+
+    private void NotifyDebugCommandsChanged()
+    {
         ToggleDebugModeCommand.NotifyCanExecuteChanged();
+        ToggleStopOnFailureCommand.NotifyCanExecuteChanged();
+        ToggleBreakpointCommand.NotifyCanExecuteChanged();
+        RemoveAllBreakpointsCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsDebugModeChanged(bool value) => ApplyDebugOptions();
+
+    partial void OnIsStopOnFailureChanged(bool value) => ApplyDebugOptions();
+
+    // Runs pause only with debug mode on in development mode: the debug buttons are hidden outside it, so a paused
+    // operator run could not be continued. The toggles keep their state for the return to development mode.
+    private void ApplyDebugOptions()
+    {
+        var isDebugging = IsDevelopmentMode && IsDebugMode;
+        _testExecutor.SetDebugOptions(
+            breakpointsEnabled: isDebugging,
+            stopOnFailure: isDebugging && IsStopOnFailure);
     }
     
     partial void OnIsShowMeasurementPanelChanged(bool value)
@@ -692,11 +734,21 @@ public partial class TestingTabViewModel : ViewModelBase
         _settingsService.Settings.IsShowMeasurementPanel = value;
     }
     
-    private void OnSingleStepContinueRequestedChanged(bool value)
+    private void OnTestPaused(int index, TestStepViewModel step, DebugPauseReason reason)
     {
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            IsSingleStepContinueRequested = value;
+            IsPausedOnFailure = reason == DebugPauseReason.FAILURE;
+            IsPaused = true;
+        });
+    }
+
+    private void OnTestResumed()
+    {
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            IsPaused = false;
+            IsPausedOnFailure = false;
         });
     }
     
@@ -704,7 +756,12 @@ public partial class TestingTabViewModel : ViewModelBase
     private bool IsProjectIdle() => _projectModel.IsProjectOpen && IsNotTestRunning();
     private bool IsDialogClosed() => !_messageBoxService.IsDialogOpen && !_serialNumberDialogService.IsDialogOpen;
     private bool CanRequestBreakRepeat() => !_messageBoxService.IsDialogOpen && TestStatus == TestStatus.RUNNING && !_serialNumberDialogService.IsDialogOpen;
-    private bool CanRequestSingleStepContinue() => IsDebugMode && TestStatus == TestStatus.RUNNING && !IsSingleStepContinueRequested;
+    private bool CanResume() => IsPaused && TestStatus == TestStatus.RUNNING;
+    private bool CanRunOrContinueTest() => CanResume() || StartTestCommand.CanExecute(null);
+    // Debug mode and stop on failure can also be switched during a run
+    private bool CanToggleDebugOption() => IsDevelopmentMode && _projectModel.IsProjectOpen;
+    private bool CanToggleStopOnFailure() => CanToggleDebugOption() && IsDebugMode;
+    private bool CanRemoveAllBreakpoints() => IsDevelopmentIdle() && AllTestSteps.Any(s => s.IsBreakpoint);
     private bool IsModuleSelected() => IsProjectIdle() && SelectedModule != null;
     private bool IsDevelopmentIdle() => IsDevelopmentMode && IsProjectIdle();
     private bool CanStartModuleTest() => IsDevelopmentMode && IsModuleSelected();
@@ -1140,8 +1197,22 @@ public partial class TestingTabViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanRequestBreakRepeat))]
     private void RequestBreakRepeat() => _testExecutor.RequestBreakRepeat();
     
-    [RelayCommand(CanExecute = nameof(CanRequestSingleStepContinue))]
+    [RelayCommand(CanExecute = nameof(CanResume))]
     private void RequestSingleStepContinue() => _testExecutor.RequestSingleStepContinue();
+
+    [RelayCommand(CanExecute = nameof(CanResume))]
+    private void ContinueTest() => _testExecutor.RequestContinue();
+
+    // F5: starts a test, or continues a paused run. Concurrent, because the run it continues was started by it.
+    [RelayCommand(CanExecute = nameof(CanRunOrContinueTest), AllowConcurrentExecutions = true)]
+    private Task RunOrContinueTest()
+    {
+        if (!CanResume())
+            return StartTestCommand.ExecuteAsync(null);
+
+        _testExecutor.RequestContinue();
+        return Task.CompletedTask;
+    }
     
     [RelayCommand]
     private void ToggleMeasurementPanel() => IsShowMeasurementPanel = !IsShowMeasurementPanel;
@@ -1180,11 +1251,33 @@ public partial class TestingTabViewModel : ViewModelBase
         return false;
     }
 
+    [RelayCommand(CanExecute = nameof(CanToggleDebugOption))]
+    private void ToggleDebugMode() => IsDebugMode = !IsDebugMode;
+
+    [RelayCommand(CanExecute = nameof(CanToggleStopOnFailure))]
+    private void ToggleStopOnFailure() => IsStopOnFailure = !IsStopOnFailure;
+
+    // Several selected steps: all get a breakpoint, unless all of them have one already
     [RelayCommand(CanExecute = nameof(IsDevelopmentIdle))]
-    private void ToggleDebugMode()
+    private void ToggleBreakpoint()
     {
-        IsDebugMode = !IsDebugMode;
-        _testExecutor.SetDebugMode(IsDebugMode);
+        List<TestStepViewModel> steps = SelectedSteps.Count > 0
+            ? SelectedSteps.ToList()
+            : SelectedStep != null ? [SelectedStep] : [];
+
+        if (steps.Count == 0)
+            return;
+
+        var isSet = !steps.All(s => s.IsBreakpoint);
+        foreach (var step in steps)
+            step.IsBreakpoint = isSet;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRemoveAllBreakpoints))]
+    private void RemoveAllBreakpoints()
+    {
+        foreach (var step in AllTestSteps)
+            step.IsBreakpoint = false;
     }
 
     private void ResetAllResults()

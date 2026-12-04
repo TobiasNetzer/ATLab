@@ -363,6 +363,32 @@
                     </Button>
 
                     <Button
+                        Background="{Binding IsStopOnFailure, Converter={StaticResource ButtonEnabledConverter}}"
+                        Classes="Icon"
+                        ToolTip.Tip="{helpers:Localize ToolTip_StopOnFailure}"
+                        Command="{Binding ToggleStopOnFailureCommand}"
+                        IsVisible="{Binding IsDevelopmentMode}"
+                        Width="40"
+                        Height="40">
+                        <shadui:ButtonAssist.Icon>
+                            <ContentControl Content="{LucideIconContent OctagonPause}"/>
+                        </shadui:ButtonAssist.Icon>
+                    </Button>
+
+                    <Button
+                        Background="{DynamicResource ButtonBackground}"
+                        Classes="Icon"
+                        ToolTip.Tip="{helpers:Localize ToolTip_ContinueToNextPause}"
+                        Command="{Binding ContinueTestCommand}"
+                        IsVisible="{Binding IsDevelopmentMode}"
+                        Width="40"
+                        Height="40">
+                        <shadui:ButtonAssist.Icon>
+                            <ContentControl Content="{LucideIconContent StepForward}"/>
+                        </shadui:ButtonAssist.Icon>
+                    </Button>
+
+                    <Button
                         Background="{DynamicResource ButtonBackground}"
                         Classes="Icon"
                         ToolTip.Tip="{helpers:Localize ToolTip_AdvanceSingleStep}"
@@ -507,6 +533,29 @@
                                                Margin="10 0 12 0"
                                                VerticalAlignment="Center"/>
 
+                                    <!-- Breakpoint: in the right margin of the number, only in development mode;
+                                         faded while debug mode is off, because it does not pause then -->
+                                    <Ellipse Grid.Column="1"
+                                             Width="8"
+                                             Height="8"
+                                             Margin="0 0 3 0"
+                                             HorizontalAlignment="Right"
+                                             VerticalAlignment="Center"
+                                             Fill="{DynamicResource ErrorColor}"
+                                             Classes.Inactive="{Binding !$parent[DataGrid].((vm:TestingTabViewModel)DataContext).IsDebugMode}">
+                                        <Ellipse.Styles>
+                                            <Style Selector="Ellipse.Inactive">
+                                                <Setter Property="Opacity" Value="0.35"/>
+                                            </Style>
+                                        </Ellipse.Styles>
+                                        <Ellipse.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="IsBreakpoint"/>
+                                                <Binding Path="$parent[DataGrid].((vm:TestingTabViewModel)DataContext).IsDevelopmentMode"/>
+                                            </MultiBinding>
+                                        </Ellipse.IsVisible>
+                                    </Ellipse>
+
                                 </Grid>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
@@ -609,6 +658,9 @@
                         <MenuItem Header="{helpers:Localize Menu_Copy}" Command="{Binding CopyTestStepsCommand}"/>
                         <MenuItem Header="{helpers:Localize Menu_Paste}" Command="{Binding PasteTestStepsCommand}"/>
                         <Separator/>
+                        <MenuItem Header="{helpers:Localize Menu_ToggleBreakpoint}" Command="{Binding ToggleBreakpointCommand}" InputGesture="Ctrl+B"/>
+                        <MenuItem Header="{helpers:Localize Menu_RemoveAllBreakpoints}" Command="{Binding RemoveAllBreakpointsCommand}"/>
+                        <Separator/>
                         <MenuItem Header="{helpers:Localize Menu_ShowResultDetails}" Command="{Binding ShowResultDetailsCommand}"/>
                     </ContextMenu>
                 </DataGrid.ContextMenu>
@@ -626,6 +678,8 @@
                                 Command="{Binding PasteTestStepsCommand}" />
                     <KeyBinding Gesture="Ctrl+D"
                                 Command="{Binding DuplicateTestStepsCommand}" />
+                    <KeyBinding Gesture="Ctrl+B"
+                                Command="{Binding ToggleBreakpointCommand}" />
                 </DataGrid.KeyBindings>
 
             </DataGrid>
@@ -1024,6 +1078,15 @@
                         VerticalAlignment="Center"
                         IsVisible="{Binding TestStatus, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=RUNNING}">
                 <TextBlock Text="{helpers:Localize Status_RunningTest}"
+                           IsVisible="{Binding !IsPaused}"
+                           FontWeight="Bold"
+                           FontSize="24"/>
+                <TextBlock Text="{helpers:Localize Status_Paused}"
+                           IsVisible="{Binding IsPausedBeforeStep}"
+                           FontWeight="Bold"
+                           FontSize="24"/>
+                <TextBlock Text="{helpers:Localize Status_PausedOnFailure}"
+                           IsVisible="{Binding IsPausedOnFailure}"
                            FontWeight="Bold"
                            FontSize="24"/>
                 <TextBlock Text=": "

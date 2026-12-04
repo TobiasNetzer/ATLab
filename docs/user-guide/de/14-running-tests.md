@@ -166,16 +166,34 @@ Die Ansicht zeigt die aufgenommene Kurve des Schritts mit Zeit- und Spannungsach
 
 Die Kurve bleibt erhalten, bis der Schritt erneut läuft oder der nächste Test beginnt; mit dem Projekt wird sie nicht gespeichert.
 
-## Debug-Modus
+## Debuggen
 
-Im Entwicklungsmodus erscheinen rechts neben den Schaltflächen für fehlgeschlagene Schritte zwei zusätzliche Schaltflächen:
+Bei eingeschaltetem Debug-Modus hält ein Lauf an Haltepunkten an und – wenn **Bei Fehler anhalten** aktiv ist – nach einem fehlgeschlagenen Schritt. Solange er wartet, bleiben Relais, Boundary-Scan-Pins und Messgeräte, wie sie sind – Sie können also direkt an der Platine nachmessen. In der Ergebnisleiste steht dann **Angehalten** bzw. **Nach Fehler angehalten**.
+
+Die Debug-Schaltflächen liegen rechts neben denen für fehlgeschlagene Schritte:
 
 | Schaltfläche | Kürzel | Funktion |
 |--------------|--------|----------|
-| **Debug-Modus aktivieren** (Käfer-Symbol) | `F9` | Wenn aktiv, hält jeder gestartete Lauf **vor jedem Schritt** an. |
+| **Debug-Modus aktivieren** (Käfer-Symbol) | `F9` | Schaltet Haltepunkte und „Bei Fehler anhalten“ scharf. |
+| **Bei Fehler anhalten** (Achteck mit Pausezeichen) | | Der Lauf hält **nach einem fehlgeschlagenen Schritt** an, bevor er endet oder springt. Nur bei eingeschaltetem Debug-Modus verfügbar. |
+| **Bis zum nächsten Haltepunkt fortsetzen** (Dreieck mit Balken) | `F5` | Setzt den angehaltenen Lauf bis zur nächsten Pause fort. |
 | **Einzelschritt weiterschalten** (gebogener Pfeil mit Punkt) | `F10` | Führt den Schritt aus, an dem der Lauf wartet, und hält vor dem nächsten erneut an. |
 
-Mit dem Debug-Modus gehen Sie eine Sequenz Schritt für Schritt durch – mit allen Aktionen, Dialogen und Relaisänderungen – und können dazwischen Ergebnisse und Relaiszustände prüfen. Mit `Esc` stoppen Sie den Lauf jederzeit. Der Debug-Modus lässt sich nur umschalten, während kein Test läuft.
+Beide Schalter lassen sich auch während eines Laufs umlegen: Schalten Sie den Debug-Modus aus und drücken Sie `F5`, läuft der Rest ohne Pause durch. Mit `Esc` stoppen Sie den Lauf jederzeit. Außerhalb des Entwicklungsmodus hält kein Lauf an.
+
+Um eine Sequenz von Anfang an Schritt für Schritt durchzugehen, setzen Sie einen Haltepunkt auf den ersten Schritt und machen mit `F10` weiter.
+
+### Haltepunkte
+
+Ein Haltepunkt hält den Lauf vor seinem Schritt an. Sie setzen ihn über **Haltepunkt ein/aus** im Kontextmenü der Schrittliste oder mit `Strg+B`; die Schrittnummer bekommt dann einen roten Punkt, der bei ausgeschaltetem Debug-Modus blass erscheint. Sind mehrere Schritte ausgewählt, erhalten alle einen Haltepunkt – oder verlieren ihn, wenn schon alle einen hatten. **Alle Haltepunkte entfernen** löscht sie in allen Modulen.
+
+Haltepunkte gelten nur für die laufende Sitzung und werden nicht im Projekt gespeichert.
+
+### Bei Fehler anhalten
+
+Maßgeblich ist das endgültige Ergebnis des Schritts: Ein durch die Fail-Action invertiertes Ergebnis gilt nicht als Fehler, und ein wiederholter Schritt hält erst nach seinem letzten Versuch an. Auch Ausführungsfehler halten den Lauf an. Zeigt die Fail-Action einen Kommentardialog, erscheint dieser zuerst.
+
+Mit `F5` oder `F10` geht es so weiter, wie die Fail-Action es vorsieht – der Lauf endet also z. B. und gibt die Hardware frei.
 
 ## Steuermodul
 

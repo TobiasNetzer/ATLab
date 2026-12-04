@@ -55,6 +55,8 @@ Mit `Strg`+Klick und `Umschalt`+Klick wählen Sie mehrere Schritte aus. Der Konf
 | **Ausgewählte Testschritte ausschneiden** | Ausschneiden | `Strg+X` | Entfernt die Schritte und hält sie zum Einfügen bereit. |
 | **Ausgewählte Testschritte kopieren** | Kopieren | `Strg+C` | Kopiert die Schritte. |
 | **Testschritte einfügen** | Einfügen | `Strg+V` | Fügt die kopierten/ausgeschnittenen Schritte nach der Auswahl ein. |
+| | Haltepunkt ein/aus | `Strg+B` | Setzt oder entfernt einen [Haltepunkt](14-running-tests.md#haltepunkte) an den ausgewählten Schritten. |
+| | Alle Haltepunkte entfernen | | Entfernt die Haltepunkte in allen Modulen. |
 | | Ergebnisdetails anzeigen | Doppelklick | Zeigt die [Ergebnisdetails](#ergebnisdetails) des ausgewählten Schritts. |
 
 Schritte werden innerhalb ihres Moduls automatisch neu nummeriert. Kopien erhalten neue interne IDs; *Springe zu*-Ziele in kopierten Schritten zeigen daher weiterhin auf die Originalschritte. Wird ein ganzes Modul dupliziert, werden Sprünge zwischen Schritten innerhalb dieses Moduls auf die kopierten Schritte umgelenkt.

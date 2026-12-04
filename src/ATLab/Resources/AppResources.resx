@@ -142,6 +142,12 @@
   <data name="ToolTip_AdvanceSingleStep" xml:space="preserve">
     <value>Advance single step</value>
   </data>
+  <data name="ToolTip_StopOnFailure" xml:space="preserve">
+    <value>Stop on failure</value>
+  </data>
+  <data name="ToolTip_ContinueToNextPause" xml:space="preserve">
+    <value>Continue to next breakpoint</value>
+  </data>
   <data name="ToolTip_ShowMeasurementPanel" xml:space="preserve">
     <value>Show measurement panel</value>
   </data>
@@ -195,6 +201,12 @@
   </data>
   <data name="Menu_Paste" xml:space="preserve">
     <value>Paste</value>
+  </data>
+  <data name="Status_Paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Status_PausedOnFailure" xml:space="preserve">
+    <value>Paused after failure</value>
   </data>
   <data name="Status_RunningTest" xml:space="preserve">
     <value>Running Test</value>
@@ -1864,6 +1876,12 @@ Devices that are found again keep their settings. All other devices are removed 
   </data>
   <data name="Header_ResultDetails" xml:space="preserve">
     <value>Result details</value>
+  </data>
+  <data name="Menu_ToggleBreakpoint" xml:space="preserve">
+    <value>Toggle breakpoint</value>
+  </data>
+  <data name="Menu_RemoveAllBreakpoints" xml:space="preserve">
+    <value>Remove all breakpoints</value>
   </data>
   <data name="Menu_ShowResultDetails" xml:space="preserve">
     <value>Show result details</value>

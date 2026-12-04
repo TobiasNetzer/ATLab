@@ -29,7 +29,7 @@ A test engineer builds a **test sequence** from test steps that measure values a
 ### Develop and debug
 
 - **Development mode** for editing, separate from the operator view; it can be protected by a password.
-- **Try things out** step by step: execute a single step, start from the selected step or run one module; **debug mode** pauses before every step.
+- **Try things out** step by step: execute a single step, start from the selected step or run one module; **debug mode**, **breakpoints** and **stop on failure** pause the run with the hardware state kept, so you can measure on the board.
 - **Test scripts** in the Script Runner, which shows every response and the result of each response check.
 - **Work without hardware**: the simulator replaces the Test Interface Adapter, e.g. on an engineering PC.
 

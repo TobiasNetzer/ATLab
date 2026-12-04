@@ -11,7 +11,7 @@
 | `Strg+S` | Projekt speichern |
 | `Strg+Umschalt+S` | Projekt speichern unter |
 | `Strg+W` | Projekt schließen |
-| `F5` | Testausführung starten |
+| `F5` | Testausführung starten; angehaltenen Lauf fortsetzen (Entwicklungsmodus) |
 | `Strg+F5` | Dauertest starten (Entwicklungsmodus) |
 | `F3` | Einzelschritt ausführen (Entwicklungsmodus) |
 | `F4` | Testausführung des ausgewählten Moduls starten (Entwicklungsmodus) |
@@ -19,7 +19,7 @@
 | `F8` | Zum nächsten fehlgeschlagenen Testschritt springen |
 | `Umschalt+F8` | Zum vorherigen fehlgeschlagenen Testschritt springen |
 | `F9` | Debug-Modus ein- / ausschalten (Entwicklungsmodus) |
-| `F10` | Einzelschritt weiterschalten (Debug-Modus) |
+| `F10` | Einzelschritt weiterschalten (angehaltener Lauf) |
 | `F12` | Matrix-Kanal über externe Prüfspitze ermitteln |
 | `Enter` | Testausführung fortsetzen (sich wiederholenden Schritt beenden) |
 | `Esc` | Testausführung stoppen |
@@ -35,6 +35,7 @@
 | `Strg+X` | Ausgewählte Schritte ausschneiden (Entwicklungsmodus) |
 | `Strg+V` | Schritte einfügen (Entwicklungsmodus) |
 | `Strg+D` | Ausgewählte Schritte duplizieren (Entwicklungsmodus) |
+| `Strg+B` | Haltepunkt an den ausgewählten Schritten ein-/ausschalten (Entwicklungsmodus) |
 | `F2` | Namen des ausgewählten Schritts bearbeiten (Entwicklungsmodus) |
 | `Strg`/`Umschalt` + Klick | Mehrfachauswahl |
 
@@ -75,7 +76,7 @@ Von links nach rechts:
 | Bearbeiten | Hinzufügen · Entfernen · Nach oben · Nach unten · Duplizieren · Ausschneiden · Kopieren · Einfügen |
 | Ausführung | Einzelschritt ausführen · Ausgewähltes Modul starten · Ab ausgewähltem Schritt starten · Dauertest starten · Testausführung starten · Fortsetzen (während eines Laufs) · Stoppen |
 | Fehlgeschlagene Schritte | Zum vorherigen fehlgeschlagenen Schritt · Zum nächsten fehlgeschlagenen Schritt |
-| Debug (nur Entwicklungsmodus) | Debug-Modus aktivieren · Einzelschritt weiterschalten |
+| Debug (nur Entwicklungsmodus) | Debug-Modus aktivieren · Bei Fehler anhalten · Bis zum nächsten Haltepunkt fortsetzen · Einzelschritt weiterschalten |
 | Ansicht | Messfenster anzeigen · Platinenansicht anzeigen · Entwicklungsmodus aktivieren |
 
 Der Bereich **Module** (Entwicklungsmodus) hat eigene Schaltflächen: Hinzufügen · Entfernen · Nach oben · Nach unten · Duplizieren.

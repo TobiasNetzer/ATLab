@@ -166,16 +166,34 @@ The view shows the captured waveform of the step with the time and voltage axes.
 
 The waveform is kept until the step runs again or the next test starts; it is not saved with the project.
 
-## Debug mode
+## Debugging
 
-In development mode, two extra buttons appear to the right of the failed step buttons:
+With debug mode on, a run pauses at breakpoints and, if **Stop on failure** is on, after a failed step. While it is paused, relays, boundary-scan pins and instruments keep their state, so you can measure on the board. The result bar shows **Paused** or **Paused after failure**.
+
+The debug buttons are to the right of the failed step buttons:
 
 | Button | Shortcut | Function |
 |--------|----------|----------|
-| **Enable debug mode** (bug icon) | `F9` | When active, every started run pauses **before each step**. |
+| **Enable debug mode** (bug icon) | `F9` | Switches breakpoints and stop on failure on. |
+| **Stop on failure** (octagon with pause bars) | | The run pauses **after a failed step**, before it ends or jumps. Only available with debug mode on. |
+| **Continue to next breakpoint** (triangle with bar) | `F5` | Continues the paused run up to the next pause. |
 | **Advance single step** (curved arrow with dot) | `F10` | Executes the step the run is paused at and pauses again before the next one. |
 
-Debug mode lets you walk through a sequence step by step with all Pass/Fail-Actions, dialogs and relay changes, and inspect results and relay states in between. Stop the run at any time with `Esc`. Debug mode can only be switched while no test is running.
+Both toggles can also be switched during a run: switch debug mode off and press `F5` to let the rest run through. Stop the run at any time with `Esc`. Outside development mode no run pauses.
+
+To walk through a sequence from the start, set a breakpoint on its first step and continue with `F10`.
+
+### Breakpoints
+
+A breakpoint pauses the run before its step. Set it with **Toggle breakpoint** in the context menu of the step list or with `Ctrl+B`; the step number then shows a red dot, faded while debug mode is off. With several steps selected, all of them get a breakpoint, or lose it if all had one. **Remove all breakpoints** clears them in all modules.
+
+Breakpoints belong to the session: they are not saved with the project.
+
+### Stop on failure
+
+The step's final result counts: a result inverted by its Fail-Action is no failure, and a step that repeats pauses only after its last attempt. Execution errors pause as well. A Fail-Action with a comment dialog shows the dialog first.
+
+With `F5` or `F10` the run goes on as the Fail-Action says, e.g. it ends and releases the hardware.
 
 ## Control module
 

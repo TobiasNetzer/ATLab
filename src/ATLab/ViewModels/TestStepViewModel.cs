@@ -29,6 +29,10 @@ public partial class TestStepViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isExecuted;
 
+    /// <summary>A run in development mode pauses before this step. Kept for the session, not saved with the project.</summary>
+    [ObservableProperty]
+    private bool _isBreakpoint;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResultDetails), nameof(ResultDetails))]
     private IReadOnlyList<string> _resultDetailLines = [];

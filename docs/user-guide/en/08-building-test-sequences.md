@@ -55,6 +55,8 @@ Use `Ctrl`+click and `Shift`+click to select multiple steps. The configuration p
 | **Cut selected test steps** | Cut | `Ctrl+X` | Removes the steps and keeps them for pasting. |
 | **Copy selected test steps** | Copy | `Ctrl+C` | Copies the steps. |
 | **Paste test steps** | Paste | `Ctrl+V` | Inserts the copied/cut steps after the selection. |
+| | Toggle breakpoint | `Ctrl+B` | Sets or removes a [breakpoint](14-running-tests.md#breakpoints) on the selected steps. |
+| | Remove all breakpoints | | Removes the breakpoints in all modules. |
 | | Show result details | double-click | Shows the [result details](#result-details) of the selected step. |
 
 Steps are renumbered automatically within their module. Copies get new internal IDs, so *Jump To* targets in copied steps still point to the original steps. When a whole module is duplicated, jumps between steps inside that module are redirected to the copied steps.

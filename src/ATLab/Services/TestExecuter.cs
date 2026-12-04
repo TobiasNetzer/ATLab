@@ -43,12 +43,18 @@ public class TestExecutor : ITestExecutor
     public event Action TestCanceled = () => { };
     public event Action TestRepeated = () => { };
     public event Action ExecutionError = () => { };
-    public event Action<bool> SingleStepContinueRequestedChanged = (continueRequested) => { };
-    
+    public event Action<int, TestStepViewModel, DebugPauseReason> Paused = (index, step, reason) => { };
+    public event Action Resumed = () => { };
+
     private const int MinRepeatDelayMs = 5;
     private volatile bool _breakRepeatRequested;
-    private volatile bool _singleStepContinueRequested;
-    private volatile bool _isDebugMode;
+
+    private volatile bool _isBreakpointsEnabled;
+    private volatile bool _isStopOnFailure;
+
+    // Set while the run is paused; its result says whether the run pauses again before the next step
+    private volatile TaskCompletionSource<bool>? _resumeSignal;
+    private bool _isStepping;
 
     public TestExecutor(
         IHardwareAccessor hardwareAccessor,
@@ -250,12 +256,42 @@ public class TestExecutor : ITestExecutor
     
     public void RequestBreakRepeat() => _breakRepeatRequested = true;
 
-    public void RequestSingleStepContinue() => SetRequestSingleStepContinueState(true);
-    
-    public void SetDebugMode(bool state) => _isDebugMode = state;
-    
+    public void RequestSingleStepContinue() => _resumeSignal?.TrySetResult(true);
+
+    public void RequestContinue() => _resumeSignal?.TrySetResult(false);
+
+    public void SetDebugOptions(bool breakpointsEnabled, bool stopOnFailure)
+    {
+        _isBreakpointsEnabled = breakpointsEnabled;
+        _isStopOnFailure = stopOnFailure;
+    }
+
     /// <summary>
-    /// Main loop of a run. Handles debug stepping, the comment dialog, value resolution, evaluation and the jump to
+    /// Waits until Continue or Advance single step is requested, or the run is stopped. Relays, boundary scan pins
+    /// and instruments keep their state meanwhile.
+    /// </summary>
+    private async Task PauseAsync(int index, TestStepViewModel step, DebugPauseReason reason, CancellationToken token)
+    {
+        var signal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _resumeSignal = signal;
+        Paused.Invoke(index, step, reason);
+
+        try
+        {
+            _isStepping = await signal.Task.WaitAsync(token);
+        }
+        finally
+        {
+            _resumeSignal = null;
+            Resumed.Invoke();
+        }
+    }
+
+    private bool IsPauseBeforeStep(TestStepViewModel step) =>
+        _isStepping || (_isBreakpointsEnabled && step.IsBreakpoint);
+
+    /// <summary>
+    /// Main loop of a run. Handles the debug pauses, the comment dialog, value resolution, evaluation and the jump to
     /// the next step.
     /// </summary>
     private async Task ExecuteAsync(
@@ -264,26 +300,29 @@ public class TestExecutor : ITestExecutor
         List<CustomVariable> runtimeVariables,
         CancellationToken token)
     {
+        _isStepping = false;
+        var repeatingIndex = -1;
+
         for (var i = startIndex; i < steps.Count; i++)
         {
             TestStepViewModel? currentStep = null;
+            var isResultLogged = false;
 
             try
             {
                 var step = steps[i];
                 currentStep = step;
-                
+
                 OnStepStarted(i, step);
 
                 if (step.TestStep.IsIgnoreStep)
                     continue;
-                
-                while (_isDebugMode &&
-                       !token.IsCancellationRequested &&
-                       !_singleStepContinueRequested)
-                {
-                    await Task.Delay(10, token);
-                }
+
+                // A repeating step pauses only before its first attempt
+                if (i != repeatingIndex && IsPauseBeforeStep(step))
+                    await PauseAsync(i, step, DebugPauseReason.BEFORE_STEP, token);
+
+                repeatingIndex = -1;
 
                 OperationResult<double> stepExecutionResult;
 
@@ -305,10 +344,15 @@ public class TestExecutor : ITestExecutor
                 {
                     TestStepExecutionFailed(step, resolved.ErrorMessage);
                     OnStepCompleted(i, step);
+                    isResultLogged = true;
+
+                    if (_isStopOnFailure)
+                        await PauseAsync(i, step, DebugPauseReason.FAILURE, token);
+
                     OnExecutionError();
                     break; // END_TEST
                 }
-                
+
                 stepExecutionResult = await _runner.ExecuteAsync(step, runtimeVariables, token);
 
                 token.ThrowIfCancellationRequested();
@@ -348,6 +392,7 @@ public class TestExecutor : ITestExecutor
                         nextIndex = i + 1;
                         LogResultDetails(step);
                         OnStepCompleted(i, step);
+                        isResultLogged = true;
                     }
                 }
                 else
@@ -355,7 +400,17 @@ public class TestExecutor : ITestExecutor
                     _breakRepeatRequested = false;
                     LogResultDetails(step);
                     OnStepCompleted(i, step);
+                    isResultLogged = true;
                 }
+
+                if (nextIndex == i)
+                    repeatingIndex = i;
+
+                // Stop on failure: the final result of the step counts (inverted results included), not every failed
+                // attempt of a repeating step. The run jumps or ends only on Continue, so the hardware keeps its state.
+                var isFinalAttempt = nextIndex != i || stepExecutionResult.IsFailure;
+                if (_isStopOnFailure && !step.IsPassed && isFinalAttempt)
+                    await PauseAsync(i, step, DebugPauseReason.FAILURE, token);
 
                 if (stepExecutionResult.IsFailure)
                 {
@@ -376,14 +431,10 @@ public class TestExecutor : ITestExecutor
             catch (OperationCanceledException)
             {
                 // Stopped while the step repeated: its last result is final now
-                if (currentStep != null)
+                if (currentStep != null && !isResultLogged)
                     LogResultDetails(currentStep);
 
                 throw;
-            }
-            finally
-            {
-                SetRequestSingleStepContinueState(false);
             }
         }
     }
@@ -641,13 +692,4 @@ public class TestExecutor : ITestExecutor
     
     private void OnExecutionError() =>
         ExecutionError.Invoke();
-    
-    private void SetRequestSingleStepContinueState(bool value)
-    {
-        if (_singleStepContinueRequested == value)
-            return;
-
-        _singleStepContinueRequested = value;
-        SingleStepContinueRequestedChanged?.Invoke(value);
-    }
 }

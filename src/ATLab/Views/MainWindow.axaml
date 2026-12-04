@@ -32,7 +32,7 @@
         <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding TestingTab.SaveFileAsCommand}" />
         <KeyBinding Gesture="Ctrl+W" Command="{Binding TestingTab.CloseFileCommand}" />
         <KeyBinding Gesture="Escape" Command="{Binding TestingTab.CancelTestCommand}" />
-        <KeyBinding Gesture="F5" Command="{Binding TestingTab.StartTestCommand}" />
+        <KeyBinding Gesture="F5" Command="{Binding TestingTab.RunOrContinueTestCommand}" />
         <KeyBinding Gesture="F12" Command="{Binding FindMatrixChannelCommand}" />
         <KeyBinding Gesture="F1" Command="{Binding OpenUserGuideCommand}" />
         <KeyBinding Gesture="F3" Command="{Binding TestingTab.StartSingleStepTestCommand}" />

@@ -142,6 +142,12 @@
   <data name="ToolTip_AdvanceSingleStep" xml:space="preserve">
     <value>Einzelschritt weiterschalten</value>
   </data>
+  <data name="ToolTip_StopOnFailure" xml:space="preserve">
+    <value>Bei Fehler anhalten</value>
+  </data>
+  <data name="ToolTip_ContinueToNextPause" xml:space="preserve">
+    <value>Bis zum nächsten Haltepunkt fortsetzen</value>
+  </data>
   <data name="ToolTip_ShowMeasurementPanel" xml:space="preserve">
     <value>Messfenster anzeigen</value>
   </data>
@@ -195,6 +201,12 @@
   </data>
   <data name="Menu_Paste" xml:space="preserve">
     <value>Einfügen</value>
+  </data>
+  <data name="Status_Paused" xml:space="preserve">
+    <value>Angehalten</value>
+  </data>
+  <data name="Status_PausedOnFailure" xml:space="preserve">
+    <value>Nach Fehler angehalten</value>
   </data>
   <data name="Status_RunningTest" xml:space="preserve">
     <value>Test läuft</value>
@@ -1864,6 +1876,12 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   </data>
   <data name="Header_ResultDetails" xml:space="preserve">
     <value>Ergebnisdetails</value>
+  </data>
+  <data name="Menu_ToggleBreakpoint" xml:space="preserve">
+    <value>Haltepunkt ein/aus</value>
+  </data>
+  <data name="Menu_RemoveAllBreakpoints" xml:space="preserve">
+    <value>Alle Haltepunkte entfernen</value>
   </data>
   <data name="Menu_ShowResultDetails" xml:space="preserve">
     <value>Ergebnisdetails anzeigen</value>

@@ -29,7 +29,7 @@ Ein Prüfingenieur erstellt eine **Prüfsequenz** aus Testschritten, die Werte m
 ### Entwickeln und Fehler suchen
 
 - **Entwicklungsmodus**: Bearbeitet wird im Entwicklungsmodus, getrennt von der Bedieneransicht. Der Entwicklungsmodus lässt sich mit einem Passwort schützen.
-- **Gezielt testen**: Ein einzelner Schritt, ein Modul oder die Sequenz ab dem ausgewählten Schritt lässt sich gezielt ausführen. Der **Debug-Modus** hält vor jedem Schritt an.
+- **Gezielt testen**: Ein einzelner Schritt, ein Modul oder die Sequenz ab dem ausgewählten Schritt lässt sich gezielt ausführen. **Debug-Modus**, **Haltepunkte** und **Bei Fehler anhalten** halten den Lauf an, ohne den Hardwarezustand zu verändern – so lässt sich direkt an der Platine nachmessen.
 - **Skriptausführung**: Skripte lassen sich direkt am Gerät ausprobieren. Dabei werden jede Antwort und das Ergebnis jeder Antwortprüfung angezeigt.
 - **Simulator**: Ohne angeschlossene Hardware ersetzt der Simulator den Test Interface Adapter, z. B. auf einem Entwicklungsrechner.
 
