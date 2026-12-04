@@ -201,15 +201,14 @@
                     </Grid>
                 </StackPanel>
 
-                <Separator Background="{DynamicResource MutedColor}"/>
-
                 <!-- Measurement -->
                 <StackPanel Spacing="2">
                     <TextBlock Text="{helpers:Localize Label_ScopeMeasurement}"/>
                     <ComboBox ItemsSource="{Binding Measurements}"
                               SelectedItem="{Binding Scope.Measurement, FallbackValue=PEAK_TO_PEAK}"
                               MaxDropDownHeight="520"
-                              Width="220">
+                              Width="220"
+                              HorizontalAlignment="Left">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding Converter={StaticResource EnumLocalizationConverter}}"/>
@@ -240,7 +239,7 @@
                                 Content="{helpers:Localize Button_ClearReferenceWaveform}"
                                 Command="{Binding ClearReferenceWaveformCommand}"/>
                         <TextBlock Text="{Binding ReferenceInfo}"
-                                   Classes="Small"
+                                   Foreground="{DynamicResource MutedColor}"
                                    TextWrapping="Wrap"
                                    VerticalAlignment="Center"
                                    Margin="0 0 10 0"/>

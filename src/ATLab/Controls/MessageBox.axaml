@@ -10,8 +10,7 @@
           RowDefinitions="Auto,20,Auto,Auto,Auto,Auto,20,Auto">
         
         <TextBlock Grid.Row="0"
-            FontSize="18"
-            FontWeight="DemiBold"
+            Classes="Large"
             Text="{Binding Title}"
             TextWrapping="Wrap"/>
         

@@ -28,8 +28,7 @@
                         HorizontalAlignment="Stretch">
                 
                 <TextBlock Text="{helpers:Localize Description_DeviceUnderTest}"
-                           TextWrapping="Wrap"
-                           FontSize="14"/>
+                           TextWrapping="Wrap"/>
 
                 <StackPanel Spacing="2">
                     <TextBlock Text="{helpers:Localize Label_Name}"/>

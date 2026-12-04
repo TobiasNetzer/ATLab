@@ -53,40 +53,40 @@
                                 <TextBlock Text="{Binding AppName}" Classes="Large"/>
 
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Version}" FontSize="14"/>
-                                    <TextBlock Text="{Binding AppVersion}" FontSize="14"/>
+                                    <TextBlock Text="{helpers:Localize About_Version}"/>
+                                    <TextBlock Text="{Binding AppVersion}"/>
                                 </StackPanel>
 
-                                <TextBlock Text="{Binding Copyright}" FontSize="14"/>
+                                <TextBlock Text="{Binding Copyright}"/>
 
                                 <TextBlock Text="{helpers:Localize About_Build}"
                                            Classes="Large"
                                            Margin="0 5 0 0"/>
 
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Date}" FontSize="14"/>
-                                    <TextBlock Text="{Binding BuildDate}" FontSize="14"/>
+                                    <TextBlock Text="{helpers:Localize About_Date}"/>
+                                    <TextBlock Text="{Binding BuildDate}"/>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Configuration}" FontSize="14"/>
-                                    <TextBlock Text="{Binding BuildConfiguration}" FontSize="14"/>
+                                    <TextBlock Text="{helpers:Localize About_Configuration}"/>
+                                    <TextBlock Text="{Binding BuildConfiguration}"/>
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Avalonia}" FontSize="14"/>
-                                    <TextBlock Text="{Binding AvaloniaVersion}" FontSize="14"/>
+                                    <TextBlock Text="{helpers:Localize About_Avalonia}"/>
+                                    <TextBlock Text="{Binding AvaloniaVersion}"/>
                                 </StackPanel>
 
                                 <TextBlock Text="{helpers:Localize About_System}"
                                            Classes="Large"
                                            Margin="0 5 0 0"/>
 
-                                <TextBlock Text="{Binding OSInfo}" FontSize="14"/>
+                                <TextBlock Text="{Binding OSInfo}"/>
 
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Runtime}" FontSize="14"/>
-                                    <TextBlock Text="{Binding RuntimeFramework}" FontSize="14"/>
+                                    <TextBlock Text="{helpers:Localize About_Runtime}"/>
+                                    <TextBlock Text="{Binding RuntimeFramework}"/>
                                 </StackPanel>
                             </StackPanel>
                             

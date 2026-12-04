@@ -35,8 +35,7 @@
                                    Margin="0 0 0 5"/>
                                         
                         <TextBlock Text="{helpers:Localize Warning_DisconnectEverything}"
-                                   TextWrapping="Wrap"
-                                   FontSize="14"/>
+                                   TextWrapping="Wrap"/>
                         
                     </StackPanel>
                     

@@ -108,12 +108,11 @@
                                   IsChecked="{Binding $parent[controls:CommandEditor].CommandEditorVm?.Command.IsExpectResponse}"/>
                         
                         <StackPanel Orientation="Horizontal"
-                                    Spacing="10"
+                                    Spacing="5"
                                     DockPanel.Dock="Right">
-                            
+
                             <TextBlock Text="{helpers:Localize Label_TimeoutMs}"
-                                       VerticalAlignment="Center"
-                                       Classes="Small"/>
+                                       VerticalAlignment="Center"/>
                             
                             <TextBox Text="{Binding $parent[controls:CommandEditor].CommandEditorVm?.TimeoutMs, Mode=TwoWay}"
                                      Width="100"/>

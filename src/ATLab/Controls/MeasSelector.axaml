@@ -63,8 +63,7 @@
                         Margin="10">
 
                 <StackPanel>
-                    <TextBlock Text="{helpers:Localize Label_MatrixH}"
-                               FontSize="16"/>
+                    <TextBlock Text="{helpers:Localize Label_MatrixH}"/>
 
                     <ComboBox ItemsSource="{Binding CustomChannelNamesWithOffMember}"
                               SelectedIndex="{Binding IsSelectedH, Mode=TwoWay}"
@@ -99,8 +98,7 @@
                 </Button>
 
                 <StackPanel>
-                    <TextBlock Text="{helpers:Localize Label_MatrixL}"
-                               FontSize="16"/>
+                    <TextBlock Text="{helpers:Localize Label_MatrixL}"/>
 
                     <ComboBox ItemsSource="{Binding CustomChannelNamesWithOffMember}"
                               SelectedIndex="{Binding IsSelectedL, Mode=TwoWay}"
