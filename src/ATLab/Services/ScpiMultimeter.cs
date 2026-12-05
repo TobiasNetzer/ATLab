@@ -52,8 +52,7 @@ public sealed class ScpiMultimeter : IMultimeter
             if (!_isReset)
             {
                 _appliedSetup = null;
-                foreach (var command in _profile.Reset)
-                    io.Write(command);
+                await io.ResetAsync(_profile, token);
                 _isReset = true;
             }
 

@@ -78,7 +78,7 @@ Captures a waveform with an oscilloscope from the Device Manager and calculates 
 | **Arm scope** | **Before the stimulus**: the scope is set up and armed before the step switches its relays, so it captures what the stimulus causes, e.g. a power-up ramp. **After stimulus and delay**: the relays switch, the step delay runs, then the scope is armed, e.g. for a signal that is already running. |
 | **Measurement** | What is calculated, see below. When the measurement changes, the step's unit is set to the measurement's unit (`V`, `s`, `Hz` or `%`) if it is empty or one of these units. |
 
-Probe attenuation is set on the scope itself. ATLab does not reset the scope (the built-in profiles send no reset), it only changes the settings above.
+ATLab resets the scope at the first scope step of each run, so no setting made on the scope can change the result. Set the probe attenuation per channel in the [Device Manager](06-configuration.md#instrument-profile); V/div, offset and trigger level are entered as voltages at the probe tip.
 
 **Measurements**
 

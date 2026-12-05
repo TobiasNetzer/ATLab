@@ -2,6 +2,8 @@
   "kind": "oscilloscope",
   "name": "Rigol DS1000Z / MSO1000Z",
   "channels": 4,
+  "reset": [ "*RST", "*OPC?", "*CLS" ],
+  "probe": [ ":CHAN{channel}:PROB {probe}" ],
   "configure": [
     ":ACQ:TYPE NORM",
     ":CHAN{channel}:DISP ON",

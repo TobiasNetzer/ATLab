@@ -323,6 +323,39 @@
                             </DockPanel>
                         </StackPanel>
 
+                        <!-- Probe attenuation per channel of an oscilloscope: the profile's reset clears the scope's own setting -->
+                        <StackPanel Spacing="2"
+                                    HorizontalAlignment="Left"
+                                    IsVisible="{Binding HasProbeChannels}">
+                            <TextBlock Text="{helpers:Localize Label_ProbeFactor}"/>
+                            <ItemsControl ItemsSource="{Binding ProbeChannels}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="3"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ProbeChannelItem">
+                                        <DockPanel Width="210">
+                                            <TextBlock DockPanel.Dock="Left"
+                                                       Width="40"
+                                                       VerticalAlignment="Center"
+                                                       Text="{Binding Label}"/>
+                                            <TextBlock DockPanel.Dock="Right"
+                                                       Margin="5 0 0 0"
+                                                       VerticalAlignment="Center"
+                                                       Text=": 1"/>
+                                            <NumericUpDown Minimum="0.001"
+                                                           Maximum="100000"
+                                                           Increment="1"
+                                                           FormatString="0.###"
+                                                           Value="{Binding Attenuation}"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
                     </StackPanel>
                 </ScrollViewer>
                 

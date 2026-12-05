@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using ATLab.Interfaces;
+using ATLab.Models;
 
 namespace ATLab.Services;
 
@@ -38,6 +39,21 @@ public sealed class InstrumentIo
             block.SendLine(bytes);
         else
             _transport.SendRaw(bytes);
+    }
+
+    /// <summary>
+    /// Sends the reset commands of a profile; a command that ends with <c>?</c> is queried, so the reset is finished
+    /// (e.g. <c>*OPC?</c>) before the next command goes out.
+    /// </summary>
+    public async Task ResetAsync(InstrumentProfile profile, CancellationToken token)
+    {
+        foreach (var command in profile.Reset)
+        {
+            if (command.TrimEnd().EndsWith('?'))
+                await QueryAsync(command, Math.Max(profile.QueryTimeoutMs, profile.ResetTimeoutMs), token);
+            else
+                Write(command);
+        }
     }
 
     public async Task<string> QueryAsync(string query, int timeoutMs, CancellationToken token, bool logAnswer = true)

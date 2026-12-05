@@ -78,7 +78,7 @@ Nimmt mit einem Oszilloskop aus dem Geräte-Manager eine Kurve auf und berechnet
 | **Oszilloskop scharf schalten** | **Vor der Stimulation**: Das Oszilloskop wird eingestellt und scharf geschaltet, bevor der Schritt seine Relais schaltet. So erfasst es, was die Stimulation auslöst, zum Beispiel eine Einschaltrampe. **Nach Stimulation und Verzögerung**: Erst schalten die Relais, dann läuft die Verzögerung des Schritts ab, danach wird das Oszilloskop scharf geschaltet – passend für ein Signal, das bereits anliegt. |
 | **Messung** | Was berechnet wird, siehe unten. Beim Wechsel der Messung übernimmt der Schritt deren Einheit (`V`, `s`, `Hz` oder `%`), sofern sein Einheitenfeld leer ist oder eine dieser Einheiten enthält. |
 
-Den Tastkopffaktor stellen Sie am Oszilloskop selbst ein. ATLab setzt das Oszilloskop nicht zurück (die mitgelieferten Profile senden keinen Reset), sondern ändert nur die oben genannten Einstellungen.
+Beim ersten Oszilloskop-Schritt jedes Laufs setzt ATLab das Oszilloskop zurück, damit keine Einstellung am Gerät das Ergebnis verfälscht. Den Tastkopffaktor legen Sie je Kanal im [Geräte-Manager](06-configuration.md#geräteprofil) fest; V/Div, Offset und Triggerpegel geben Sie als Spannung an der Tastkopfspitze ein.
 
 **Messungen**
 

@@ -2048,6 +2048,9 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="StatusLabel_WaitingForScope" xml:space="preserve">
     <value>Waiting for oscilloscope...</value>
   </data>
+  <data name="Label_ProbeFactor" xml:space="preserve">
+    <value>Probe attenuation</value>
+  </data>
   <data name="Label_InstrumentProfile" xml:space="preserve">
     <value>Instrument profile</value>
   </data>

@@ -2,6 +2,8 @@
   "kind": "oscilloscope",
   "name": "R&S RTB2000",
   "channels": 4,
+  "reset": [ "*RST", "*OPC?", "*CLS" ],
+  "probe": [ "PROB{channel}:SET:ATT:MAN {probe}" ],
   "configure": [
     "CHAN{channel}:STAT ON",
     "CHAN{channel}:TYPE SAMP",

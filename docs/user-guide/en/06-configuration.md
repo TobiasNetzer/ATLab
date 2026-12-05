@@ -114,6 +114,8 @@ Built-in profiles are in the `InstrumentProfiles` folder next to `ATLab.exe`, an
 
 Multimeters work over every interface; oscilloscopes need TCP/IP or VISA, because they send the waveform as a binary block.
 
+With an oscilloscope profile, **Probe attenuation** appears below the profile, one field per channel, e.g. `10` for a 10:1 probe. The scope is reset at the start of each run, so ATLab sets the probe attenuation itself at every scope step, for the measured channel and the trigger channel. Empty fields count as 1:1. If the profile has no probe commands, the attenuation stays as set on the scope.
+
 #### Multimeter profiles
 
 | Profile | Multimeters | Notes |
@@ -193,7 +195,7 @@ Built-in oscilloscope profiles:
 | **Rigol DS1000Z / MSO1000Z** | Rigol DS1054Z, DS1104Z and related models | Reads the 1200 screen points. No external trigger input. |
 | **Rigol DHO800 / DHO900 / DHO1000** | Rigol DHO804, DHO814, DHO914, DHO1074 and related models | Reads the screen points with 16-bit resolution. `EXT` only on models with an external trigger input. |
 | **Tektronix TBS1000C / TBS2000B** | Tektronix TBS1000C and TBS2000B | Trigger slope **Both** is not available. No error check, as with the MSO series. |
-| **Tektronix MSO 4/5/6 Series** | Tektronix MSO44/46, MSO54/56/58, MSO64 | The trigger `EXT` is the AUX input. These scopes have no error queue that fits ATLab's check, so a rejected command is not reported; the step then fails with a missing trigger or wrong values. |
+| **Tektronix MSO 4/5/6 Series** | Tektronix MSO44/46, MSO54/56/58, MSO64 | The trigger `EXT` is the AUX input. The probe attenuation is set as external attenuation, on top of what the scope reads from a TekVPI probe: leave it at 1 for those probes. These scopes have no error queue that fits ATLab's check, so a rejected command is not reported; the step then fails with a missing trigger or wrong values. |
 
 For a scope that is not built in, copy a built-in profile into your profile folder, rename the file and change its commands following the scope's programming manual. Siglent, Owon, Hantek, UNI-T and GW Instek scopes cannot be described yet: they send the waveform header as a binary block, put text in front of the data or use their own data format.
 
@@ -204,6 +206,8 @@ For a scope that is not built in, copy a built-in profile into your profile fold
   "kind": "oscilloscope",
   "name": "R&S RTB2000",
   "channels": 4,
+  "reset": [ "*RST", "*OPC?", "*CLS" ],
+  "probe": [ "PROB{channel}:SET:ATT:MAN {probe}" ],
   "configure": [
     "CHAN{channel}:STAT ON",
     "CHAN{channel}:COUP {coupling}",
@@ -236,7 +240,8 @@ For a scope that is not built in, copy a built-in profile into your profile fold
 | Key | Description |
 |-----|-------------|
 | `kind` / `name` / `channels` | `oscilloscope`, the name shown in the Device Manager and the logs, and the number of input channels offered in the step editor. |
-| `reset` | Optional, sent once per test run before the first scope step. Empty in the built-in profiles, so the probe settings made on the scope stay. |
+| `reset` | Sent once per test run before the first scope step, so settings made on the scope (bandwidth limit, invert, averaging…) cannot change the result. A command ending in `?`, e.g. `*OPC?`, is queried: ATLab waits for the answer, at most `resetTimeoutMs` (default 10000). |
+| `probe` | Sets the probe attenuation of a channel, sent before `configure` for the measured channel and the trigger channel. `{probe}` is the attenuation from the Device Manager (`10` for 10:1), `{probeGain}` its inverse (`0.1`). Leave it out to keep the attenuation set on the scope; then leave out `reset` too, because a reset clears it. |
 | `configure` | Commands that set up the scope for a step. |
 | `maps` | Translates the step's values into the scope's words. `{coupling}` uses the map `coupling` if there is one, `{triggerSource\|levelIndex}` uses the map `levelIndex`. |
 | `errorQuery` | Read after the setup and before the readout until it reports code `0`. An error stops the step with the scope's message. Leave it empty to skip the check. |
@@ -245,7 +250,7 @@ For a scope that is not built in, copy a built-in profile into your profile fold
 | `stop` | Sent if no trigger comes. |
 | `fetch` | Readout: `setup` commands, `header` query with the positions of its fields, `data` query (an IEEE 488.2 binary block) and the sample `format` (`float32`, `int8`, `uint8`, `int16`, `uint16`) with `byteOrder`. `header.separators` gives the characters between the fields (default `,`). Raw integer formats are scaled with the header fields `yIncrement`, `yOrigin` and `yReference`: (raw − yReference) × yIncrement + yOrigin, or with `"yOriginInCounts": true` (raw − yOrigin − yReference) × yIncrement. `timeoutMs` (default 20000) limits the readout of long records. |
 
-Placeholders in commands: `{channel}`, `{coupling}`, `{verticalScale}`, `{verticalOffset}`, `{timeScale}`, `{timePosition}`, `{triggerSource}`, `{triggerSlope}`, `{triggerMode}`, `{triggerLevel}`. Numbers are written with a decimal point. `{-verticalOffset}`, `{-timePosition}` and `{-triggerLevel}` send the negated value, for scopes that count the other way. `{verticalPosition}` gives the offset as vertical position in divisions (−offset ÷ V/div), for scopes that only have a position setting.
+Placeholders in commands: `{channel}`, `{coupling}`, `{verticalScale}`, `{verticalOffset}`, `{timeScale}`, `{timePosition}`, `{triggerSource}`, `{triggerSlope}`, `{triggerMode}`, `{triggerLevel}`, in `probe` also `{probe}` and `{probeGain}`. Numbers are written with a decimal point. `{-verticalOffset}`, `{-timePosition}` and `{-triggerLevel}` send the negated value, for scopes that count the other way. `{verticalPosition}` gives the offset as vertical position in divisions (−offset ÷ V/div), for scopes that only have a position setting.
 
 > **Note:** The built-in profiles were written from the programming manuals and only tested against a simulated scope. Check the sign of offset and position on your scope. If your scope rejects a command, the [result details](08-building-test-sequences.md#result-details) of the failed step show which one; correct it in your own copy of the profile.
 

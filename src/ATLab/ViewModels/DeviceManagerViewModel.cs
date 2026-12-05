@@ -26,6 +26,28 @@ public sealed record InstrumentProfileOption(string? ProfileId, bool IsFile, str
     public bool IsNone => ProfileId == null && !IsFile;
 }
 
+/// <summary>Probe attenuation of one oscilloscope channel in the Device Manager.</summary>
+public sealed partial class ProbeChannelItem : ObservableObject
+{
+    private readonly Action _changed;
+
+    public ProbeChannelItem(int channel, double attenuation, Action changed)
+    {
+        Channel = channel;
+        _attenuation = (decimal)attenuation;
+        _changed = changed;
+    }
+
+    public int Channel { get; }
+
+    public string Label => $"CH{Channel}";
+
+    [ObservableProperty]
+    private decimal? _attenuation;
+
+    partial void OnAttenuationChanged(decimal? value) => _changed();
+}
+
 /// <summary>
 /// Device Manager: adds and removes devices and edits their connection settings (serial, TCP, VISA).
 /// </summary>
@@ -111,6 +133,46 @@ public partial class DeviceManagerViewModel : ViewModelBase
 
     private bool _isLoadingInstrumentProfile;
 
+    // ----- Probe attenuation -----
+
+    /// <summary>One entry per channel when the device has an oscilloscope profile with probe commands.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProbeChannels))]
+    private List<ProbeChannelItem> _probeChannels = [];
+
+    public bool HasProbeChannels => ProbeChannels.Count > 0;
+
+    private void LoadProbeChannels()
+    {
+        ProbeChannels = [];
+        if (SelectedDevice is not { } device || !InstrumentProfileService.IsScope(device))
+            return;
+
+        var profile = InstrumentProfileService.Resolve<ScopeProfile>(device);
+        // Without probe commands the attenuation stays as set on the scope: no fields
+        if (profile.IsFailure || profile.Value!.Probe.Count == 0)
+            return;
+
+        var channels = Math.Clamp(profile.Value.Channels, 1, 16);
+        var items = new List<ProbeChannelItem>();
+        for (var channel = 1; channel <= channels; channel++)
+            items.Add(new ProbeChannelItem(channel, device.ProbeAttenuationOf(channel), () => StoreProbeChannels(device)));
+        ProbeChannels = items;
+    }
+
+    /// <summary>Writes the attenuations back as a new list, so the project sees the change. An empty field counts as 1.</summary>
+    private void StoreProbeChannels(Device device)
+    {
+        if (!ReferenceEquals(device, SelectedDevice))
+            return;
+
+        var values = ProbeChannels.Select(c => c.Attenuation is > 0 ? (double)c.Attenuation.Value : 1).ToList();
+        // Factors beyond the channels the list shows (from a profile with more channels) are kept
+        values.AddRange(device.ProbeAttenuation.Skip(values.Count));
+        if (!values.SequenceEqual(device.ProbeAttenuation))
+            device.ProbeAttenuation = values;
+    }
+
     /// <summary>Lists the profile folders again and selects the device's profile.</summary>
     private void LoadInstrumentProfileOption()
     {
@@ -154,6 +216,8 @@ public partial class DeviceManagerViewModel : ViewModelBase
         {
             _isLoadingInstrumentProfile = false;
         }
+
+        LoadProbeChannels();
     }
 
     partial void OnSelectedInstrumentProfileOptionChanged(InstrumentProfileOption? value)
@@ -169,6 +233,7 @@ public partial class DeviceManagerViewModel : ViewModelBase
 
         device.InstrumentProfilePath = string.Empty;
         device.InstrumentProfile = value.ProfileId ?? string.Empty;
+        LoadProbeChannels();
     }
 
     [RelayCommand]

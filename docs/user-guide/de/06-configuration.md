@@ -114,6 +114,8 @@ Die mitgelieferten Profile liegen im Ordner `InstrumentProfiles` neben `ATLab.ex
 
 Multimeter funktionieren an jeder Schnittstelle. Oszilloskope brauchen TCP/IP oder VISA, weil sie die Kurve als Binärblock senden.
 
+Bei einem Oszilloskop-Profil erscheint unter dem Profil **Tastkopffaktor** mit einem Feld je Kanal, z. B. `10` für einen 10:1-Tastkopf. Da ATLab das Oszilloskop zu Beginn jedes Laufs zurücksetzt, stellt es den Tastkopffaktor bei jedem Oszilloskop-Schritt selbst ein – für den gemessenen Kanal und den Triggerkanal. Leere Felder gelten als 1:1. Hat das Profil keine Tastkopf-Befehle, bleibt der am Oszilloskop eingestellte Faktor erhalten.
+
 #### Multimeter-Profile
 
 | Profil | Multimeter | Hinweise |
@@ -193,7 +195,7 @@ Mitgelieferte Oszilloskop-Profile:
 | **Rigol DS1000Z / MSO1000Z** | Rigol DS1054Z, DS1104Z und verwandte Modelle | Liest die 1200 Bildschirmpunkte. Kein externer Triggereingang. |
 | **Rigol DHO800 / DHO900 / DHO1000** | Rigol DHO804, DHO814, DHO914, DHO1074 und verwandte Modelle | Liest die Bildschirmpunkte mit 16-Bit-Auflösung. `EXT` nur bei Modellen mit externem Triggereingang. |
 | **Tektronix TBS1000C / TBS2000B** | Tektronix TBS1000C und TBS2000B | Die Triggerflanke **Beide** steht nicht zur Verfügung. Wie bei der MSO-Serie keine Fehlerprüfung. |
-| **Tektronix MSO 4/5/6 Series** | Tektronix MSO44/46, MSO54/56/58, MSO64 | Der Trigger `EXT` ist der AUX-Eingang. Diese Geräte haben keine Fehlerwarteschlange, die zur Prüfung von ATLab passt; ein abgelehnter Befehl wird daher nicht gemeldet, und der Schritt scheitert dann an einem fehlenden Trigger oder an falschen Werten. |
+| **Tektronix MSO 4/5/6 Series** | Tektronix MSO44/46, MSO54/56/58, MSO64 | Der Trigger `EXT` ist der AUX-Eingang. Der Tastkopffaktor wird als externe Dämpfung gesetzt, zusätzlich zu dem, was das Gerät von einem TekVPI-Tastkopf selbst erkennt; für solche Tastköpfe also 1 lassen. Diese Geräte haben keine Fehlerwarteschlange, die zur Prüfung von ATLab passt; ein abgelehnter Befehl wird daher nicht gemeldet, und der Schritt scheitert dann an einem fehlenden Trigger oder an falschen Werten. |
 
 Für ein Oszilloskop ohne mitgeliefertes Profil kopieren Sie ein vorhandenes Profil in Ihren Profilordner, benennen die Datei um und passen ihre Befehle anhand des Programmierhandbuchs an. Oszilloskope von Siglent, Owon, Hantek, UNI-T und GW Instek lassen sich noch nicht beschreiben: Sie senden den Kurvenkopf als Binärblock, stellen den Daten Text voran oder verwenden ein eigenes Datenformat.
 
@@ -204,6 +206,8 @@ Für ein Oszilloskop ohne mitgeliefertes Profil kopieren Sie ein vorhandenes Pro
   "kind": "oscilloscope",
   "name": "R&S RTB2000",
   "channels": 4,
+  "reset": [ "*RST", "*OPC?", "*CLS" ],
+  "probe": [ "PROB{channel}:SET:ATT:MAN {probe}" ],
   "configure": [
     "CHAN{channel}:STAT ON",
     "CHAN{channel}:COUP {coupling}",
@@ -236,7 +240,8 @@ Für ein Oszilloskop ohne mitgeliefertes Profil kopieren Sie ein vorhandenes Pro
 | Schlüssel | Beschreibung |
 |-----------|--------------|
 | `kind` / `name` / `channels` | `oscilloscope`, der Name, der im Geräte-Manager und in den Protokollen erscheint, und die Zahl der Eingangskanäle, die der Schritteditor anbietet. |
-| `reset` | Optional; wird einmal pro Testlauf vor dem ersten Oszilloskop-Schritt gesendet. In den mitgelieferten Profilen leer, damit die am Oszilloskop eingestellten Tastkopffaktoren erhalten bleiben. |
+| `reset` | Wird einmal pro Testlauf vor dem ersten Oszilloskop-Schritt gesendet. So kann keine Einstellung am Oszilloskop (Bandbreitenbegrenzung, Invertierung, Mittelung …) das Ergebnis verfälschen. Ein Befehl, der auf `?` endet, z. B. `*OPC?`, wird abgefragt: ATLab wartet auf die Antwort, höchstens `resetTimeoutMs` lang (Standard 10000). |
+| `probe` | Stellt den Tastkopffaktor eines Kanals ein; wird vor `configure` für den gemessenen Kanal und den Triggerkanal gesendet. `{probe}` ist der Faktor aus dem Geräte-Manager (`10` für 10:1), `{probeGain}` sein Kehrwert (`0.1`). Ohne diesen Eintrag bleibt der am Oszilloskop eingestellte Faktor erhalten – dann aber auch `reset` weglassen, denn ein Reset löscht ihn. |
 | `configure` | Befehle, mit denen das Oszilloskop für einen Schritt eingestellt wird. |
 | `maps` | Übersetzt die Werte des Schritts in die Begriffe des Oszilloskops. `{coupling}` verwendet die Zuordnung `coupling`, sofern vorhanden; `{triggerSource\|levelIndex}` verwendet die Zuordnung `levelIndex`. |
 | `errorQuery` | Wird nach dem Einstellen und vor dem Auslesen so lange abgefragt, bis sie den Code `0` meldet. Bei einem Fehler bricht der Schritt mit der Meldung des Oszilloskops ab. Leer lassen, um die Prüfung zu überspringen. |
@@ -245,7 +250,7 @@ Für ein Oszilloskop ohne mitgeliefertes Profil kopieren Sie ein vorhandenes Pro
 | `stop` | Wird gesendet, wenn kein Trigger kommt. |
 | `fetch` | Auslesen: `setup`-Befehle, `header`-Abfrage mit den Positionen ihrer Felder, `data`-Abfrage (ein IEEE-488.2-Binärblock) sowie das Format der Abtastwerte `format` (`float32`, `int8`, `uint8`, `int16`, `uint16`) mit `byteOrder`. `header.separators` nennt die Zeichen zwischen den Feldern (Standard `,`). Ganzzahlige Rohformate werden mit den Header-Feldern `yIncrement`, `yOrigin` und `yReference` skaliert: (Rohwert − yReference) × yIncrement + yOrigin, mit `"yOriginInCounts": true` dagegen (Rohwert − yOrigin − yReference) × yIncrement. `timeoutMs` (Standard 20000) begrenzt das Auslesen langer Aufnahmen. |
 
-Platzhalter in Befehlen: `{channel}`, `{coupling}`, `{verticalScale}`, `{verticalOffset}`, `{timeScale}`, `{timePosition}`, `{triggerSource}`, `{triggerSlope}`, `{triggerMode}`, `{triggerLevel}`. Zahlen werden mit Dezimalpunkt geschrieben. `{-verticalOffset}`, `{-timePosition}` und `{-triggerLevel}` senden den negierten Wert – für Oszilloskope, die andersherum zählen. `{verticalPosition}` liefert den Offset als vertikale Position in Teilungen (−Offset ÷ V/Div), für Oszilloskope, die nur eine Positionseinstellung kennen.
+Platzhalter in Befehlen: `{channel}`, `{coupling}`, `{verticalScale}`, `{verticalOffset}`, `{timeScale}`, `{timePosition}`, `{triggerSource}`, `{triggerSlope}`, `{triggerMode}`, `{triggerLevel}`, in `probe` zusätzlich `{probe}` und `{probeGain}`. Zahlen werden mit Dezimalpunkt geschrieben. `{-verticalOffset}`, `{-timePosition}` und `{-triggerLevel}` senden den negierten Wert – für Oszilloskope, die andersherum zählen. `{verticalPosition}` liefert den Offset als vertikale Position in Teilungen (−Offset ÷ V/Div), für Oszilloskope, die nur eine Positionseinstellung kennen.
 
 > **Hinweis:** Die mitgelieferten Profile entstanden anhand der Programmierhandbücher und wurden nur gegen ein simuliertes Oszilloskop getestet. Prüfen Sie an Ihrem Gerät das Vorzeichen von Offset und Position. Lehnt Ihr Oszilloskop einen Befehl ab, zeigen die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) des fehlgeschlagenen Schritts, welcher es war; korrigieren Sie ihn dann in Ihrer Kopie des Profils.
 

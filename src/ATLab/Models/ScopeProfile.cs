@@ -11,6 +11,13 @@ public sealed class ScopeProfile : InstrumentProfile
     /// <summary>Number of analog channels.</summary>
     public int Channels { get; set; } = 4;
 
+    /// <summary>
+    /// Sets the probe attenuation of a channel, sent before <see cref="Configure"/> for the measured channel and the
+    /// trigger channel. <c>{probe}</c> is the attenuation set in the Device Manager (10 for 10:1), <c>{probeGain}</c>
+    /// its inverse (0.1). Empty: the probe attenuation is left as set on the scope.
+    /// </summary>
+    public List<string> Probe { get; set; } = [];
+
     /// <summary>Sets up channel, time base and trigger before each capture.</summary>
     public List<string> Configure { get; set; } = [];
 

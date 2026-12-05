@@ -2048,6 +2048,9 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   <data name="StatusLabel_WaitingForScope" xml:space="preserve">
     <value>Warten auf Oszilloskop...</value>
   </data>
+  <data name="Label_ProbeFactor" xml:space="preserve">
+    <value>Tastkopffaktor</value>
+  </data>
   <data name="Label_InstrumentProfile" xml:space="preserve">
     <value>Geräteprofil</value>
   </data>

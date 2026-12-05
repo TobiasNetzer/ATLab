@@ -20,8 +20,14 @@ public abstract class InstrumentProfile
     /// <summary>Tables that turn an ATLab value into the device's text, e.g. coupling DC → DCLimit.</summary>
     public Dictionary<string, Dictionary<string, string>> Maps { get; set; } = new();
 
-    /// <summary>Sent once per test run before the first command, to start from a defined state; empty for none.</summary>
+    /// <summary>
+    /// Sent once per test run before the first command, to start from a defined state; empty for none. A command that
+    /// ends with <c>?</c> (e.g. <c>*OPC?</c>) is queried, so ATLab waits until the instrument has finished the reset.
+    /// </summary>
     public List<string> Reset { get; set; } = [];
+
+    /// <summary>How long a query among the reset commands may take in ms, e.g. <c>*OPC?</c> after <c>*RST</c>.</summary>
+    public int ResetTimeoutMs { get; set; } = 10000;
 
     /// <summary>Queried after the setup until it reports no error; empty to skip the check.</summary>
     public string ErrorQuery { get; set; } = string.Empty;

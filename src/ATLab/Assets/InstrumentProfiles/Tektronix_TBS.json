@@ -2,6 +2,8 @@
   "kind": "oscilloscope",
   "name": "Tektronix TBS1000C / TBS2000B",
   "channels": 4,
+  "reset": [ "*RST", "*OPC?", "*CLS" ],
+  "probe": [ "CH{channel}:PRObe:GAIN {probeGain}" ],
   "configure": [
     "HEADer OFF",
     "ACQuire:MODe SAMple",

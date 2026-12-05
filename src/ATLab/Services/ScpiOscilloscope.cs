@@ -41,16 +41,17 @@ public sealed class ScpiOscilloscope : IOscilloscope
                 return OperationResult<bool>.Failure(context.ErrorMessage);
             var (profile, io) = context.Value!;
 
-            // The profile's reset commands, once per run (none in the built-in scope profiles: the probe settings
-            // are made on the scope and must stay)
+            // The profile's reset commands, once per run: the scope starts from its defaults, whatever was set on it
             if (!_isReset)
             {
-                foreach (var command in profile.Reset)
-                    io.Write(command);
+                await io.ResetAsync(profile, token);
                 _isReset = true;
             }
 
-            var setup = profile.Configure.Select(c => Expand(c, profile, config)).ToList();
+            // The probe attenuations before the rest: most scopes rescale volts/div and offset when the attenuation changes
+            var setup = ProbeCommands(profile, config, device)
+                .Concat(profile.Configure.Select(c => Expand(c, profile, config)))
+                .ToList();
             foreach (var command in setup)
                 io.Write(command);
 
@@ -125,6 +126,44 @@ public sealed class ScpiOscilloscope : IOscilloscope
     /// </summary>
     public static string Expand(string command, ScopeProfile profile, ScopeStepConfig config) =>
         InstrumentCommands.Expand(command, profile.Maps, (name, isNegated) => PlaceholderValue(name, config, isNegated));
+
+    /// <summary>
+    /// The profile's probe commands for the measured channel and, if it is another channel, the trigger channel, with
+    /// the probe attenuations of the device.
+    /// </summary>
+    public static IEnumerable<string> ProbeCommands(ScopeProfile profile, ScopeStepConfig config, Device device)
+    {
+        if (profile.Probe.Count == 0)
+            yield break;
+
+        var channels = new List<int> { config.Channel };
+        if (TriggerChannel(config.TriggerSource) is { } trigger && trigger != config.Channel)
+            channels.Add(trigger);
+
+        foreach (var channel in channels)
+        {
+            var attenuation = device.ProbeAttenuationOf(channel);
+            foreach (var command in profile.Probe)
+                yield return InstrumentCommands.Expand(command, profile.Maps, (name, isNegated) =>
+                    name.ToLowerInvariant() switch
+                    {
+                        "channel" when !isNegated => channel.ToString(CultureInfo.InvariantCulture),
+                        "probe" when !isNegated => Number(attenuation),
+                        "probegain" when !isNegated => Number(1 / attenuation),
+                        _ => PlaceholderValue(name, config, isNegated)
+                    });
+        }
+    }
+
+    /// <summary>The channel number of a trigger source, null for the external trigger input.</summary>
+    private static int? TriggerChannel(ScopeTriggerSource source)
+    {
+        var name = source.ToString();
+        return name.StartsWith("CH", StringComparison.Ordinal)
+               && int.TryParse(name.AsSpan(2), NumberStyles.Integer, CultureInfo.InvariantCulture, out var channel)
+            ? channel
+            : null;
+    }
 
     private static string? PlaceholderValue(string name, ScopeStepConfig config, bool isNegated)
     {
