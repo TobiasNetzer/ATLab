@@ -6,5 +6,8 @@ public enum OperationStatus
     SUCCESS,
     FAILURE,
     TIMEOUT,
-    NACK
+    NACK,
+
+    /// <summary>The waveform has nothing to measure (no amplitude, edges or pulse): a result of the board under test.</summary>
+    NO_SIGNAL
 }

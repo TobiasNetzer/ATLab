@@ -82,7 +82,7 @@ public sealed class ScpiOscilloscope : IOscilloscope
             {
                 foreach (var command in profile.Stop)
                     io.Write(Expand(command, profile, config));
-                return OperationResult<ScopeWaveform>.Failure(string.Format(CultureInfo.InvariantCulture,
+                return OperationResult<ScopeWaveform>.Timeout(string.Format(CultureInfo.InvariantCulture,
                     "No trigger within {0} s.", config.TriggerTimeout));
             }
 

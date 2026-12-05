@@ -263,21 +263,27 @@
                         </StackPanel>
 
                         <!-- Instrument profile: makes the device usable by multimeter and oscilloscope steps -->
-                        <StackPanel Spacing="5"
+                        <!-- Rows are 210 wide like the other fields, buttons included: the list or path takes what
+                             the buttons leave, and the copy button's place goes to the list when it is hidden -->
+                        <StackPanel Spacing="2"
                                     HorizontalAlignment="Left"
                                     IsVisible="{Binding SelectedDevice, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <TextBlock Text="{helpers:Localize Label_InstrumentProfile}"/>
-                            <StackPanel Orientation="Horizontal" Spacing="5">
-                                <ComboBox Width="260"
-                                          ItemsSource="{Binding InstrumentProfileOptions}"
-                                          SelectedItem="{Binding SelectedInstrumentProfileOption}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:InstrumentProfileOption">
-                                            <TextBlock Text="{Binding Display}"/>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <Button Background="{DynamicResource ButtonBackground}"
+                            <DockPanel Width="210">
+                                <Button DockPanel.Dock="Right"
+                                        Margin="5 0 0 0"
+                                        Background="{DynamicResource ButtonBackground}"
+                                        Classes="Icon"
+                                        ToolTip.Tip="{helpers:Localize ToolTip_OpenInstrumentProfileFolder}"
+                                        Command="{Binding OpenInstrumentProfileFolderCommand}"
+                                        Width="35" Height="35">
+                                    <shadui:ButtonAssist.Icon>
+                                        <ContentControl Content="{LucideIconContent FolderCog}"/>
+                                    </shadui:ButtonAssist.Icon>
+                                </Button>
+                                <Button DockPanel.Dock="Right"
+                                        Margin="5 0 0 0"
+                                        Background="{DynamicResource ButtonBackground}"
                                         Classes="Icon"
                                         ToolTip.Tip="{helpers:Localize ToolTip_AdaptInstrumentProfile}"
                                         Command="{Binding AdaptInstrumentProfileCommand}"
@@ -287,22 +293,23 @@
                                         <ContentControl Content="{LucideIconContent Copy}"/>
                                     </shadui:ButtonAssist.Icon>
                                 </Button>
-                                <Button Background="{DynamicResource ButtonBackground}"
-                                        Classes="Icon"
-                                        ToolTip.Tip="{helpers:Localize ToolTip_OpenInstrumentProfileFolder}"
-                                        Command="{Binding OpenInstrumentProfileFolderCommand}"
-                                        Width="35" Height="35">
-                                    <shadui:ButtonAssist.Icon>
-                                        <ContentControl Content="{LucideIconContent FolderCog}"/>
-                                    </shadui:ButtonAssist.Icon>
-                                </Button>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="5"
-                                        IsVisible="{Binding IsInstrumentProfileFile}">
-                                <TextBox Width="260"
-                                         Text="{Binding SelectedDevice?.InstrumentProfilePath}"
-                                         ToolTip.Tip="{Binding SelectedDevice?.InstrumentProfilePath}"/>
-                                <Button Background="{DynamicResource ButtonBackground}"
+                                <ComboBox HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding InstrumentProfileOptions}"
+                                          SelectedItem="{Binding SelectedInstrumentProfileOption}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:InstrumentProfileOption">
+                                            <TextBlock Text="{Binding Display}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </DockPanel>
+                            <DockPanel Width="210"
+                                       Margin="0 3 0 0"
+                                       IsVisible="{Binding IsInstrumentProfileFile}">
+                                <Button DockPanel.Dock="Right"
+                                        Margin="5 0 0 0"
+                                        Background="{DynamicResource ButtonBackground}"
                                         Classes="Icon"
                                         ToolTip.Tip="{helpers:Localize ToolTip_SelectInstrumentProfileFile}"
                                         Command="{Binding SelectInstrumentProfileFileCommand}"
@@ -311,7 +318,9 @@
                                         <ContentControl Content="{LucideIconContent FolderOpen}"/>
                                     </shadui:ButtonAssist.Icon>
                                 </Button>
-                            </StackPanel>
+                                <TextBox Text="{Binding SelectedDevice?.InstrumentProfilePath}"
+                                         ToolTip.Tip="{Binding SelectedDevice?.InstrumentProfilePath}"/>
+                            </DockPanel>
                         </StackPanel>
 
                     </StackPanel>

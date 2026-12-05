@@ -137,6 +137,9 @@ public enum TestValueStatus
     NACK,
     Overflow,
 
+    /// <summary>The oscilloscope's waveform had no amplitude, edge or pulse to measure.</summary>
+    NoSignal,
+
     /// <summary>The result could not be interpreted.</summary>
     Unknown
 }

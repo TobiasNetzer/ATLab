@@ -69,6 +69,7 @@ public class TestStepRunner : ITestStepRunner
     {
         step.ResultDetailLines = [];
         step.IsResponseCheckFailed = false;
+        step.IsResultDetailsLogged = true;
         step.ScopeCapture = null;
         step.ScopeEvaluation = null;
 
@@ -395,7 +396,9 @@ public class TestStepRunner : ITestStepRunner
 
             if (!acquired.IsSuccess)
             {
-                step.ResultDetailLines = log;
+                // No trigger is a result of the board: the step shows Timeout, the reason heads its details
+                step.ResultDetailLines = acquired.IsTimeout ? [acquired.ErrorMessage, .. log] : log;
+                step.IsResultDetailsLogged = !acquired.IsTimeout;
                 return acquired.IsTimeout
                     ? OperationResult<double>.Timeout(acquired.ErrorMessage)
                     : OperationResult<double>.Failure(acquired.ErrorMessage);
@@ -407,6 +410,13 @@ public class TestStepRunner : ITestStepRunner
         step.ScopeCapture = waveform;
 
         var evaluation = ScopeAnalyzer.Evaluate(waveform, config);
+        if (evaluation.IsNoSignal)
+        {
+            // A flat or incomplete signal is a result of the board: the step fails, the reason is in its details
+            step.ResultDetailLines = [evaluation.ErrorMessage];
+            step.IsResultDetailsLogged = false;
+            return OperationResult<double>.NoSignal(evaluation.ErrorMessage);
+        }
         if (!evaluation.IsSuccess)
             return OperationResult<double>.Failure(evaluation.ErrorMessage);
 

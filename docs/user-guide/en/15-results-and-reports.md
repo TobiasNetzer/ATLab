@@ -62,7 +62,7 @@ Despite the `.csv` extension, the file is **tab-separated** (UTF-8). It opens di
 | Step | Step number within the module |
 | Name | Step name |
 | Lower Limit | Lower limit (plain number, `.` as decimal separator) |
-| Measured Value | Measured value, or `Timeout` / `NACK` / `Overflow` |
+| Measured Value | Measured value, or `Timeout` / `NACK` / `No signal` / `Overflow` |
 | Upper Limit | Upper limit |
 | Unit | Unit text (braces removed) |
 | Deviation (%) | Deviation from nominal |
@@ -125,7 +125,7 @@ The JSON file contains the same steps as the CSV file plus the metadata of the r
 | `testEquipment` | Devices with **Include in Test Report** and their identification string (`null` if the device did not answer). |
 | `steps[].moduleId`, `steps[].stepId` | Stable IDs from the project file. They do not change when modules or steps are renamed, renumbered or moved, so the same step can be compared across runs. |
 | `steps[].unit` | Unit as entered in the step. A unit in braces (e.g. `{°C}`) is shown without SI prefix, see [Name, limits and unit](08-building-test-sequences.md#name-limits-and-unit). Unlike the CSV file and the PDF report, the JSON file keeps the braces so evaluation tools can format values the same way. |
-| `steps[].status` | `Measured`, `NoValue` (step produces no value), `Timeout`, `NACK`, `Overflow` or `Unknown`. |
+| `steps[].status` | `Measured`, `NoValue` (step produces no value), `Timeout`, `NACK`, `Overflow`, `NoSignal` (oscilloscope waveform without anything to measure) or `Unknown`. |
 | `steps[].value` | Measured value without SI prefix (`1,3mA` → `0.0013`); `null` unless `status` is `Measured`. |
 | `steps[].details` | Additional messages of the step, e.g. failed response checks; `null` if there are none. |
 

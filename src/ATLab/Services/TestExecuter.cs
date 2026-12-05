@@ -234,7 +234,11 @@ public class TestExecutor : ITestExecutor
                 case OperationStatus.NACK:
                     SetSpecialResult(step, "NACK", runtimeVariables);
                     break;
-                
+
+                case OperationStatus.NO_SIGNAL:
+                    SetSpecialResult(step, NoSignalResult, runtimeVariables);
+                    break;
+
                 case OperationStatus.FAILURE:
                     TestStepExecutionFailed(step, result.ErrorMessage);
                     break;
@@ -407,7 +411,11 @@ public class TestExecutor : ITestExecutor
                     case OperationStatus.NACK:
                         SetSpecialResult(step, "NACK", runtimeVariables);
                         break;
-                
+
+                    case OperationStatus.NO_SIGNAL:
+                        SetSpecialResult(step, NoSignalResult, runtimeVariables);
+                        break;
+
                     case OperationStatus.FAILURE:
                         TestStepExecutionFailed(step, stepExecutionResult.ErrorMessage);
                         break;
@@ -526,14 +534,18 @@ public class TestExecutor : ITestExecutor
     // warns when its final attempt still has something to report (e.g. a NACK), even if its limits let it pass
     private void LogResultDetails(TestStepViewModel step)
     {
-        if (!step.HasResultDetails)
+        if (!step.HasResultDetails || !step.IsResultDetailsLogged)
             return;
 
         _loggingService.Warning(
             $"Module '{step.Module.Name}', step {step.TestStep.Number}: {string.Join("; ", step.ResultDetailLines)}");
     }
 
-    // Timeout or NACK: shown as text, fails the step and the Fail-Action applies
+    // Result text of an oscilloscope measurement whose waveform has no amplitude, edge or pulse to measure; like
+    // "Timeout" and "NACK" not translated, as variables and exports compare it
+    private const string NoSignalResult = "No signal";
+
+    // Timeout, NACK or no signal: shown as text, fails the step and the Fail-Action applies
     private void SetSpecialResult(TestStepViewModel step, string text, List<CustomVariable> runtimeVariables)
     {
         step.Result = text;

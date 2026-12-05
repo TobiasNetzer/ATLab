@@ -97,7 +97,7 @@ The file grows over time; you can delete it while ATLab is closed. Error message
 | ATLab or the Analyzer does not start after installation | The **.NET 10 Runtime** (x64) is missing. Install it from <https://dotnet.microsoft.com/download/dotnet/10.0>. |
 | Files are reported as skipped | Click **… file(s) skipped** for the reason. Common: other JSON files in the folder (*Not an ATLab test result file*), damaged files, or files of a newer ATLab version (*Format version … is newer than the supported version*) — update the Analyzer. |
 | No runs appear | Check that ATLab writes JSON files (**Export Result File for Evaluation (JSON)**), and reset the filters with the funnel button. |
-| Histogram and trend show *No measured values* | The step produces no numeric value (e.g. a communication check) or only Timeout/NACK results. Its pass/fail counts are still in the table. |
+| Histogram and trend show *No measured values* | The step produces no numeric value (e.g. a communication check) or only Timeout/NACK/No signal results. Its pass/fail counts are still in the table. |
 | Cp and Cpk are empty | The step has fewer than two values, no spread, or equal lower and upper limits (a pass/fail check). |
 
 ## ATLab Fixture Designer

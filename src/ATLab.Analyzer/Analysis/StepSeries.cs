@@ -65,7 +65,7 @@ public sealed class StepSeries
     public int Passed => Executed - Failed;
     public double FailRate => Executed == 0 ? 0 : (double)Failed / Executed;
 
-    /// <summary>Samples with Timeout, NACK, Overflow or an unreadable value.</summary>
+    /// <summary>Samples with Timeout, NACK, Overflow, No signal or an unreadable value.</summary>
     public int Invalid { get; }
 
     public int MeasuredCount => Values.Count;

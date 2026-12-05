@@ -49,7 +49,11 @@ public partial class TestStepViewModel : ViewModelBase
 
     // A response check of the step's script failed: the step fails even if its value is within the limits
     public bool IsResponseCheckFailed { get; set; }
-    
+
+    // False for details of a result the board under test is expected to give at times (an oscilloscope without
+    // trigger or signal): they stay in the result details dialog and the export, but go to no log
+    public bool IsResultDetailsLogged { get; set; } = true;
+
     // All detail lines, shown in the result details dialog
     public string? ResultDetails => ResultDetailLines.Count == 0
         ? null
@@ -110,6 +114,7 @@ public partial class TestStepViewModel : ViewModelBase
         IsExecuted = false;
         ResultDetailLines = [];
         IsResponseCheckFailed = false;
+        IsResultDetailsLogged = true;
         ScopeCapture = null;
         ScopeEvaluation = null;
     }

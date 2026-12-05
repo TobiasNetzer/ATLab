@@ -160,6 +160,8 @@ public class JsonExportService : IJsonExportService
                 return (TestValueStatus.NACK, null);
             case "Overflow":
                 return (TestValueStatus.Overflow, null);
+            case "No signal":
+                return (TestValueStatus.NoSignal, null);
         }
 
         if (double.TryParse(raw, NumberStyles.Float, CultureInfo.CurrentCulture, out var value) &&

@@ -24,8 +24,9 @@ Das Feld **Auswertung** eines Schritts legt fest, woher sein Messwert kommt. Jed
 | Anzeige | Bedeutung | Bewertung |
 |---------|-----------|-----------|
 | *(leer)* mit ✔ | Quelle **Keine** | Bestanden |
-| `Timeout` | Messgerät/Schnittstelle hat nicht innerhalb des Timeouts geantwortet. Die Fehlgeschlagen-Aktion greift, der Test läuft weiter. | Fehlgeschlagen |
+| `Timeout` | Messgerät/Schnittstelle hat nicht innerhalb des Timeouts geantwortet, oder ein Oszilloskop hat nicht getriggert. Die Fehlgeschlagen-Aktion greift, der Test läuft weiter. | Fehlgeschlagen |
 | `NACK` | Ein I²C-Baustein hat nicht quittiert (Quelle Schnittstelle oder Boundary-Scan-Bus). Die Fehlgeschlagen-Aktion greift, der Test läuft weiter. | Fehlgeschlagen |
+| `No signal` | In der Kurve des Oszilloskops gibt es nichts zu messen, etwa keine Flanken für eine Frequenz. Die Fehlgeschlagen-Aktion greift, der Test läuft weiter. | Fehlgeschlagen |
 | `Overflow` | Wert ≥ 9,9 × 10³⁷ (der SCPI-Überlaufwert, z. B. Multimeter außerhalb des Messbereichs) | Fehlgeschlagen |
 | *(leer)* mit ✘ und Fehler im Ereignisprotokoll | Der Schritt konnte nicht ausgeführt werden (Gerät nicht gefunden, Verbindung fehlgeschlagen, Parse-Fehler …). **Der Test stoppt** mit dem Status *Testausführung fehlgeschlagen*. | Fehlgeschlagen |
 
@@ -73,7 +74,7 @@ Nimmt mit einem Oszilloskop aus dem Geräte-Manager eine Kurve auf und berechnet
 | **Zeit/Div** / **Position** | Zeitbasis in Sekunden pro Teilung, z. B. `200u`, und horizontale Position (Verschiebung des Triggerpunkts). |
 | **Trigger** / **Flanke** / **Pegel** | Flankentrigger: Quelle (Kanal oder `EXT`), Flanke (Steigend, Fallend, Beide) und Pegel in Volt. |
 | **Modus** | **Normal** wartet auf den Trigger. **Auto** nimmt auch ohne Trigger auf, etwa für einen Gleichspannungspegel. |
-| **Trigger-Timeout** | Wie lange der Schritt auf den Trigger wartet, z. B. `5`. Kommt kein Trigger, schlägt der Schritt mit *No trigger within 5 s.* fehl und das Oszilloskop wird gestoppt. |
+| **Trigger-Timeout** | Wie lange der Schritt auf den Trigger wartet, z. B. `5`. Kommt kein Trigger, zeigt der Schritt `Timeout`, und das Oszilloskop wird gestoppt. |
 | **Oszilloskop scharf schalten** | **Vor der Stimulation**: Das Oszilloskop wird eingestellt und scharf geschaltet, bevor der Schritt seine Relais schaltet. So erfasst es, was die Stimulation auslöst, zum Beispiel eine Einschaltrampe. **Nach Stimulation und Verzögerung**: Erst schalten die Relais, dann läuft die Verzögerung des Schritts ab, danach wird das Oszilloskop scharf geschaltet – passend für ein Signal, das bereits anliegt. |
 | **Messung** | Was berechnet wird, siehe unten. Beim Wechsel der Messung übernimmt der Schritt deren Einheit (`V`, `s`, `Hz` oder `%`), sofern sein Einheitenfeld leer ist oder eine dieser Einheiten enthält. |
 
@@ -93,7 +94,9 @@ Den Tastkopffaktor stellen Sie am Oszilloskop selbst ein. ATLab setzt das Oszill
 | **Positives Überschwingen** / **Negatives Überschwingen** | Wie weit Maximum bzw. Minimum über den oberen bzw. unter den unteren Pegel hinausgehen, in % der Amplitude |
 | **Hüllkurve (Referenzkurve)** | Zahl der Abtastwerte außerhalb des Toleranzbands um die Referenzkurve, siehe unten |
 
-Eine Flanke ist ein Durchgang durch den 50-%-Pegel. Rauschen um diesen Pegel erzeugt keine zusätzlichen Flanken, denn das Signal muss 50 % ± 10 % der Amplitude durchlaufen. Messungen, die Flanken brauchen, schlagen mit einer Meldung fehl (z. B. *Two edges of the same direction are needed for period and frequency.*), wenn die Aufnahme zu wenige davon enthält. Wählen Sie die Zeitbasis daher so, dass mindestens zwei Perioden zu sehen sind.
+Eine Flanke ist ein Durchgang durch den 50-%-Pegel. Rauschen um diesen Pegel erzeugt keine zusätzlichen Flanken, denn das Signal muss 50 % ± 10 % der Amplitude durchlaufen. Enthält die Aufnahme zu wenige Flanken für die Messung, zeigt der Schritt `No signal`; ebenso bei einem flachen Signal ohne Amplitude. Wählen Sie die Zeitbasis daher so, dass mindestens zwei Perioden zu sehen sind.
+
+Fehlen Trigger oder Signal, liegt das an der geprüften Baugruppe. Beides ist deshalb ein Prüfergebnis und kein Fehler: Es erscheint nicht im Ereignisprotokoll, und der Lauf geht mit der Fehlgeschlagen-Aktion weiter. Den Grund nennen die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails), bei fehlendem Trigger zusammen mit den Befehlen an das Oszilloskop.
 
 **Hüllkurve**
 

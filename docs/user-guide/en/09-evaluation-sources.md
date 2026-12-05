@@ -24,8 +24,9 @@ The **Evaluate** field of a step decides where its measured value comes from. Ev
 | Shown as | Meaning | Verdict |
 |----------|---------|---------|
 | *(empty)* with ✔ | Source **None** | Pass |
-| `Timeout` | The instrument/interface did not answer within the timeout. The Fail-Action applies and the test continues. | Fail |
+| `Timeout` | The instrument/interface did not answer within the timeout, or an oscilloscope did not trigger. The Fail-Action applies and the test continues. | Fail |
 | `NACK` | An I²C device did not acknowledge (Interface or Boundary Scan Bus source). The Fail-Action applies and the test continues. | Fail |
+| `No signal` | The oscilloscope's waveform has nothing to measure, e.g. no edges for a frequency. The Fail-Action applies and the test continues. | Fail |
 | `Overflow` | Value ≥ 9.9 × 10³⁷ (the SCPI overload value, e.g. a DMM out of range) | Fail |
 | *(empty)* with ✘ and an error in the event log | The step could not be executed (device not found, connection failed, parse error …). **The test stops** with status *Test Execution Failed*. | Fail |
 
@@ -73,7 +74,7 @@ Captures a waveform with an oscilloscope from the Device Manager and calculates 
 | **Time/div** / **Position** | Time base in seconds per division, e.g. `200u`, and the horizontal position (offset of the trigger point). |
 | **Trigger** / **Slope** / **Level** | Edge trigger: source (channel or `EXT`), edge (Rising, Falling, Both) and level in volts. |
 | **Mode** | **Normal** waits for the trigger. **Auto** also captures without one, e.g. for a DC level. |
-| **Trigger timeout** | How long the step waits for the trigger, e.g. `5`. Without a trigger the step fails with *No trigger within 5 s.* and the scope is stopped. |
+| **Trigger timeout** | How long the step waits for the trigger, e.g. `5`. Without a trigger the step shows `Timeout`, and the scope is stopped. |
 | **Arm scope** | **Before the stimulus**: the scope is set up and armed before the step switches its relays, so it captures what the stimulus causes, e.g. a power-up ramp. **After stimulus and delay**: the relays switch, the step delay runs, then the scope is armed, e.g. for a signal that is already running. |
 | **Measurement** | What is calculated, see below. When the measurement changes, the step's unit is set to the measurement's unit (`V`, `s`, `Hz` or `%`) if it is empty or one of these units. |
 
@@ -93,7 +94,9 @@ Probe attenuation is set on the scope itself. ATLab does not reset the scope (th
 | **Positive overshoot** / **Negative overshoot** | How far maximum or minimum go past top or base, in % of the amplitude |
 | **Envelope (reference waveform)** | Number of samples outside the tolerance band around the reference waveform, see below |
 
-Edges cross the 50 % level. Noise around the level does not count as an extra edge: the signal has to pass 50 % ± 10 % of the amplitude. Measurements that need edges fail with a message (e.g. *Two edges of the same direction are needed for period and frequency.*) if the record does not contain enough of them. Set the time base so that at least two periods are visible.
+Edges cross the 50 % level. Noise around the level does not count as an extra edge: the signal has to pass 50 % ± 10 % of the amplitude. If the record does not contain enough edges for the measurement, the step shows `No signal`. The same happens for a flat signal, which has no amplitude. Set the time base so that at least two periods are visible.
+
+A missing trigger or signal is what a faulty board does, so it is a test result and not an error: neither goes to the event log, and the run continues with the Fail-Action. The [result details](08-building-test-sequences.md#result-details) give the reason. For a missing trigger, they also list the commands sent to the scope.
 
 **Envelope**
 

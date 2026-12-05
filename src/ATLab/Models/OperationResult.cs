@@ -32,7 +32,7 @@ public class OperationResult
         new(OperationStatus.NACK, message ?? "NACK");
 }
 
-/// <summary>Outcome of an operation that returns a value on success.</summary>
+/// <summary>Outcome of an operation that returns a value on success, or no signal for an oscilloscope measurement.</summary>
 public class OperationResult<T>
 {
     public T? Value { get; }
@@ -43,6 +43,7 @@ public class OperationResult<T>
     public bool IsFailure => Status == OperationStatus.FAILURE;
     public bool IsTimeout => Status == OperationStatus.TIMEOUT;
     public bool IsNack => Status == OperationStatus.NACK;
+    public bool IsNoSignal => Status == OperationStatus.NO_SIGNAL;
 
     private OperationResult(T? value, OperationStatus status, string errorMessage = "")
     {
@@ -62,4 +63,7 @@ public class OperationResult<T>
 
     public static OperationResult<T> Nack(string? message = null) =>
         new(default, OperationStatus.NACK, message ?? "NACK");
+
+    public static OperationResult<T> NoSignal(string message) =>
+        new(default, OperationStatus.NO_SIGNAL, message);
 }

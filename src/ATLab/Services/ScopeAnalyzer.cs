@@ -93,15 +93,15 @@ public static class ScopeAnalyzer
             case ScopeMeasurement.POSITIVE_OVERSHOOT:
                 return amplitude > 0
                     ? Ok((max - top) / amplitude * 100, new ScopeLevel("Max", max), topLevel, baseLevel)
-                    : Fail("The signal has no amplitude.");
+                    : NoSignal("The signal has no amplitude.");
             case ScopeMeasurement.NEGATIVE_OVERSHOOT:
                 return amplitude > 0
                     ? Ok((bottom - min) / amplitude * 100, topLevel, baseLevel, new ScopeLevel("Min", min))
-                    : Fail("The signal has no amplitude.");
+                    : NoSignal("The signal has no amplitude.");
         }
 
         if (!(amplitude > 0))
-            return Fail("The signal has no edges.");
+            return NoSignal("The signal has no edges.");
 
         var mid = (top + bottom) / 2;
         var edges = FindEdges(waveform, mid, amplitude * 0.1);
@@ -116,7 +116,7 @@ public static class ScopeAnalyzer
             {
                 var period = Period(rising, falling);
                 if (period is not > 0)
-                    return Fail("Two edges of the same direction are needed for period and frequency.");
+                    return NoSignal("Two edges of the same direction are needed for period and frequency.");
                 return measurement == ScopeMeasurement.PERIOD
                     ? Ok(period.Value, midLevel)
                     : Ok(1 / period.Value, midLevel);
@@ -124,19 +124,19 @@ public static class ScopeAnalyzer
             case ScopeMeasurement.POSITIVE_PULSE_WIDTH:
             {
                 var width = PulseWidth(edges, startsRising: true);
-                return width is { } w ? Ok(w, midLevel) : Fail("No complete positive pulse in the waveform.");
+                return width is { } w ? Ok(w, midLevel) : NoSignal("No complete positive pulse in the waveform.");
             }
             case ScopeMeasurement.NEGATIVE_PULSE_WIDTH:
             {
                 var width = PulseWidth(edges, startsRising: false);
-                return width is { } w ? Ok(w, midLevel) : Fail("No complete negative pulse in the waveform.");
+                return width is { } w ? Ok(w, midLevel) : NoSignal("No complete negative pulse in the waveform.");
             }
             case ScopeMeasurement.DUTY_CYCLE:
             {
                 var period = Period(rising, falling);
                 var width = PulseWidth(edges, startsRising: true);
                 if (period is not > 0 || width is not { } w)
-                    return Fail("A complete period with a positive pulse is needed for the duty cycle.");
+                    return NoSignal("A complete period with a positive pulse is needed for the duty cycle.");
                 return Ok(w / period.Value * 100, midLevel);
             }
             case ScopeMeasurement.RISE_TIME:
@@ -148,7 +148,7 @@ public static class ScopeAnalyzer
                 var time = TransitionTime(waveform, edges, isRise, low, high);
                 return time is { } t
                     ? Ok(t, new ScopeLevel("90 %", high), new ScopeLevel("10 %", low))
-                    : Fail(isRise ? "No complete rising edge in the waveform." : "No complete falling edge in the waveform.");
+                    : NoSignal(isRise ? "No complete rising edge in the waveform." : "No complete falling edge in the waveform.");
             }
             default:
                 return Fail($"Unknown measurement {measurement}.");
@@ -160,6 +160,10 @@ public static class ScopeAnalyzer
 
     private static OperationResult<ScopeEvaluation> Fail(string message) =>
         OperationResult<ScopeEvaluation>.Failure(message);
+
+    // The waveform lacks what the measurement needs: a result of the board under test, not an execution error
+    private static OperationResult<ScopeEvaluation> NoSignal(string message) =>
+        OperationResult<ScopeEvaluation>.NoSignal(message);
 
     // ----- Levels -----
 

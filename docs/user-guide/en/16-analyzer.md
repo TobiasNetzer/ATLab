@@ -71,7 +71,7 @@ The table shows every step across all filtered runs. Steps are matched by their 
 | Mean, Std dev, Min, Max | Statistics of the measured values (sample standard deviation) |
 | Cp | (upper limit − lower limit) / 6σ: does the spread fit between the limits? |
 | Cpk | Distance of the mean from the nearer limit in units of 3σ: does the spread fit at its actual position? With one limit, the one-sided index. Green from 1.33, orange from 1.00, red below. |
-| Invalid | Results without a valid value: Timeout, NACK, Overflow or an unreadable value |
+| Invalid | Results without a valid value: Timeout, NACK, Overflow, No signal or an unreadable value |
 
 Cp and Cpk stay empty without spread (fewer than two values or all values equal) and for steps whose lower and upper limit are equal (e.g. `0 … 0` mismatching pins of a boundary scan check or `1 … 1` for a confirmation): such steps are pass/fail checks without a tolerance.
 

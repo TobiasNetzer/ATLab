@@ -417,6 +417,9 @@
   <data name="Enum_TestValueStatus_Overflow" xml:space="preserve">
     <value>Überlauf</value>
   </data>
+  <data name="Enum_TestValueStatus_NoSignal" xml:space="preserve">
+    <value>Kein Signal</value>
+  </data>
   <data name="Enum_TestValueStatus_Unknown" xml:space="preserve">
     <value>Unbekannt</value>
   </data>
