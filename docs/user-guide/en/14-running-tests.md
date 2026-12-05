@@ -153,6 +153,8 @@ When the selected step is an [Oscilloscope](09-evaluation-sources.md#oscilloscop
 
 The view shows the captured waveform of the step with the time and voltage axes. The title names the step, in red if it failed; next to it are the measurement and its result. The levels the measurement uses (e.g. top, base, 10 % and 90 % for a rise time) are drawn as dashed lines. For an envelope, the band appears in green, the reference waveform as a dashed line and the points outside the band in red. A dotted vertical line marks the trigger point. Steps that evaluate the previous capture show that capture.
 
+Before the step has run, the view shows the empty diagram of the scope screen the step sets up: 10 divisions of time around the horizontal position and 8 divisions of volts around the offset. It follows changes in the step editor right away.
+
 | Control | Effect |
 |---------|--------|
 | Mouse wheel | Zoom the time axis at the pointer |

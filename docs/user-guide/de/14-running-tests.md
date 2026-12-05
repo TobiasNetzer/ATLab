@@ -153,6 +153,8 @@ Ist ein [Oszilloskop](09-evaluation-sources.md#oszilloskop)-Schritt ausgewählt,
 
 Die Ansicht zeigt die aufgenommene Kurve des Schritts mit Zeit- und Spannungsachse. Der Titel nennt den Schritt, rot bei einem Fehlschlag; daneben stehen die Messung und ihr Ergebnis. Die Pegel, mit denen die Messung rechnet (etwa oberer und unterer Pegel, 10 % und 90 % bei der Anstiegszeit), sind gestrichelt eingezeichnet. Bei einer Hüllkurve erscheinen das Band grün, die Referenzkurve gestrichelt und die Punkte außerhalb des Bands rot. Eine gepunktete senkrechte Linie markiert den Triggerpunkt. Schritte, die die vorherige Aufnahme auswerten, zeigen diese Aufnahme.
 
+Solange der Schritt noch nicht gelaufen ist, zeigt die Ansicht ein leeres Diagramm mit dem Bildschirmausschnitt, den der Schritt am Oszilloskop einstellt: zehn Teilungen Zeit um die Horizontalposition und acht Teilungen Spannung um den Offset. Änderungen im Schritteditor übernimmt es sofort.
+
 | Bedienung | Wirkung |
 |-----------|---------|
 | Mausrad | Zeitachse an der Mausposition zoomen |

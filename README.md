@@ -33,6 +33,8 @@ Where a step's value comes from ([Evaluation Sources](docs/user-guide/en/09-eval
 
 | Source | Value |
 |--------|-------|
+| **Multimeter** | One reading of a multimeter, set up from its instrument profile |
+| **Oscilloscope** | A measurement (e.g. frequency, rise time, amplitude, envelope against a reference waveform) that ATLab calculates from a captured waveform |
 | **Script** / **Device Command** | Answer of an external instrument or DUT |
 | **Interface Command** | Data read from the DUT through the I²C or UART interface of the test hardware |
 | **External Program** | Exit code or output of a local program |
@@ -46,6 +48,7 @@ Where a step's value comes from ([Evaluation Sources](docs/user-guide/en/09-eval
 
 -   Remote-control instruments and DUTs over **Serial Port (VCOM/RS232)**, **TCP/IP (raw socket)** and **VISA** (NI-VISA, Windows only).
 -   **Device Manager** for all instruments of a project; their identification can be listed in the test report.
+-   **Instrument profiles** describe the commands of a multimeter or oscilloscope family, so Multimeter and Oscilloscope steps work without scripts. Built-in profiles ship with ATLab; copy one to adapt it or write your own.
 -   **Scripts**: reusable multi-command scripts with variables (e.g. `{Range}`), stored in a script folder shared across projects.
 -   **Response checks**: every command of a script can check its answer with its own mask and limits, e.g. that an instrument reports no error.
 -   **Script Runner**: run a script directly on an instrument and see every response and check result while writing it.
@@ -64,7 +67,7 @@ Where a step's value comes from ([Evaluation Sources](docs/user-guide/en/09-eval
 
 **Running tests** · [Running Tests](docs/user-guide/en/14-running-tests.md)
 
--   Run the full sequence, continuously, from a selected step, a single module or a single step; **debug mode** steps through a run.
+-   Run the full sequence, continuously, from a selected step, a single module or a single step; **debug mode** steps through a run and pauses at **breakpoints** or after a failed step, with relays and instruments kept in their state.
 -   **Development mode** for editing and an operator view for production, optionally protected by a password.
 -   **Serial number entry** with validation rules (barcode scanners supported), operator dialogs with images, and an optional USB **control module** with start/stop buttons.
 -   **Simulator**: build and try sequences without the test hardware.
@@ -74,6 +77,11 @@ Where a step's value comes from ([Evaluation Sources](docs/user-guide/en/09-eval
 -   Below the step list, the **KiCad board** of the device shows where the selected step connects: H and L of the measurement bus, stimulation relays, external stimuli, interfaces and boundary scan pins, with whole nets highlighted.
 -   Follows a running test and keeps the nets of **failed steps** marked; a **coverage** view shows which nets the project tests at all. Failed steps can also be drawn in the PDF report.
 -   Nets of the test hardware pins are imported from a fixture of ATLab Fixture Designer or assigned by hand.
+
+**Scope view** · [Scope view](docs/user-guide/en/14-running-tests.md#scope-view)
+
+-   For an oscilloscope step, the waveform with the levels of its measurement, the envelope band and the points outside it; zoom and pan with the mouse.
+-   In development mode, **teach** the waveform of a good unit as the reference waveform of an envelope.
 
 **Results and documentation** · [Test Results & Reports](docs/user-guide/en/15-results-and-reports.md) · [Documentation Tab](docs/user-guide/en/13-documentation-tab.md)
 

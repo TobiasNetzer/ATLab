@@ -2045,9 +2045,6 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="ToolTip_ScopeFit" xml:space="preserve">
     <value>Show the whole waveform</value>
   </data>
-  <data name="Scope_HintNoCapture" xml:space="preserve">
-    <value>Run the step to see its waveform.</value>
-  </data>
   <data name="StatusLabel_WaitingForScope" xml:space="preserve">
     <value>Waiting for oscilloscope...</value>
   </data>

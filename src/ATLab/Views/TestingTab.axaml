@@ -1006,7 +1006,8 @@
                                         TraceBrush="{Binding ScopeViewer.TraceBrush}"
                                         Waveform="{Binding ScopeViewer.Waveform}"
                                         Evaluation="{Binding ScopeViewer.Evaluation}"
-                                        Reference="{Binding ScopeViewer.Reference}"/>
+                                        Reference="{Binding ScopeViewer.Reference}"
+                                        Settings="{Binding ScopeViewer.Settings}"/>
                 </Grid>
             </Border>
             </Grid>

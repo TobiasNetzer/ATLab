@@ -2045,9 +2045,6 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   <data name="ToolTip_ScopeFit" xml:space="preserve">
     <value>Ganze Kurve anzeigen</value>
   </data>
-  <data name="Scope_HintNoCapture" xml:space="preserve">
-    <value>Schritt ausführen, um die Kurve zu sehen.</value>
-  </data>
   <data name="StatusLabel_WaitingForScope" xml:space="preserve">
     <value>Warten auf Oszilloskop...</value>
   </data>

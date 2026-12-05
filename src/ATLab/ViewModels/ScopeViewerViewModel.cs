@@ -88,6 +88,9 @@ public partial class ScopeViewerViewModel : ObservableObject
         ? _step.TestStep.Scope.ReferenceWaveform?.Waveform
         : null;
 
+    /// <summary>The step's scope settings, for the axes of the empty diagram before the step ran.</summary>
+    public ScopeStepConfig? Settings => IsVisible ? _step!.TestStep.Scope : null;
+
     public string Title => _step == null
         ? string.Empty
         : $"{_step.TestStep.Number} - {_step.TestStep.Name}";
@@ -137,6 +140,7 @@ public partial class ScopeViewerViewModel : ObservableObject
         OnPropertyChanged(nameof(Waveform));
         OnPropertyChanged(nameof(Evaluation));
         OnPropertyChanged(nameof(Reference));
+        OnPropertyChanged(nameof(Settings));
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(IsTitleFailed));

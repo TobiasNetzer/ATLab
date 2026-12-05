@@ -28,6 +28,10 @@ public sealed class ScopeView : Control
     public static readonly StyledProperty<ScopeWaveform?> ReferenceProperty =
         AvaloniaProperty.Register<ScopeView, ScopeWaveform?>(nameof(Reference));
 
+    /// <summary>The step's scope settings: before a waveform exists, the empty diagram spans the scope screen they set up.</summary>
+    public static readonly StyledProperty<ScopeStepConfig?> SettingsProperty =
+        AvaloniaProperty.Register<ScopeView, ScopeStepConfig?>(nameof(Settings));
+
     public static readonly StyledProperty<IBrush?> BackgroundProperty =
         AvaloniaProperty.Register<ScopeView, IBrush?>(nameof(Background));
 
@@ -58,7 +62,7 @@ public sealed class ScopeView : Control
 
     static ScopeView()
     {
-        AffectsRender<ScopeView>(WaveformProperty, EvaluationProperty, ReferenceProperty, BackgroundProperty,
+        AffectsRender<ScopeView>(WaveformProperty, EvaluationProperty, ReferenceProperty, SettingsProperty, BackgroundProperty,
             CornerRadiusProperty, ForegroundProperty, MutedBrushProperty, GridBrushProperty, TraceBrushProperty, BandBrushProperty,
             ErrorBrushProperty, LevelBrushProperty);
         ClipToBoundsProperty.OverrideDefaultValue<ScopeView>(true);
@@ -68,6 +72,7 @@ public sealed class ScopeView : Control
     public ScopeWaveform? Waveform { get => GetValue(WaveformProperty); set => SetValue(WaveformProperty, value); }
     public ScopeEvaluation? Evaluation { get => GetValue(EvaluationProperty); set => SetValue(EvaluationProperty, value); }
     public ScopeWaveform? Reference { get => GetValue(ReferenceProperty); set => SetValue(ReferenceProperty, value); }
+    public ScopeStepConfig? Settings { get => GetValue(SettingsProperty); set => SetValue(SettingsProperty, value); }
     public IBrush? Background { get => GetValue(BackgroundProperty); set => SetValue(BackgroundProperty, value); }
     public CornerRadius CornerRadius { get => GetValue(CornerRadiusProperty); set => SetValue(CornerRadiusProperty, value); }
     public IBrush Foreground { get => GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
@@ -114,12 +119,23 @@ public sealed class ScopeView : Control
     {
         base.OnPropertyChanged(change);
 
+        // The settings are edited in place: the empty diagram follows them
+        if (change.Property == SettingsProperty)
+        {
+            if (change.OldValue is ScopeStepConfig oldSettings)
+                oldSettings.PropertyChanged -= OnSettingsChanged;
+            if (change.NewValue is ScopeStepConfig newSettings)
+                newSettings.PropertyChanged += OnSettingsChanged;
+        }
+
         // Another waveform with another time base: a zoom of the last one does not fit
         if (change.Property == WaveformProperty &&
             (change.OldValue is not ScopeWaveform old || change.NewValue is not ScopeWaveform now ||
              Math.Abs(old.XStart - now.XStart) > 1e-15 || Math.Abs(old.XEnd - now.XEnd) > 1e-15))
             FitToView();
     }
+
+    private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => InvalidateVisual();
 
     // ----- Rendering -----
 
@@ -132,14 +148,22 @@ public sealed class ScopeView : Control
         var waveform = Waveform;
         var reference = Reference;
         var shown = waveform ?? reference;
-        if (shown == null || bounds.Width < LeftMargin + RightMargin + 20 || bounds.Height < TopMargin + BottomMargin + 20)
+        if (bounds.Width < LeftMargin + RightMargin + 20 || bounds.Height < TopMargin + BottomMargin + 20)
         {
-            var hint = Text(LocalizationService.Instance["Scope_HintNoCapture"], MutedBrush);
-            context.DrawText(hint, new Point((bounds.Width - hint.Width) / 2, (bounds.Height - hint.Height) / 2));
+            _plot = default;
             return;
         }
 
-        _plot = new Rect(LeftMargin, TopMargin, bounds.Width - LeftMargin - RightMargin, bounds.Height - TopMargin - BottomMargin);
+        var plot = new Rect(LeftMargin, TopMargin, bounds.Width - LeftMargin - RightMargin, bounds.Height - TopMargin - BottomMargin);
+        if (shown == null)
+        {
+            // Nothing captured yet: the empty diagram; no plot area afterwards, so zoom and pan do nothing
+            DrawEmptyDiagram(context, plot);
+            _plot = default;
+            return;
+        }
+
+        _plot = plot;
         var evaluation = waveform != null ? Evaluation : null;
 
         var fullX = (Min: shown.XStart, Max: shown.XEnd);
@@ -245,6 +269,46 @@ public sealed class ScopeView : Control
             var label = Text(UnitParser.Format(v, "V", 3), MutedBrush);
             context.DrawText(label, new Point(_plot.Left - label.Width - 6, y - label.Height / 2));
         }
+    }
+
+    /// <summary>
+    /// The diagram before a waveform exists: the screen the step's settings set up, 10 divisions of time around the
+    /// horizontal position and 8 divisions of volts around the offset, with the axes of a captured waveform. Without
+    /// usable settings a 10 × 8 division grid without labels.
+    /// </summary>
+    private void DrawEmptyDiagram(DrawingContext context, Rect plot)
+    {
+        _plot = plot;
+        if (Settings is { TimeScale: > 0, VerticalScale: > 0 } settings &&
+            double.IsFinite(settings.TimePosition) && double.IsFinite(settings.VerticalOffset))
+        {
+            _x = (settings.TimePosition - 5 * settings.TimeScale, settings.TimePosition + 5 * settings.TimeScale);
+            _y = (settings.VerticalOffset - 4 * settings.VerticalScale, settings.VerticalOffset + 4 * settings.VerticalScale);
+            DrawGrid(context);
+
+            // The trigger point, time zero
+            if (0 >= _x.Min && 0 <= _x.Max)
+            {
+                var x0 = PixelX(0);
+                context.DrawLine(new Pen(MutedBrush, 1, new DashStyle([2, 3], 0)), new Point(x0, plot.Top), new Point(x0, plot.Bottom));
+            }
+
+            context.DrawRectangle(new Pen(GridBrush, 1), plot);
+            return;
+        }
+
+        var gridPen = new Pen(GridBrush, 1);
+        for (var i = 1; i < 10; i++)
+        {
+            var x = plot.Left + plot.Width * i / 10;
+            context.DrawLine(gridPen, new Point(x, plot.Top), new Point(x, plot.Bottom));
+        }
+        for (var i = 1; i < 8; i++)
+        {
+            var y = plot.Top + plot.Height * i / 8;
+            context.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+        }
+        context.DrawRectangle(gridPen, plot);
     }
 
     /// <summary>
