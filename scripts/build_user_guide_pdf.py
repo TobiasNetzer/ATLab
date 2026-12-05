@@ -30,7 +30,7 @@ LANGUAGES = {
     "en": {
         "source": GUIDE_ROOT / "en",
         "title": "User Guide",
-        "tagline": "Automated testing framework for the Test Interface Adapter",
+        "tagline": "Automated testing framework",
         "contents": "Contents",
         "version": "Version",
         "months": ["January", "February", "March", "April", "May", "June", "July",
@@ -39,7 +39,7 @@ LANGUAGES = {
     "de": {
         "source": GUIDE_ROOT / "de",
         "title": "Benutzerhandbuch",
-        "tagline": "Framework für automatisierte Prüfungen mit dem Test Interface Adapter",
+        "tagline": "Framework für automatisierte Prüfungen",
         "contents": "Inhalt",
         "version": "Version",
         "months": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
