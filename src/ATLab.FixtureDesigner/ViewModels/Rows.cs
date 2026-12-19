@@ -74,21 +74,6 @@ public partial class AdapterRow(AdapterPin pin) : ObservableObject
     [ObservableProperty] private bool _isShort;
 }
 
-/// <summary>Entry of the pin selection of a probe: the pin and the probes already wired to it.</summary>
-public partial class PinOption(AdapterPin pin) : ObservableObject
-{
-    public AdapterPin Pin { get; } = pin;
-    public string Display => Pin.Display;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsUsed))]
-    private string _usedBy = string.Empty;
-
-    public bool IsUsed => UsedBy.Length > 0;
-
-    public override string ToString() => Display;
-}
-
 /// <summary>
 /// A plate of the fixture in the Manufacturing tab: whether the fixture has it, whether it has an outline of its own,
 /// its thickness, whether it is exported, and what it contains.

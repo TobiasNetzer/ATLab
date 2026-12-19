@@ -64,7 +64,8 @@
 | Klick auf die Platine beim Setzen | Fangstift, Vorzentrierungsstift, Stützstift oder Niederhalter setzen |
 | `Entf` | Ausgewählte Prüfnadel oder ausgewähltes Teil entfernen |
 | Mausrad / Ziehen | Platinenansicht zoomen / verschieben |
-| `Esc` | Setzen beenden; Meldung oder Info-Feld schließen |
+| `Enter` in der Suche der Verbindungsauswahl | Markierten Treffer übernehmen |
+| `Esc` | Setzen oder das Wählen eines Verbindungsendes beenden; Suche leeren oder Auswahl aufheben; Meldung oder Info-Feld schließen |
 
 ## Werkzeugleiste der Registerkarte Testausführung
 

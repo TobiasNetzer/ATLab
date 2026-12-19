@@ -309,9 +309,6 @@
   <data name="Column_Signal" xml:space="preserve">
     <value>Signal</value>
   </data>
-  <data name="Placeholder_Pin" xml:space="preserve">
-    <value>Nicht verdrahtet</value>
-  </data>
   <data name="Placeholder_PadSearch" xml:space="preserve">
     <value>Referenz, Netz, Footprint suchen…</value>
   </data>
@@ -1296,7 +1293,7 @@ unten</value>
     <value>Verbunden mit</value>
   </data>
   <data name="Placeholder_Endpoint" xml:space="preserve">
-    <value>Prüfnadel, Pin oder Anschluss</value>
+    <value>Wählen…</value>
   </data>
   <data name="Check_ComponentNoDesignator" xml:space="preserve">
     <value>Ein Bauteil ({0}) hat keinen Bezeichner.</value>
@@ -1552,5 +1549,35 @@ unten</value>
   </data>
   <data name="Check_PlateForPrinting" xml:space="preserve">
     <value>{0} (3D-Druck): {1}</value>
+  </data>
+  <data name="Picker_Search" xml:space="preserve">
+    <value>Pin, Ressource, Netz suchen…</value>
+  </data>
+  <data name="Picker_FreeOnly" xml:space="preserve">
+    <value>Nur freie</value>
+  </data>
+  <data name="Picker_NoTarget" xml:space="preserve">
+    <value>Prüfnadel oder Verbindungsende wählen</value>
+  </data>
+  <data name="Picker_NoMatches" xml:space="preserve">
+    <value>Nichts gefunden</value>
+  </data>
+  <data name="Picker_SameNet" xml:space="preserve">
+    <value>Gleiches Netz</value>
+  </data>
+  <data name="Picker_Other" xml:space="preserve">
+    <value>Sonstige</value>
+  </data>
+  <data name="Picker_Connect" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="ToolTip_PickerSearch" xml:space="preserve">
+    <value>Enter übernimmt den markierten Treffer</value>
+  </data>
+  <data name="ToolTip_CancelWirePick" xml:space="preserve">
+    <value>Zurück zur gewählten Prüfnadel</value>
+  </data>
+  <data name="ToolTip_PickWireEnd" xml:space="preserve">
+    <value>Neue Verbindung wählen</value>
   </data>
 </root>

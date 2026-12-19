@@ -332,19 +332,20 @@ public partial class MainWindowViewModel : ObservableObject
             _isPartSelectedLast = false;
         if (value?.Pad is { } pad && SelectedPad != pad)
             SyncSelection(() => SelectedPad = pad);
-    }
 
-    /// <summary>Pins for the selection boxes of the probe list.</summary>
-    public IReadOnlyList<PinOption> PinOptions { get; private set; } = [];
+        // A probe that is selected is the one to wire, no longer the end of a wire
+        if (value is not null)
+            _pickWire = null;
+        RefreshPickTarget();
+    }
 
     public IReadOnlyList<AdapterRow> AdapterRows { get; private set; } = [];
 
     private void BuildPinLists()
     {
-        PinOptions = Pinout.FixturePins.Select(p => new PinOption(p)).ToList();
         AdapterRows = Pinout.FixturePins.Select(p => new AdapterRow(p)).ToList();
-        OnPropertyChanged(nameof(PinOptions));
         OnPropertyChanged(nameof(AdapterRows));
+        BuildPickerPins();
     }
 
     /// <summary>
@@ -559,24 +560,27 @@ public partial class MainWindowViewModel : ObservableObject
             .ThenBy(p => p.Side == BoardSide.Bottom ? -p.X : p.X)
             .ToList();
 
-        // Sorted in place, so the list keeps its selection
+        // Filled again in the new order: the lists do not follow when an item is moved within the collection
+        var selected = SelectedProbe;
         _isBatchChange = true;
         try
         {
+            SelectedProbe = null;
+            Probes.Clear();
             for (var i = 0; i < ordered.Count; i++)
             {
                 ordered[i].Number = i + 1;
-                var index = Probes.IndexOf(ordered[i]);
-                if (index != i)
-                    Probes.Move(index, i);
+                Probes.Add(ordered[i]);
             }
+
+            SelectedProbe = selected;
         }
         finally
         {
             _isBatchChange = false;
         }
 
-        BuildEndpointOptions();
+        BuildPickerPoints();
         AfterProbesChanged();
         SetStatus(() => Localizer.Get("Status_Renumbered"));
     }
@@ -597,7 +601,7 @@ public partial class MainWindowViewModel : ObservableObject
         MarkDirty();
         OnPropertyChanged(nameof(HasProbes));
         OnPropertyChanged(nameof(ProbeCountText));
-        BuildEndpointOptions();
+        BuildPickerPoints();
         RunChecks();
         RemovePadProbesCommand.NotifyCanExecuteChanged();
         AddProbeTopCommand.NotifyCanExecuteChanged();
@@ -688,9 +692,7 @@ public partial class MainWindowViewModel : ObservableObject
             row.IsShort = nets.Count > 1;
         }
 
-        foreach (var option in PinOptions)
-            option.UsedBy = _wiring.NetOf(option.Pin)?.Describe(option.Pin) ?? string.Empty;
-
+        UpdatePickerUsage();
         OnPropertyChanged(nameof(UsedPinCountText));
     }
 
@@ -1173,6 +1175,12 @@ public partial class MainWindowViewModel : ObservableObject
         if (keepSelection)
             return;
 
+        if (IsPickingWire)
+        {
+            CancelWirePick();
+            return;
+        }
+
         SelectedPart = null;
         SelectedProbe = null;
         SelectedPad = null;
@@ -1218,6 +1226,7 @@ public partial class MainWindowViewModel : ObservableObject
         foreach (var layer in LayerOptions)
             layer.RefreshText();
         BuildSheetLayers.RefreshDisplay();
+        RefreshPickerHeaders();
         RunChecks();
         foreach (var row in _allPadRows)
             row.RefreshTexts();

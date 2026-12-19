@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
+             xmlns:vm="clr-namespace:ATLab.FixtureDesigner.ViewModels"
+             xmlns:loc="clr-namespace:ATLab.FixtureDesigner.Localization"
+             x:Class="ATLab.FixtureDesigner.Controls.ConnectionPicker"
+             x:DataType="vm:MainWindowViewModel">
+
+    <UserControl.DataTemplates>
+        <!-- Not focusable: the search box keeps the focus -->
+        <DataTemplate DataType="vm:PickerTile">
+            <Button Classes="Tile" Focusable="False"
+                    Classes.Used="{Binding IsUsed}" Classes.Current="{Binding IsCurrent}" Classes.Best="{Binding IsBestMatch}"
+                    IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsPickable}"
+                    Content="{Binding Label}"
+                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).PickCommand}" CommandParameter="{Binding}"
+                    ToolTip.Tip="{Binding ToolTip}" ToolTip.ShowOnDisabled="True"/>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <UserControl.Styles>
+        <Style Selector="Button.Tile">
+            <Setter Property="MinWidth" Value="32"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="Margin" Value="0,0,4,4"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style Selector="Button.Tile.Used">
+            <Setter Property="Background" Value="{DynamicResource ChartGrid}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ChartMuted}"/>
+        </Style>
+        <Style Selector="Button.Tile.Current">
+            <Setter Property="Background" Value="{DynamicResource InfoColor}"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.Tile.Best">
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Border Classes="Panel" Padding="10,8,4,4">
+        <Grid RowDefinitions="Auto,Auto,Auto,*">
+
+            <!-- What the next picked tile is wired to -->
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,6,6" MinHeight="26">
+                <TextBlock Text="{loc:Localize Picker_Connect}" Classes="Label" VerticalAlignment="Center" Margin="0,0,8,0"
+                           IsVisible="{Binding HasPickTarget}"/>
+                <TextBlock Grid.Column="1" Text="{Binding PickTargetText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PickTargetText}"/>
+                <Button Grid.Column="2" Classes="Icon" Width="26" Height="26" IsVisible="{Binding IsPickingWire}"
+                        Command="{Binding CancelWirePickCommand}" ToolTip.Tip="{loc:Localize ToolTip_CancelWirePick}">
+                    <shadui:ButtonAssist.Icon>
+                        <ContentControl Content="{LucideIconContent X, 14}"/>
+                    </shadui:ButtonAssist.Icon>
+                </Button>
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,6,8">
+                <TextBox Text="{Binding PickerSearch, Mode=TwoWay}" PlaceholderText="{loc:Localize Picker_Search}"
+                         KeyDown="OnSearchKeyDown" ToolTip.Tip="{loc:Localize ToolTip_PickerSearch}"/>
+                <CheckBox Grid.Column="1" Content="{loc:Localize Picker_FreeOnly}" IsChecked="{Binding PickerFreeOnly, Mode=TwoWay}"
+                          VerticalAlignment="Center"/>
+            </Grid>
+
+            <StackPanel Grid.Row="2" IsVisible="{Binding HasPickerSuggestions}" Margin="0,0,0,4">
+                <TextBlock Text="{loc:Localize Picker_SameNet}" Classes="Label" Margin="0,0,0,4"/>
+                <ItemsControl ItemsSource="{Binding PickerSuggestions}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+
+            <TextBlock Grid.Row="3" Text="{loc:Localize Picker_NoMatches}" Classes="Label" IsVisible="{Binding !HasPickerMatches}"/>
+            <ScrollViewer Grid.Row="3" AllowAutoHide="False" IsVisible="{Binding HasPickerMatches}">
+                <ItemsControl ItemsSource="{Binding PickerGroups}" IsEnabled="{Binding HasPickTarget}" Margin="0,0,10,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:PickerGroup">
+                            <StackPanel IsVisible="{Binding IsVisible}" Margin="0,0,0,6">
+                                <Button Classes="no-effects" Focusable="False" Command="{Binding ToggleCommand}"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" Background="Transparent" Height="24">
+                                        <Panel Width="18">
+                                            <LucideIcon Kind="ChevronDown" Size="13" HorizontalAlignment="Left" IsVisible="{Binding IsOpen}"/>
+                                            <LucideIcon Kind="ChevronRight" Size="13" HorizontalAlignment="Left" IsVisible="{Binding !IsOpen}"/>
+                                        </Panel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Header}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Usage}" Classes="Label" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Button>
+                                <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsOpen}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:PickerItem">
+                                            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsVisible}">
+                                                <TextBlock Text="{Binding Caption}" Classes="Label" IsVisible="{Binding HasCaption}"
+                                                           MinWidth="16" TextAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0"/>
+                                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Tiles}">
+                                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

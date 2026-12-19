@@ -26,9 +26,6 @@ public partial class MainWindowViewModel
     public ObservableCollection<FixtureComponent> Components { get; } = [];
     public ObservableCollection<Wire> Wires { get; } = [];
 
-    /// <summary>Everything a wire can go to: the probes, the component terminals and the pins of the test hardware.</summary>
-    public ObservableCollection<WireEndpoint> EndpointOptions { get; } = [];
-
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RemoveComponentCommand))]
     private FixtureComponent? _selectedComponent;
@@ -46,7 +43,7 @@ public partial class MainWindowViewModel
         {
             Sync(Components, _observedComponents, OnComponentChanged);
             OnPropertyChanged(nameof(HasComponents));
-            BuildEndpointOptions();
+            BuildPickerPoints();
         };
         Wires.CollectionChanged += (_, _) =>
         {
@@ -55,39 +52,12 @@ public partial class MainWindowViewModel
                 Wires[i].Number = i + 1;
             OnPropertyChanged(nameof(HasWires));
         };
-        Probes.CollectionChanged += (_, _) => BuildEndpointOptions();
-    }
-
-    private void BuildEndpointOptions()
-    {
-        var wanted = Probes.OrderBy(p => p.Number).Select(WireEndpoint.Of)
-            .Concat(Components.SelectMany(c => c.Terminals.Select(t => WireEndpoint.Of(c, t))))
-            .Concat(Pinout.FixturePins.Select(WireEndpoint.Of))
-            .ToList();
-
-        // Updated in place: entries that stay keep their place, so the wire lists keep their selection
-        for (var i = 0; i < wanted.Count; i++)
+        // While many probes change at once or are loaded, the tiles are built once afterwards
+        Probes.CollectionChanged += (_, _) =>
         {
-            if (i < EndpointOptions.Count && EndpointOptions[i] == wanted[i])
-                continue;
-
-            var existing = IndexOf(wanted[i], i + 1);
-            if (existing >= 0)
-                EndpointOptions.Move(existing, i);
-            else
-                EndpointOptions.Insert(i, wanted[i]);
-        }
-
-        while (EndpointOptions.Count > wanted.Count)
-            EndpointOptions.RemoveAt(EndpointOptions.Count - 1);
-
-        int IndexOf(WireEndpoint end, int start)
-        {
-            for (var j = start; j < EndpointOptions.Count; j++)
-                if (EndpointOptions[j] == end)
-                    return j;
-            return -1;
-        }
+            if (!_isBatchChange && !_isLoading)
+                BuildPickerPoints();
+        };
     }
 
     // ----- Components -----
@@ -129,11 +99,11 @@ public partial class MainWindowViewModel
         {
             case nameof(FixtureComponent.Terminals):
                 RenameTerminals(component);
-                BuildEndpointOptions();
+                BuildPickerPoints();
                 AfterWiringChanged();
                 break;
             case nameof(FixtureComponent.Designator):
-                BuildEndpointOptions();
+                BuildPickerPoints();
                 AfterWiringChanged();
                 break;
             case nameof(FixtureComponent.Description) or nameof(FixtureComponent.Note):
@@ -167,14 +137,14 @@ public partial class MainWindowViewModel
 
     // ----- Wires -----
 
-    /// <summary>A new wire, starting at the selected probe if there is one.</summary>
+    /// <summary>A new wire, starting at the selected probe if there is one; its open end is picked next.</summary>
     [RelayCommand(CanExecute = nameof(CanEditProbes))]
     private void AddWire()
     {
         var wire = new Wire { From = SelectedProbe is { } probe ? WireEndpoint.Of(probe) : null };
         Wires.Add(wire);
-        SelectedWire = wire;
         AfterWiringChanged();
+        SetPickWire(wire, to: wire.From is not null);
     }
 
     private bool HasSelectedWire() => SelectedWire is not null;
@@ -232,7 +202,7 @@ public partial class MainWindowViewModel
         Components.Clear();
         SelectedWire = null;
         SelectedComponent = null;
-        BuildEndpointOptions();
+        BuildPickerPoints();
     }
 
     /// <summary>Components and wires of the file; the probes must be loaded first, the wires refer to them by number.</summary>
@@ -266,7 +236,7 @@ public partial class MainWindowViewModel
         foreach (var entry in file.Wires)
             Wires.Add(new Wire { From = End(entry.From), To = End(entry.To), Note = entry.Note });
 
-        BuildEndpointOptions();
+        BuildPickerPoints();
     }
 
     private void SaveWiring(FixtureFile file)

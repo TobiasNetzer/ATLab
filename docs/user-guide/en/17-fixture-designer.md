@@ -41,7 +41,7 @@ The tabs on the right follow the order of the work:
 
 ## The board view
 
-The left side shows the board with its outline, pads and holes. The legend above the board lists what is drawn: probes, tooling pins, pre-centering pins, support pins, push rods, the openings in the plates and, on a line of their own, the outlines of all plates (dashed, each plate in its color as in the build sheet; where plates share an outline, their colors alternate). Pads of the top side are orange, pads of the bottom side blue; the side that is not viewed is drawn faint.
+The left side shows the board with its outline, pads and holes. The legend above the board lists what is drawn: probes, tooling pins, pre-centering pins, support pins, push rods, the openings in the plates and, on a line of their own, the outlines of all plates (dashed, each plate in its color as in the build sheet; where plates share an outline, their colors alternate). Pads of the top side are orange, pads of the bottom side blue; the side that is not viewed is drawn faint. On the Wiring tab, the [connection picker](#connection-picker) is shown beside the board.
 
 | Option | Meaning |
 |--------|---------|
@@ -58,7 +58,7 @@ The left side shows the board with its outline, pads and holes. The legend above
 | Double-click on a pad | Add a probe on the pad, or remove it. The probe comes from the viewed side; a pad without copper on that side gets its probe from the other side. |
 | Click on the board in place mode | Place a part of the kind chosen on the [Mechanics](#mechanics-tab) tab |
 | `Delete` | Remove the selected probe or part |
-| `Esc` | End place mode |
+| `Esc` | End place mode or setting the end of a wire; otherwise clear the selection |
 | Double-click beside the board, `F` or the frame button | Show the whole board |
 
 Point at a pad to see its reference, net, type and size and the probes on it, or at a hole to see its diameter and the tooling pin in it. Probes of the viewed side are filled circles with their number (**P1**, **P2** …); probes from the other side are dashed. Tooling pins are numbered **T1**, **T2** …, pre-centering pins **C1** …, support pins **S1** … and push rods **R1** …. A red probe or part has an error, an orange one a warning (see [Checks](#checks)).
@@ -102,7 +102,7 @@ The probes of the fixture with their pad, net, side, probe type and position. Th
 
 | Button | Effect |
 |--------|--------|
-| **Renumber** | Numbers the probes by side (top first), then row by row from the top left, as they are found on the drawing. |
+| **Renumber** | Numbers the probes by side (top first), then row by row from the top left, as they are found on the drawing. The list is then sorted by the new numbers. |
 | **Remove** | Removes the selected probe. |
 
 ### Probe types
@@ -137,7 +137,7 @@ The fixture file contains its own copy of the types, so it is complete on its ow
 
 The list at the top wires every probe to the test hardware; selecting a probe here also selects it on the board and on the Probes tab.
 
-- **Test Hardware Pin**: the pin of J101 the probe is wired to. Every entry shows the pin and the resource behind it, e.g. `c7 · MEAS 7`, and the probes already wired to it.
+- **Test Hardware Pin**: the pin of J101 the probe is wired to. It shows the pin and the resource behind it, e.g. `c7 · MEAS 7`, and is set with the [connection picker](#connection-picker).
 - **Additional connections**: what else the probe is wired to besides its pin, through the wires below, e.g. `R1.1`.
 - **Note**: free text on the wire from the probe to its pin, printed in the wiring table of the build sheet.
 
@@ -148,11 +148,26 @@ The list at the top wires every probe to the test hardware; selecting a probe he
 
 Several probes on the same net may share a pin; they are simply wired in parallel.
 
+### Connection picker
+
+On the Wiring tab, the panel beside the board shows everything a probe can be connected to as tiles: the pins of J101 grouped by resource (MEAS, STIM, I²C …), the component terminals and the other probes. The top line names the probe or the end of a wire that is being connected.
+
+1. Select a probe in the list or on the board.
+2. Click a tile. A pin becomes the pin of the probe; a component terminal or another probe gets a wire from the probe.
+3. The next probe without a connection is selected automatically. If the probe was already connected, it stays selected.
+
+- Tiles in use are filled, the current connection is blue. Pointing at a tile shows its pin, what is wired to it and its net.
+- **Same net** offers the pins that other probes of the same net are wired to, or their component terminals if they have no pin.
+- The **search** finds pins, resources, components, probes and nets, e.g. `c7`, `meas 7` or `sda`. **Enter** takes the marked match.
+- **Free only** hides the tiles in use. A click on the title of a group collapses it.
+
+### Components and wires
+
 Sometimes something sits between the board and the test hardware, e.g. a series resistor, a relay or a connector to another device. The **Wiring** tab describes it. The components only belong to the wiring and get no place on a plate.
 
 **Components**: **Add component** adds a line with the designator `?` and the terminals `1, 2`. Enter the designator (R1, K1, U1 …), a description (value or part number, for the bill of materials) and the terminals, separated by commas. Terminals can have any name, e.g. `A1, A2, COM, NC, NO` for a relay or `VIN, VOUT, GND` for a module. **Not wired** shows the terminals without a wire.
 
-**Wires**: every wire needed in addition to the wire from a probe to its pin. Each end is a probe, a pin of J101 or a component terminal. **Add wire** adds a wire that starts at the selected probe. Examples:
+**Wires**: every wire needed in addition to the wire from a probe to its pin. Each end is a probe, a pin of J101 or a component terminal. **Add wire** adds a wire that starts at the selected probe; click its other end in the connection picker. If no probe is selected, pick both ends one after the other. To change an end, click it in the list and then the new tile; **Esc** cancels. Examples:
 
 | From | To | Meaning |
 |------|----|---------|

@@ -309,9 +309,6 @@
   <data name="Column_Signal" xml:space="preserve">
     <value>Signal</value>
   </data>
-  <data name="Placeholder_Pin" xml:space="preserve">
-    <value>Not wired</value>
-  </data>
   <data name="Placeholder_PadSearch" xml:space="preserve">
     <value>Search reference, net, footprint…</value>
   </data>
@@ -1296,7 +1293,7 @@ bottom</value>
     <value>Connected</value>
   </data>
   <data name="Placeholder_Endpoint" xml:space="preserve">
-    <value>Probe, pin or terminal</value>
+    <value>Select…</value>
   </data>
   <data name="Check_ComponentNoDesignator" xml:space="preserve">
     <value>A component ({0}) has no designator.</value>
@@ -1552,5 +1549,35 @@ bottom</value>
   </data>
   <data name="Check_PlateForPrinting" xml:space="preserve">
     <value>{0} (3D print): {1}</value>
+  </data>
+  <data name="Picker_Search" xml:space="preserve">
+    <value>Search pin, resource, net…</value>
+  </data>
+  <data name="Picker_FreeOnly" xml:space="preserve">
+    <value>Free only</value>
+  </data>
+  <data name="Picker_NoTarget" xml:space="preserve">
+    <value>Select a probe or the end of a wire</value>
+  </data>
+  <data name="Picker_NoMatches" xml:space="preserve">
+    <value>Nothing found</value>
+  </data>
+  <data name="Picker_SameNet" xml:space="preserve">
+    <value>Same net</value>
+  </data>
+  <data name="Picker_Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Picker_Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="ToolTip_PickerSearch" xml:space="preserve">
+    <value>Enter takes the marked match</value>
+  </data>
+  <data name="ToolTip_CancelWirePick" xml:space="preserve">
+    <value>Back to the selected probe</value>
+  </data>
+  <data name="ToolTip_PickWireEnd" xml:space="preserve">
+    <value>Pick new connection</value>
   </data>
 </root>

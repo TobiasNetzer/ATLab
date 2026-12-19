@@ -88,8 +88,14 @@ public sealed record WireEndpoint
 /// <summary>A wire of the fixture while it is edited.</summary>
 public partial class Wire : ObservableObject
 {
-    [ObservableProperty] private WireEndpoint? _from;
-    [ObservableProperty] private WireEndpoint? _to;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FromText))]
+    private WireEndpoint? _from;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ToText))]
+    private WireEndpoint? _to;
+
     [ObservableProperty] private string _note = string.Empty;
 
     /// <summary>Number in the list and the build sheet (W1, W2 …).</summary>
@@ -98,6 +104,20 @@ public partial class Wire : ObservableObject
     private int _number;
 
     public string Name => $"W{Number}";
+
+    public string FromText => From?.Display ?? string.Empty;
+    public string ToText => To?.Display ?? string.Empty;
+
+    /// <summary>This end is the one the connection picker sets, for its mark in the list.</summary>
+    [ObservableProperty] private bool _isPickingFrom;
+    [ObservableProperty] private bool _isPickingTo;
+
+    /// <summary>A probe or component at an end may have a new name.</summary>
+    public void RefreshTexts()
+    {
+        OnPropertyChanged(nameof(FromText));
+        OnPropertyChanged(nameof(ToText));
+    }
 
     public bool IsComplete => From is not null && To is not null;
 

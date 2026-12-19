@@ -45,7 +45,7 @@ Die Registerkarten rechts folgen der Reihenfolge der Arbeit:
 
 ## Die Platinenansicht
 
-Links ist die Platine mit Umriss, Pads und Bohrungen zu sehen. Die Legende über der Platine nennt, was gezeichnet ist: Prüfnadeln, Fangstifte, Vorzentrierungsstifte, Stützstifte, Niederhalter, die Durchbrüche in den Platten und in einer eigenen Zeile die Umrisse aller Platten. Sie sind gestrichelt und haben dieselben Farben wie im Aufbaublatt; wo sich Platten einen Umriss teilen, wechseln sich ihre Farben ab. Pads der Oberseite sind orange, Pads der Unterseite blau; die nicht betrachtete Seite ist blass dargestellt.
+Links ist die Platine mit Umriss, Pads und Bohrungen zu sehen. Die Legende über der Platine nennt, was gezeichnet ist: Prüfnadeln, Fangstifte, Vorzentrierungsstifte, Stützstifte, Niederhalter, die Durchbrüche in den Platten und in einer eigenen Zeile die Umrisse aller Platten. Sie sind gestrichelt und haben dieselben Farben wie im Aufbaublatt; wo sich Platten einen Umriss teilen, wechseln sich ihre Farben ab. Pads der Oberseite sind orange, Pads der Unterseite blau; die nicht betrachtete Seite ist blass dargestellt. Auf der Registerkarte Verdrahtung steht neben der Platine die [Verbindungsauswahl](#verbindungsauswahl).
 
 | Option | Bedeutung |
 |--------|-----------|
@@ -62,7 +62,7 @@ Links ist die Platine mit Umriss, Pads und Bohrungen zu sehen. Die Legende über
 | Doppelklick auf ein Pad | Prüfnadel auf dem Pad hinzufügen oder entfernen. Die Prüfnadel kommt von der betrachteten Seite; ein Pad ohne Kupfer auf dieser Seite bekommt seine Prüfnadel von der anderen Seite. |
 | Klick auf die Platine beim Setzen | Ein Teil der auf der Registerkarte [Mechanik](#registerkarte-mechanik) gewählten Art setzen |
 | `Entf` | Ausgewählte Prüfnadel oder ausgewähltes Teil entfernen |
-| `Esc` | Setzen beenden |
+| `Esc` | Setzen oder das Wählen eines Verbindungsendes beenden; sonst die Auswahl aufheben |
 | Doppelklick neben die Platine, `F` oder die Rahmen-Schaltfläche | Ganze Platine anzeigen |
 
 Steht der Mauszeiger auf einem Pad, werden Referenz, Netz, Typ, Größe und die Prüfnadeln darauf angezeigt, auf einer Bohrung ihr Durchmesser und der Fangstift darin. Prüfnadeln der betrachteten Seite sind gefüllte Kreise mit ihrer Nummer (**P1**, **P2** …); Prüfnadeln von der anderen Seite sind gestrichelt. Fangstifte heißen **T1**, **T2** …, Vorzentrierungsstifte **C1** …, Stützstifte **S1** … und Niederhalter **R1** …. Eine rote Prüfnadel oder ein rotes Teil hat einen Fehler, eine orange eine Warnung (siehe [Prüfungen](#prüfungen)).
@@ -106,7 +106,7 @@ Die Prüfnadeln des Nadeladapters mit Pad, Netz, Seite, Nadeltyp und Position. D
 
 | Schaltfläche | Wirkung |
 |--------------|---------|
-| **Neu nummerieren** | Nummeriert die Prüfnadeln nach Seite (oben zuerst), dann zeilenweise von links oben, wie sie auf der Zeichnung zu finden sind. |
+| **Neu nummerieren** | Nummeriert die Prüfnadeln nach Seite (oben zuerst), dann zeilenweise von links oben, wie sie auf der Zeichnung zu finden sind. Die Liste ist danach nach den neuen Nummern sortiert. |
 | **Entfernen** | Entfernt die ausgewählte Prüfnadel. |
 
 ### Nadeltypen
@@ -141,7 +141,7 @@ Die Nadeladapter-Datei enthält eine eigene Kopie der Typen; sie ist also für s
 
 In der Liste oben wird jede Prüfnadel mit der Test-Hardware verdrahtet. Eine hier ausgewählte Prüfnadel ist auch auf der Platine und auf der Registerkarte Prüfnadeln ausgewählt.
 
-- **Test-Hardware-Pin**: der Pin von J101, mit dem die Prüfnadel verdrahtet wird. Jeder Eintrag zeigt den Pin und die Ressource dahinter, z. B. `c7 · MEAS 7`, und die Prüfnadeln, die schon auf ihm liegen.
+- **Test-Hardware-Pin**: der Pin von J101, mit dem die Prüfnadel verdrahtet wird. Angezeigt werden der Pin und die Ressource dahinter, z. B. `c7 · MEAS 7`. Gewählt wird er in der [Verbindungsauswahl](#verbindungsauswahl).
 - **Zusätzliche Verbindungen**: womit die Prüfnadel außer ihrem Pin über die Verbindungen unten noch verdrahtet ist, z. B. `R1.1`.
 - **Bemerkung**: freier Text zur Verbindung von der Prüfnadel zu ihrem Pin; er steht in der Verdrahtungstabelle des Aufbaublatts.
 
@@ -152,11 +152,26 @@ In der Liste oben wird jede Prüfnadel mit der Test-Hardware verdrahtet. Eine hi
 
 Mehrere Prüfnadeln auf demselben Netz dürfen sich einen Pin teilen; sie werden einfach parallel verdrahtet.
 
+### Verbindungsauswahl
+
+Auf der Registerkarte Verdrahtung steht neben der Platine alles, womit sich eine Prüfnadel verbinden lässt, als Kacheln: die Pins von J101, nach Ressource gruppiert (MEAS, STIM, I²C …), die Bauteilanschlüsse und die anderen Prüfnadeln. Die oberste Zeile nennt die Prüfnadel oder das Verbindungsende, um das es gerade geht.
+
+1. Wählen Sie eine Prüfnadel in der Liste oder auf der Platine aus.
+2. Klicken Sie auf eine Kachel. Ein Pin wird zum Pin der Prüfnadel; zu einem Bauteilanschluss oder einer anderen Prüfnadel wird eine Verbindung angelegt.
+3. Danach ist automatisch die nächste Prüfnadel ohne Verbindung ausgewählt. War die Prüfnadel schon verbunden, bleibt sie ausgewählt.
+
+- Belegte Kacheln sind gefüllt, die aktuelle Verbindung ist blau. Zeigen Sie mit der Maus auf eine Kachel, um Pin, Belegung und Netz zu sehen.
+- **Gleiches Netz** bietet die Pins an, auf denen schon andere Prüfnadeln desselben Netzes liegen, oder deren Bauteilanschlüsse, wenn sie keinen Pin haben.
+- Die **Suche** findet Pins, Ressourcen, Bauteile, Prüfnadeln und Netze, z. B. `c7`, `meas 7` oder `sda`. **Enter** übernimmt den markierten Treffer.
+- **Nur freie** blendet belegte Kacheln aus. Ein Klick auf den Titel einer Gruppe klappt sie zu.
+
+### Bauteile und Verbindungen
+
 Manchmal sitzt zwischen Platine und Test-Hardware noch etwas, z. B. ein Vorwiderstand, ein Relais oder ein Steckverbinder zu einem anderen Gerät. Solche Bauteile werden auf der Registerkarte **Verdrahtung** beschrieben. Sie gehören nur zur Verdrahtung und haben keinen Platz auf einer Platte.
 
 **Bauteile**: **Bauteil hinzufügen** fügt eine Zeile mit dem Bezeichner `?` und den Anschlüssen `1, 2` hinzu. Tragen Sie den Bezeichner (R1, K1, U1 …), eine Beschreibung (Wert oder Teilenummer, für die Stückliste) und die Anschlüsse ein, mit Komma getrennt. Anschlüsse können beliebig heißen, z. B. `A1, A2, COM, NC, NO` für ein Relais oder `VIN, VOUT, GND` für ein Modul. **Offen** zeigt die Anschlüsse ohne Verbindung.
 
-**Verbindungen**: alle Drähte, die zusätzlich zur Verbindung zwischen Prüfnadel und Pin nötig sind. Jedes Ende ist eine Prüfnadel, ein Pin von J101 oder ein Bauteilanschluss. **Verbindung hinzufügen** legt eine neue Verbindung an, die an der ausgewählten Prüfnadel beginnt. Beispiele:
+**Verbindungen**: alle Drähte, die zusätzlich zur Verbindung zwischen Prüfnadel und Pin nötig sind. Jedes Ende ist eine Prüfnadel, ein Pin von J101 oder ein Bauteilanschluss. **Verbindung hinzufügen** legt eine neue Verbindung an, die an der ausgewählten Prüfnadel beginnt; das andere Ende klicken Sie in der Verbindungsauswahl an. Ist keine Prüfnadel ausgewählt, wählen Sie beide Enden nacheinander. Um ein Ende zu ändern, klicken Sie es in der Liste an und danach die neue Kachel; **Esc** bricht ab. Beispiele:
 
 | Von | Nach | Bedeutung |
 |-----|------|-----------|

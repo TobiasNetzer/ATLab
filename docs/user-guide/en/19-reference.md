@@ -64,7 +64,8 @@
 | Click on the board while placing | Place a tooling pin, pre-centering pin, support pin or push rod |
 | `Delete` | Remove the selected probe or part |
 | Mouse wheel / drag | Zoom / pan the board view |
-| `Esc` | End placing; close a message or the About panel |
+| `Enter` in the search of the connection picker | Take the marked match |
+| `Esc` | End placing or setting the end of a wire; clear the search or the selection; close a message or the About panel |
 
 ## Toolbar of the Test Execution tab
 

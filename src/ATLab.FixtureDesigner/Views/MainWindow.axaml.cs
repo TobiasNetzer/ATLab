@@ -36,10 +36,31 @@ public partial class MainWindow : ShadUI.Window
                 box.Text = "0";
         }, RoutingStrategies.Bubble, handledEventsToo: true);
 
+        WiringTab.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TabItem.IsSelectedProperty)
+                ShowPicker(WiringTab.IsSelected);
+        };
+
         // A list on a hidden tab cannot take a new selection and keeps its old one; it catches up when shown
         ProbesGrid.AttachedToVisualTree += (_, _) => Resync(ProbesGrid, () => _viewModel?.SelectedProbeItem);
         WiringProbesGrid.AttachedToVisualTree += (_, _) => Resync(WiringProbesGrid, () => _viewModel?.SelectedProbeItem);
         PadsGrid.AttachedToVisualTree += (_, _) => Resync(PadsGrid, () => _viewModel?.SelectedPadRow);
+    }
+
+    /// <summary>Width of the connection picker, kept while another tab is shown.</summary>
+    private GridLength _pickerWidth = new(340);
+
+    /// <summary>Makes room for the connection picker beside the board, or gives the room back to the board.</summary>
+    private void ShowPicker(bool isShown)
+    {
+        var columns = BoardArea.ColumnDefinitions;
+        if (!isShown)
+            _pickerWidth = columns[2].Width;
+        columns[0].MinWidth = isShown ? 250 : 0;
+        columns[1].Width = new GridLength(isShown ? 6 : 0);
+        columns[2].MinWidth = isShown ? 220 : 0;
+        columns[2].Width = isShown ? _pickerWidth : new GridLength(0);
     }
 
     /// <summary>
@@ -175,40 +196,17 @@ public partial class MainWindow : ShadUI.Window
         }
     }
 
+    /// <summary>A click on the probe that is already selected ends the picking for a wire, too.</summary>
+    private void OnWiringProbeTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Control { DataContext: Probe })
+            _viewModel?.CancelWirePickCommand.Execute(null);
+    }
+
     /// <summary>
-    /// Pin chosen in the probe list. Only choices of the user are applied: the grid reuses its rows, and the one-way
-    /// binding also changes the selection when a row shows another probe.
+    /// Probe type chosen in the probe list. Only choices of the user are applied: the grid reuses its rows, and the
+    /// one-way binding also changes the selection when a row shows another probe.
     /// </summary>
-    private void OnPinSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (sender is not ComboBox { DataContext: Probe probe } combo)
-            return;
-        if (!combo.IsDropDownOpen && !combo.IsKeyboardFocusWithin)
-            return;
-
-        if (combo.SelectedItem is PinOption option && option.Pin != probe.Pin)
-            probe.Pin = option.Pin;
-    }
-
-    /// <summary>Start of a wire chosen; like the pin, only choices of the user are applied.</summary>
-    private void OnWireFromChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (sender is ComboBox { DataContext: Wire wire } combo && IsUserChoice(combo) &&
-            combo.SelectedItem is WireEndpoint end && end != wire.From)
-            wire.From = end;
-    }
-
-    /// <summary>End of a wire chosen; like the pin, only choices of the user are applied.</summary>
-    private void OnWireToChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (sender is ComboBox { DataContext: Wire wire } combo && IsUserChoice(combo) &&
-            combo.SelectedItem is WireEndpoint end && end != wire.To)
-            wire.To = end;
-    }
-
-    private static bool IsUserChoice(ComboBox combo) => combo.IsDropDownOpen || combo.IsKeyboardFocusWithin;
-
-    /// <summary>Probe type chosen in the probe list; like the pin, only choices of the user are applied.</summary>
     private void OnTypeSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (sender is not ComboBox { DataContext: Probe probe } combo)

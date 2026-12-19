@@ -33,6 +33,36 @@
         <Style Selector="Button.Tool.Active">
             <Setter Property="Background" Value="{DynamicResource InfoColor}"/>
         </Style>
+        <!-- An end of a wire in the list: click to set it with the connection picker -->
+        <Style Selector="Button.WireEnd">
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="Margin" Value="4,2"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource OutlineColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <!-- The theme's button does not limit its content to its width, so long names were cut off without "…" -->
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Background="{TemplateBinding Background}"
+                                      BorderBrush="{TemplateBinding BorderBrush}"
+                                      BorderThickness="{TemplateBinding BorderThickness}"
+                                      CornerRadius="6"
+                                      Padding="{TemplateBinding Padding}"
+                                      Content="{TemplateBinding Content}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.WireEnd:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ChartGrid}"/>
+        </Style>
+        <Style Selector="Button.WireEnd.Picking">
+            <Setter Property="BorderBrush" Value="{DynamicResource InfoColor}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
         <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
             <Setter Property="Fill" Value="{DynamicResource InfoColor}"/>
             <Setter Property="Opacity" Value="0.35"/>
@@ -244,96 +274,101 @@
         <!-- Fixture -->
         <Grid Grid.Row="1" IsVisible="{Binding HasBoard}" ColumnDefinitions="5*,6,4*">
 
-            <!-- Board -->
-            <Border Grid.Column="0" Classes="Panel" Padding="0">
-                <Grid RowDefinitions="Auto,*">
-                    <Grid ColumnDefinitions="Auto,Auto,Auto,*" Margin="12,8">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Localize Label_View}" Classes="FormLabel" Margin="0,0,10,0"/>
-                            <RadioButton Classes="Side" GroupName="ViewSide" Content="{loc:Localize View_Top}" IsChecked="{Binding IsTopView}"
-                                         ToolTip.Tip="{loc:Localize ToolTip_ViewTop}"/>
-                            <RadioButton Classes="Side" GroupName="ViewSide" Content="{loc:Localize View_Bottom}" IsChecked="{Binding IsBottomView}"
-                                         ToolTip.Tip="{loc:Localize ToolTip_ViewBottom}"/>
-                        </StackPanel>
-                        <Button Grid.Column="1" Classes="Icon" Width="32" Height="32" Background="{DynamicResource ButtonBackground}"
-                                Click="OnFitClicked" ToolTip.Tip="{loc:Localize ToolTip_Fit}">
-                            <shadui:ButtonAssist.Icon>
-                                <ContentControl Content="{LucideIconContent Maximize, 16}"/>
-                            </shadui:ButtonAssist.Icon>
-                        </Button>
-                        <Button Grid.Column="2" Classes="Tool" Height="32" Margin="8,0,0,0" Content="{loc:Localize Button_Layers}"
-                                ToolTip.Tip="{loc:Localize ToolTip_Layers}">
-                            <shadui:ButtonAssist.Icon>
-                                <ContentControl Content="{LucideIconContent Layers, 16}" Margin="0,0,8,0"/>
-                            </shadui:ButtonAssist.Icon>
-                            <Button.Flyout>
-                                <Flyout Placement="BottomEdgeAlignedLeft">
-                                    <StackPanel Spacing="6" MinWidth="260">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <Button Classes="Outline" Height="28" Padding="10,0" Content="{loc:Localize Button_AllLayers}"
-                                                    Command="{Binding ShowAllLayersCommand}" CommandParameter="{x:True}"/>
-                                            <Button Classes="Outline" Height="28" Padding="10,0" Content="{loc:Localize Button_NoLayers}"
-                                                    Command="{Binding ShowAllLayersCommand}" CommandParameter="{x:False}"/>
-                                            <Button Classes="Outline" Height="28" Padding="10,0" Content="{loc:Localize Button_DefaultLayerColors}"
-                                                    Command="{Binding ResetLayerColorsCommand}"/>
-                                        </StackPanel>
-                                        <ScrollViewer MaxHeight="520">
-                                            <ItemsControl ItemsSource="{Binding LayerOptions}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <!-- The swatch opens the color picker -->
-                                                    <DataTemplate DataType="vm:LayerOption">
-                                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,1">
-                                                            <StackPanel Orientation="Horizontal" Width="64" VerticalAlignment="Center">
-                                                                <ColorPicker Color="{Binding Color, Mode=TwoWay}" IsAlphaEnabled="False" IsAlphaVisible="False" CornerRadius="6"
-                                                                             ToolTip.Tip="{loc:Localize ToolTip_LayerColor}">
-                                                                    <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Brush}"/>
-                                                                </ColorPicker>
-                                                            </StackPanel>
-                                                            <CheckBox IsChecked="{Binding IsVisible}">
-                                                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                    <TextBlock Text="{Binding Display}" VerticalAlignment="Center" MinWidth="80"/>
-                                                                    <TextBlock Text="{Binding Description}" Classes="Label" VerticalAlignment="Center"/>
+            <!-- The board, on the Wiring tab with the connection picker beside it; its columns are set in code -->
+            <Grid Grid.Column="0" x:Name="BoardArea" ColumnDefinitions="*,0,0">
+                <Border Grid.Column="0" Classes="Panel" Padding="0">
+                    <Grid RowDefinitions="Auto,*">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,*" Margin="12,8">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{loc:Localize Label_View}" Classes="FormLabel" Margin="0,0,10,0"/>
+                                <RadioButton Classes="Side" GroupName="ViewSide" Content="{loc:Localize View_Top}" IsChecked="{Binding IsTopView}"
+                                             ToolTip.Tip="{loc:Localize ToolTip_ViewTop}"/>
+                                <RadioButton Classes="Side" GroupName="ViewSide" Content="{loc:Localize View_Bottom}" IsChecked="{Binding IsBottomView}"
+                                             ToolTip.Tip="{loc:Localize ToolTip_ViewBottom}"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="Icon" Width="32" Height="32" Background="{DynamicResource ButtonBackground}"
+                                    Click="OnFitClicked" ToolTip.Tip="{loc:Localize ToolTip_Fit}">
+                                <shadui:ButtonAssist.Icon>
+                                    <ContentControl Content="{LucideIconContent Maximize, 16}"/>
+                                </shadui:ButtonAssist.Icon>
+                            </Button>
+                            <Button Grid.Column="2" Classes="Tool" Height="32" Margin="8,0,0,0" Content="{loc:Localize Button_Layers}"
+                                    ToolTip.Tip="{loc:Localize ToolTip_Layers}">
+                                <shadui:ButtonAssist.Icon>
+                                    <ContentControl Content="{LucideIconContent Layers, 16}" Margin="0,0,8,0"/>
+                                </shadui:ButtonAssist.Icon>
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                        <StackPanel Spacing="6" MinWidth="260">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Button Classes="Outline" Height="28" Padding="10,0" Content="{loc:Localize Button_AllLayers}"
+                                                        Command="{Binding ShowAllLayersCommand}" CommandParameter="{x:True}"/>
+                                                <Button Classes="Outline" Height="28" Padding="10,0" Content="{loc:Localize Button_NoLayers}"
+                                                        Command="{Binding ShowAllLayersCommand}" CommandParameter="{x:False}"/>
+                                                <Button Classes="Outline" Height="28" Padding="10,0" Content="{loc:Localize Button_DefaultLayerColors}"
+                                                        Command="{Binding ResetLayerColorsCommand}"/>
+                                            </StackPanel>
+                                            <ScrollViewer MaxHeight="520">
+                                                <ItemsControl ItemsSource="{Binding LayerOptions}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <!-- The swatch opens the color picker -->
+                                                        <DataTemplate DataType="vm:LayerOption">
+                                                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,1">
+                                                                <StackPanel Orientation="Horizontal" Width="64" VerticalAlignment="Center">
+                                                                    <ColorPicker Color="{Binding Color, Mode=TwoWay}" IsAlphaEnabled="False" IsAlphaVisible="False" CornerRadius="6"
+                                                                                 ToolTip.Tip="{loc:Localize ToolTip_LayerColor}">
+                                                                        <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Brush}"/>
+                                                                    </ColorPicker>
                                                                 </StackPanel>
-                                                            </CheckBox>
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </ScrollViewer>
-                                    </StackPanel>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-                        <TextBlock Grid.Column="3" Text="{Binding BoardInfo}" Classes="Label" HorizontalAlignment="Right"
-                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0,0,0"/>
+                                                                <CheckBox IsChecked="{Binding IsVisible}">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                        <TextBlock Text="{Binding Display}" VerticalAlignment="Center" MinWidth="80"/>
+                                                                        <TextBlock Text="{Binding Description}" Classes="Label" VerticalAlignment="Center"/>
+                                                                    </StackPanel>
+                                                                </CheckBox>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                            <TextBlock Grid.Column="3" Text="{Binding BoardInfo}" Classes="Label" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0,0,0"/>
+                        </Grid>
+                        <Border Grid.Row="1" CornerRadius="0,0,8,8" ClipToBounds="True">
+                            <pcb:BoardView x:Name="Board"
+                                                Board="{Binding Board}"
+                                                Markers="{Binding Probes}"
+                                                ViewSide="{Binding ViewSide}"
+                                                HighlightedPads="{Binding HighlightedPads}"
+                                                SelectedPad="{Binding SelectedPad, Mode=TwoWay}"
+                                                SelectedMarker="{Binding SelectedProbe}"
+                                                PadActivatedCommand="{Binding TogglePadCommand}"
+                                                OverlayOutlines="{Binding OutlineOverlay}"
+                                                OverlayHighlight="{Binding OutlineHighlight}"
+                                                ProbeBrush="{Binding ProbeBrush}"
+                                                ToolingPinBrush="{Binding ToolingPinBrush}"
+                                                PreCenteringPinBrush="{Binding PreCenteringPinBrush}"
+                                                SupportPinBrush="{Binding SupportPinBrush}"
+                                                PushRodBrush="{Binding PushRodBrush}"
+                                                ShowMarkerLegend="True"
+                                                PartMarkers="{Binding Parts}"
+                                                SelectedPartMarker="{Binding SelectedPartMarker, Mode=TwoWay}"
+                                                IsPlacementActive="{Binding IsPlacing}"
+                                                PlaceCommand="{Binding PlaceAtCommand}"
+                                                PartMovedCommand="{Binding PartMovedCommand}"
+                                                VisibleLayers="{Binding VisibleLayers}"
+                                                LayerColors="{Binding LayerColors}"/>
+                        </Border>
                     </Grid>
-                    <Border Grid.Row="1" CornerRadius="0,0,8,8" ClipToBounds="True">
-                        <pcb:BoardView x:Name="Board"
-                                            Board="{Binding Board}"
-                                            Markers="{Binding Probes}"
-                                            ViewSide="{Binding ViewSide}"
-                                            HighlightedPads="{Binding HighlightedPads}"
-                                            SelectedPad="{Binding SelectedPad, Mode=TwoWay}"
-                                            SelectedMarker="{Binding SelectedProbe}"
-                                            PadActivatedCommand="{Binding TogglePadCommand}"
-                                            OverlayOutlines="{Binding OutlineOverlay}"
-                                            OverlayHighlight="{Binding OutlineHighlight}"
-                                            ProbeBrush="{Binding ProbeBrush}"
-                                            ToolingPinBrush="{Binding ToolingPinBrush}"
-                                            PreCenteringPinBrush="{Binding PreCenteringPinBrush}"
-                                            SupportPinBrush="{Binding SupportPinBrush}"
-                                            PushRodBrush="{Binding PushRodBrush}"
-                                            ShowMarkerLegend="True"
-                                            PartMarkers="{Binding Parts}"
-                                            SelectedPartMarker="{Binding SelectedPartMarker, Mode=TwoWay}"
-                                            IsPlacementActive="{Binding IsPlacing}"
-                                            PlaceCommand="{Binding PlaceAtCommand}"
-                                            PartMovedCommand="{Binding PartMovedCommand}"
-                                            VisibleLayers="{Binding VisibleLayers}"
-                                            LayerColors="{Binding LayerColors}"/>
-                    </Border>
-                </Grid>
-            </Border>
+                </Border>
+
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent" IsVisible="{Binding #WiringTab.IsSelected}"/>
+                <controls:ConnectionPicker Grid.Column="2" IsVisible="{Binding #WiringTab.IsSelected}"/>
+            </Grid>
 
             <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Transparent"/>
 
@@ -800,211 +835,187 @@
                 </TabItem>
 
                 <!-- ========== Wiring: every probe to the test hardware, components and further wires ========== -->
-                <TabItem Header="{loc:Localize Tab_Wiring}" AutomationProperties.Name="{loc:Localize Tab_Wiring}">
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,8,2,0">
+                <TabItem x:Name="WiringTab" Header="{loc:Localize Tab_Wiring}" AutomationProperties.Name="{loc:Localize Tab_Wiring}">
+                    <Grid Margin="0,8,2,0">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="3*" MinHeight="80"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="2*" MinHeight="85"/>
+                            <RowDefinition Height="5*" MinHeight="180"/>
+                            <RowDefinition Height="8"/>
+                            <RowDefinition Height="4*" MinHeight="230"/>
                         </Grid.RowDefinitions>
 
-                        <!-- Every probe to its pin of the test hardware -->
-                        <WrapPanel Grid.ColumnSpan="2" ItemSpacing="8" LineSpacing="6" Margin="0,0,0,8">
-                            <Button Classes="Tool" Content="{loc:Localize Button_AutoAssign}" Command="{Binding AutoAssignCommand}"
-                                    ToolTip.Tip="{loc:Localize ToolTip_AutoAssign}">
-                                <shadui:ButtonAssist.Icon>
-                                    <ContentControl Content="{LucideIconContent Wand, 16}" Margin="0,0,8,0"/>
-                                </shadui:ButtonAssist.Icon>
-                            </Button>
-                            <Button Classes="Tool" Content="{loc:Localize Button_Disconnect}" Command="{Binding DisconnectProbeCommand}"
-                                    ToolTip.Tip="{loc:Localize ToolTip_Disconnect}">
-                                <shadui:ButtonAssist.Icon>
-                                    <ContentControl Content="{LucideIconContent Unplug, 16}" Margin="0,0,8,0"/>
-                                </shadui:ButtonAssist.Icon>
-                            </Button>
-                        </WrapPanel>
+                        <Grid RowDefinitions="Auto,*">
+                            <!-- Every probe to its pin of the test hardware -->
+                            <WrapPanel ItemSpacing="8" LineSpacing="6" Margin="0,0,0,8">
+                                <Button Classes="Tool" Content="{loc:Localize Button_AutoAssign}" Command="{Binding AutoAssignCommand}"
+                                        ToolTip.Tip="{loc:Localize ToolTip_AutoAssign}">
+                                    <shadui:ButtonAssist.Icon>
+                                        <ContentControl Content="{LucideIconContent Wand, 16}" Margin="0,0,8,0"/>
+                                    </shadui:ButtonAssist.Icon>
+                                </Button>
+                                <Button Classes="Tool" Content="{loc:Localize Button_Disconnect}" Command="{Binding DisconnectProbeCommand}"
+                                        ToolTip.Tip="{loc:Localize ToolTip_Disconnect}">
+                                    <shadui:ButtonAssist.Icon>
+                                        <ContentControl Content="{LucideIconContent Unplug, 16}" Margin="0,0,8,0"/>
+                                    </shadui:ButtonAssist.Icon>
+                                </Button>
+                            </WrapPanel>
 
-                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{loc:Localize Text_NoProbes}" Classes="Label" TextWrapping="Wrap"
-                                   IsVisible="{Binding !HasProbes}" Margin="4,8"/>
+                            <TextBlock Grid.Row="1" Text="{loc:Localize Text_NoProbes}" Classes="Label" TextWrapping="Wrap"
+                                       IsVisible="{Binding !HasProbes}" Margin="4,8"/>
 
-                        <DataGrid Grid.Row="1" Grid.ColumnSpan="2" x:Name="WiringProbesGrid"
-                                  IsVisible="{Binding HasProbes}"
-                                  Classes="HorizontalScroll Compact"
-                                  ItemsSource="{Binding Probes}"
-                                  SelectedItem="{Binding SelectedProbeItem, Mode=OneWay}" SelectionChanged="OnProbeGridSelectionChanged"
-                                  SelectionMode="Single"
-                                  CanUserSortColumns="False"
-                                  CanUserResizeColumns="True"
-                                  GridLinesVisibility="Horizontal"
-                                  BorderThickness="1"
-                                  BorderBrush="{DynamicResource OutlineColor}">
-                            <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="{loc:Localize Column_Probe}" Width="70" MinWidth="70" IsReadOnly="True">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate DataType="fixture:Probe">
-                                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="8,0" VerticalAlignment="Center">
-                                                <LucideIcon Kind="CircleAlert" Size="13" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasError}"/>
-                                                <LucideIcon Kind="TriangleAlert" Size="13" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding HasWarning}"/>
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="{loc:Localize Column_Pad}" Binding="{Binding PadDisplay}" Width="80" MinWidth="80" IsReadOnly="True"/>
-                                <DataGridTemplateColumn Header="{loc:Localize Column_Net}" Width="120" MinWidth="120" IsReadOnly="True">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate DataType="fixture:Probe">
-                                            <TextBlock Text="{Binding ShortNet}" Classes="Cell TrimmedCell" ToolTip.Tip="{Binding Net}"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="{loc:Localize Column_TestHardwarePin}" Width="250" MinWidth="250">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate DataType="fixture:Probe">
-                                            <ComboBox ItemsSource="{Binding $parent[DataGrid].((vm:MainWindowViewModel)DataContext).PinOptions}"
-                                                      SelectedValueBinding="{ReflectionBinding Pin}"
-                                                      SelectedValue="{Binding Pin, Mode=OneWay}"
-                                                      SelectionChanged="OnPinSelectionChanged"
-                                                      PlaceholderText="{loc:Localize Placeholder_Pin}"
-                                                      HorizontalAlignment="Stretch" Margin="4,2" FontSize="12"
-                                                      MaxDropDownHeight="420">
-                                                <ComboBox.ItemTemplate>
-                                                    <DataTemplate DataType="vm:PinOption">
-                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                                            <TextBlock Text="{Binding Display}" FontSize="12"/>
-                                                            <TextBlock Grid.Column="1" Text="{Binding UsedBy}" Classes="Label" FontSize="11"/>
-                                                        </Grid>
-                                                    </DataTemplate>
-                                                </ComboBox.ItemTemplate>
-                                            </ComboBox>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="{loc:Localize Column_AdditionalConnections}" Width="180" MinWidth="140" IsReadOnly="True">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate DataType="fixture:Probe">
-                                            <TextBlock Text="{Binding WiredTo}" Classes="Cell TrimmedCell" ToolTip.Tip="{Binding WiredTo}"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="{loc:Localize Column_Note}" Binding="{Binding WiringNote}" Width="*" MinWidth="120"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                            <DataGrid Grid.Row="1" x:Name="WiringProbesGrid"
+                                      IsVisible="{Binding HasProbes}"
+                                      Classes="HorizontalScroll Compact"
+                                      ItemsSource="{Binding Probes}"
+                                      SelectedItem="{Binding SelectedProbeItem, Mode=OneWay}" SelectionChanged="OnProbeGridSelectionChanged" Tapped="OnWiringProbeTapped"
+                                      SelectionMode="Single"
+                                      CanUserSortColumns="False"
+                                      CanUserResizeColumns="True"
+                                      GridLinesVisibility="Horizontal"
+                                      BorderThickness="1"
+                                      BorderBrush="{DynamicResource OutlineColor}">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="{loc:Localize Column_Probe}" Width="70" MinWidth="70" IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="fixture:Probe">
+                                                <StackPanel Orientation="Horizontal" Spacing="5" Margin="8,0" VerticalAlignment="Center">
+                                                    <LucideIcon Kind="CircleAlert" Size="13" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasError}"/>
+                                                    <LucideIcon Kind="TriangleAlert" Size="13" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding HasWarning}"/>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="{loc:Localize Column_Pad}" Binding="{Binding PadDisplay}" Width="80" MinWidth="80" IsReadOnly="True"/>
+                                    <DataGridTemplateColumn Header="{loc:Localize Column_Net}" Width="120" MinWidth="120" IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="fixture:Probe">
+                                                <TextBlock Text="{Binding ShortNet}" Classes="Cell TrimmedCell" ToolTip.Tip="{Binding Net}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="{loc:Localize Column_TestHardwarePin}" Width="150" MinWidth="120" IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="fixture:Probe">
+                                                <TextBlock Text="{Binding PinDisplay}" Classes="Cell TrimmedCell" ToolTip.Tip="{Binding PinDisplay}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="{loc:Localize Column_AdditionalConnections}" Width="180" MinWidth="140" IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="fixture:Probe">
+                                                <TextBlock Text="{Binding WiredTo}" Classes="Cell TrimmedCell" ToolTip.Tip="{Binding WiredTo}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="{loc:Localize Column_Note}" Binding="{Binding WiringNote}" Width="*" MinWidth="120"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
 
-                        <!-- Components between the board and the test hardware, beside the further wires -->
-                        <TextBlock Grid.Row="2" Text="{loc:Localize Header_Components}" Classes="h4" Margin="2,14,0,6"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{loc:Localize Header_Wires}" Classes="h4" Margin="2,14,0,6"/>
-                        <WrapPanel Grid.Row="3" ItemSpacing="8" LineSpacing="6" Margin="0,0,0,8">
-                            <Button Classes="Tool" Content="{loc:Localize Button_AddComponent}" Command="{Binding AddComponentCommand}">
-                                <shadui:ButtonAssist.Icon>
-                                    <ContentControl Content="{LucideIconContent Plus, 16}" Margin="0,0,8,0"/>
-                                </shadui:ButtonAssist.Icon>
-                            </Button>
-                            <Button Classes="Tool" Content="{loc:Localize Button_RemoveComponent}" Command="{Binding RemoveComponentCommand}">
-                                <shadui:ButtonAssist.Icon>
-                                    <ContentControl Content="{LucideIconContent Trash, 16}" Margin="0,0,8,0"/>
-                                </shadui:ButtonAssist.Icon>
-                            </Button>
-                        </WrapPanel>
-                        <WrapPanel Grid.Row="3" Grid.Column="1" ItemSpacing="8" LineSpacing="6" Margin="0,0,0,8">
-                            <Button Classes="Tool" Content="{loc:Localize Button_AddWire}" Command="{Binding AddWireCommand}"
-                                    ToolTip.Tip="{loc:Localize ToolTip_AddWire}">
-                                <shadui:ButtonAssist.Icon>
-                                    <ContentControl Content="{LucideIconContent Cable, 16}" Margin="0,0,8,0"/>
-                                </shadui:ButtonAssist.Icon>
-                            </Button>
-                            <Button Classes="Tool" Content="{loc:Localize Button_RemoveWire}" Command="{Binding RemoveWireCommand}">
-                                <shadui:ButtonAssist.Icon>
-                                    <ContentControl Content="{LucideIconContent Trash, 16}" Margin="0,0,8,0"/>
-                                </shadui:ButtonAssist.Icon>
-                            </Button>
-                        </WrapPanel>
-                        <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="{loc:Localize Text_ComponentsHint}" Classes="Label" TextWrapping="Wrap" Margin="2,0,0,8"/>
-                        <DataGrid Grid.Row="5"
-                                  Classes="HorizontalScroll Compact"
-                                  ItemsSource="{Binding Components}"
-                                  SelectedItem="{Binding SelectedComponent, Mode=TwoWay}"
-                                  SelectionMode="Single"
-                                  CanUserSortColumns="False"
-                                  CanUserResizeColumns="True"
-                                  GridLinesVisibility="Horizontal"
-                                  BorderThickness="1"
-                                  BorderBrush="{DynamicResource OutlineColor}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="{loc:Localize Column_Designator}" Binding="{Binding Designator}" Width="90" MinWidth="80"/>
-                                <DataGridTextColumn Header="{loc:Localize Column_Description}" Binding="{Binding Description}" Width="140" MinWidth="100"/>
-                                <DataGridTextColumn Header="{loc:Localize Column_Terminals}" Binding="{Binding TerminalsText}" Width="110" MinWidth="90"/>
-                                <DataGridTemplateColumn Header="{loc:Localize Column_OpenTerminals}" Width="90" MinWidth="80" IsReadOnly="True">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate DataType="fixture:FixtureComponent">
-                                            <TextBlock Text="{Binding OpenTerminals}" Classes="Cell TrimmedCell" Foreground="{StaticResource MarginalBrush}"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="{loc:Localize Column_Note}" Binding="{Binding Note}" Width="*" MinWidth="100"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <GridSplitter Grid.Row="1" ResizeDirection="Rows" Background="Transparent"/>
 
-                        <DataGrid Grid.Row="5" Grid.Column="1"
-                                  Classes="HorizontalScroll Compact"
-                                  ItemsSource="{Binding Wires}"
-                                  SelectedItem="{Binding SelectedWire, Mode=TwoWay}"
-                                  SelectionMode="Single"
-                                  CanUserSortColumns="False"
-                                  CanUserResizeColumns="True"
-                                  GridLinesVisibility="Horizontal"
-                                  BorderThickness="1"
-                                  BorderBrush="{DynamicResource OutlineColor}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="{loc:Localize Column_Wire}" Binding="{Binding Name}" Width="50" MinWidth="50" IsReadOnly="True"/>
-                                <DataGridTemplateColumn Header="{loc:Localize Column_From}" Width="150" MinWidth="120">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate DataType="fixture:Wire">
-                                            <ComboBox ItemsSource="{Binding $parent[DataGrid].((vm:MainWindowViewModel)DataContext).EndpointOptions}"
-                                                      SelectedItem="{Binding From, Mode=OneWay}"
-                                                      SelectionChanged="OnWireFromChanged"
-                                                      PlaceholderText="{loc:Localize Placeholder_Endpoint}"
-                                                      HorizontalAlignment="Stretch" Margin="4,2" FontSize="12"
-                                                      MaxDropDownHeight="420">
-                                                <ComboBox.ItemTemplate>
-                                                    <DataTemplate DataType="fixture:WireEndpoint">
-                                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"/>
-                                                            <TextBlock Text="{Binding Detail}" Classes="Label" FontSize="11" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </ComboBox.ItemTemplate>
-                                            </ComboBox>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="{loc:Localize Column_To}" Width="150" MinWidth="120">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate DataType="fixture:Wire">
-                                            <ComboBox ItemsSource="{Binding $parent[DataGrid].((vm:MainWindowViewModel)DataContext).EndpointOptions}"
-                                                      SelectedItem="{Binding To, Mode=OneWay}"
-                                                      SelectionChanged="OnWireToChanged"
-                                                      PlaceholderText="{loc:Localize Placeholder_Endpoint}"
-                                                      HorizontalAlignment="Stretch" Margin="4,2" FontSize="12"
-                                                      MaxDropDownHeight="420">
-                                                <ComboBox.ItemTemplate>
-                                                    <DataTemplate DataType="fixture:WireEndpoint">
-                                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"/>
-                                                            <TextBlock Text="{Binding Detail}" Classes="Label" FontSize="11" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                    </DataTemplate>
-                                                </ComboBox.ItemTemplate>
-                                            </ComboBox>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="{loc:Localize Column_Note}" Binding="{Binding Note}" Width="*" MinWidth="100"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto,*">
+                            <!-- Components between the board and the test hardware, beside the further wires -->
+                            <TextBlock Grid.Row="0" Text="{loc:Localize Header_Components}" Classes="h4" Margin="2,4,0,6"/>
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{loc:Localize Header_Wires}" Classes="h4" Margin="2,4,0,6"/>
+                            <WrapPanel Grid.Row="1" ItemSpacing="8" LineSpacing="6" Margin="0,0,0,8">
+                                <Button Classes="Tool" Content="{loc:Localize Button_AddComponent}" Command="{Binding AddComponentCommand}">
+                                    <shadui:ButtonAssist.Icon>
+                                        <ContentControl Content="{LucideIconContent Plus, 16}" Margin="0,0,8,0"/>
+                                    </shadui:ButtonAssist.Icon>
+                                </Button>
+                                <Button Classes="Tool" Content="{loc:Localize Button_RemoveComponent}" Command="{Binding RemoveComponentCommand}">
+                                    <shadui:ButtonAssist.Icon>
+                                        <ContentControl Content="{LucideIconContent Trash, 16}" Margin="0,0,8,0"/>
+                                    </shadui:ButtonAssist.Icon>
+                                </Button>
+                            </WrapPanel>
+                            <WrapPanel Grid.Row="1" Grid.Column="1" ItemSpacing="8" LineSpacing="6" Margin="0,0,0,8">
+                                <Button Classes="Tool" Content="{loc:Localize Button_AddWire}" Command="{Binding AddWireCommand}"
+                                        ToolTip.Tip="{loc:Localize ToolTip_AddWire}">
+                                    <shadui:ButtonAssist.Icon>
+                                        <ContentControl Content="{LucideIconContent Cable, 16}" Margin="0,0,8,0"/>
+                                    </shadui:ButtonAssist.Icon>
+                                </Button>
+                                <Button Classes="Tool" Content="{loc:Localize Button_RemoveWire}" Command="{Binding RemoveWireCommand}">
+                                    <shadui:ButtonAssist.Icon>
+                                        <ContentControl Content="{LucideIconContent Trash, 16}" Margin="0,0,8,0"/>
+                                    </shadui:ButtonAssist.Icon>
+                                </Button>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{loc:Localize Text_ComponentsHint}" Classes="Label" TextWrapping="Wrap" Margin="2,0,0,8"/>
+                            <DataGrid Grid.Row="3"
+                                      Classes="HorizontalScroll Compact"
+                                      ItemsSource="{Binding Components}"
+                                      SelectedItem="{Binding SelectedComponent, Mode=TwoWay}"
+                                      SelectionMode="Single"
+                                      CanUserSortColumns="False"
+                                      CanUserResizeColumns="True"
+                                      GridLinesVisibility="Horizontal"
+                                      BorderThickness="1"
+                                      BorderBrush="{DynamicResource OutlineColor}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{loc:Localize Column_Designator}" Binding="{Binding Designator}" Width="90" MinWidth="80"/>
+                                    <DataGridTextColumn Header="{loc:Localize Column_Description}" Binding="{Binding Description}" Width="140" MinWidth="100"/>
+                                    <DataGridTextColumn Header="{loc:Localize Column_Terminals}" Binding="{Binding TerminalsText}" Width="110" MinWidth="90"/>
+                                    <DataGridTemplateColumn Header="{loc:Localize Column_OpenTerminals}" Width="90" MinWidth="80" IsReadOnly="True">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="fixture:FixtureComponent">
+                                                <TextBlock Text="{Binding OpenTerminals}" Classes="Cell TrimmedCell" Foreground="{StaticResource MarginalBrush}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="{loc:Localize Column_Note}" Binding="{Binding Note}" Width="*" MinWidth="100"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <DataGrid Grid.Row="3" Grid.Column="1"
+                                      Classes="HorizontalScroll Compact"
+                                      ItemsSource="{Binding Wires}"
+                                      SelectedItem="{Binding SelectedWire, Mode=TwoWay}"
+                                      SelectionMode="Single"
+                                      CanUserSortColumns="False"
+                                      CanUserResizeColumns="True"
+                                      GridLinesVisibility="Horizontal"
+                                      BorderThickness="1"
+                                      BorderBrush="{DynamicResource OutlineColor}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{loc:Localize Column_Wire}" Binding="{Binding Name}" Width="50" MinWidth="50" IsReadOnly="True"/>
+                                    <DataGridTemplateColumn Header="{loc:Localize Column_From}" Width="150" MinWidth="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="fixture:Wire">
+                                                <Button Classes="WireEnd" Classes.Picking="{Binding IsPickingFrom}"
+                                                        Command="{Binding $parent[DataGrid].((vm:MainWindowViewModel)DataContext).PickWireFromCommand}"
+                                                        CommandParameter="{Binding}" ToolTip.Tip="{loc:Localize ToolTip_PickWireEnd}">
+                                                    <Panel>
+                                                        <TextBlock Text="{Binding FromText}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{loc:Localize Placeholder_Endpoint}" Classes="Label" TextTrimming="CharacterEllipsis"
+                                                                   IsVisible="{Binding From, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                                    </Panel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="{loc:Localize Column_To}" Width="150" MinWidth="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="fixture:Wire">
+                                                <Button Classes="WireEnd" Classes.Picking="{Binding IsPickingTo}"
+                                                        Command="{Binding $parent[DataGrid].((vm:MainWindowViewModel)DataContext).PickWireToCommand}"
+                                                        CommandParameter="{Binding}" ToolTip.Tip="{loc:Localize ToolTip_PickWireEnd}">
+                                                    <Panel>
+                                                        <TextBlock Text="{Binding ToText}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{loc:Localize Placeholder_Endpoint}" Classes="Label" TextTrimming="CharacterEllipsis"
+                                                                   IsVisible="{Binding To, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                                    </Panel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="{loc:Localize Column_Note}" Binding="{Binding Note}" Width="*" MinWidth="100"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
                     </Grid>
                 </TabItem>
 
