@@ -471,18 +471,20 @@ public partial class MainWindowViewModel
 
         foreach (var entry in file.Parts.OrderBy(p => p.Kind).ThenBy(p => p.Number))
         {
+            // Stored in KiCad's coordinates, without the rotation of the board
+            var position = new Point2(entry.X, entry.Y).Rotate(BoardRotation);
             var part = new FixturePart
             {
                 Kind = entry.Kind,
                 Number = entry.Number,
                 Type = PartTypes.FirstOrDefault(t => t.Id == entry.Type && t.Kind == entry.Kind)
                        ?? PartTypes.FirstOrDefault(t => t.Kind == entry.Kind),
-                BoardX = entry.X,
-                BoardY = entry.Y
+                BoardX = position.X,
+                BoardY = position.Y
             };
             part.AvailableTypes = TypesOf(entry.Kind);
             if (entry.Kind == FixturePartKind.ToolingPin)
-                part.Anchor = new Point2(entry.X, entry.Y);
+                part.Anchor = position;
             Parts.Add(part);
         }
     }
@@ -490,13 +492,13 @@ public partial class MainWindowViewModel
     private void SaveParts(FixtureFile file)
     {
         file.PartTypes = PartTypes.ToList();
-        file.Parts = Parts.OrderBy(p => p.Kind).ThenBy(p => p.Number).Select(p => new FixturePartEntry
+        file.Parts = Parts.OrderBy(p => p.Kind).ThenBy(p => p.Number).Select(p => (Part: p, Position: Board!.ToKicad(new Point2(p.BoardX, p.BoardY)))).Select(e => new FixturePartEntry
         {
-            Number = p.Number,
-            Kind = p.Kind,
-            Type = p.Type?.Id,
-            X = Math.Round(p.BoardX, 4),
-            Y = Math.Round(p.BoardY, 4)
+            Number = e.Part.Number,
+            Kind = e.Part.Kind,
+            Type = e.Part.Type?.Id,
+            X = Math.Round(e.Position.X, 4),
+            Y = Math.Round(e.Position.Y, 4)
         }).ToList();
     }
 }

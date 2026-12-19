@@ -1223,6 +1223,21 @@ unten</value>
   <data name="ToolTip_BoardFlipped" xml:space="preserve">
     <value>Die Platine liegt mit der Oberseite nach unten im Nadeladapter: Prüfnadeln der Oberseite kommen in die Kontaktträgerplatte unten, die Stifte berühren die Oberseite, die Niederhalter die Unterseite</value>
   </data>
+  <data name="Label_BoardRotation" xml:space="preserve">
+    <value>Drehung der Platine (°)</value>
+  </data>
+  <data name="ToolTip_BoardRotation" xml:space="preserve">
+    <value>Gegen den Uhrzeigersinn, von oben gesehen</value>
+  </data>
+  <data name="ToolTip_RotateBoardLeft" xml:space="preserve">
+    <value>Um 90° gegen den Uhrzeigersinn drehen</value>
+  </data>
+  <data name="ToolTip_RotateBoardRight" xml:space="preserve">
+    <value>Um 90° im Uhrzeigersinn drehen</value>
+  </data>
+  <data name="Report_BoardRotated" xml:space="preserve">
+    <value>Gegenüber KiCad um {0}° gegen den Uhrzeigersinn gedreht, von oben gesehen</value>
+  </data>
   <data name="Report_Orientation" xml:space="preserve">
     <value>Lage der Platine</value>
   </data>

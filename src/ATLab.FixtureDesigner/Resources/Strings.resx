@@ -1223,6 +1223,21 @@ bottom</value>
   <data name="ToolTip_BoardFlipped" xml:space="preserve">
     <value>The board lies in the fixture with its top side down: probes on the top side go into the bottom probe plate, the pins touch the top side, the push rods the bottom side</value>
   </data>
+  <data name="Label_BoardRotation" xml:space="preserve">
+    <value>Board rotation (°)</value>
+  </data>
+  <data name="ToolTip_BoardRotation" xml:space="preserve">
+    <value>Counterclockwise, seen from the top</value>
+  </data>
+  <data name="ToolTip_RotateBoardLeft" xml:space="preserve">
+    <value>Rotate 90° counterclockwise</value>
+  </data>
+  <data name="ToolTip_RotateBoardRight" xml:space="preserve">
+    <value>Rotate 90° clockwise</value>
+  </data>
+  <data name="Report_BoardRotated" xml:space="preserve">
+    <value>Rotated {0}° counterclockwise from KiCad, seen from the top</value>
+  </data>
   <data name="Report_Orientation" xml:space="preserve">
     <value>Board position</value>
   </data>

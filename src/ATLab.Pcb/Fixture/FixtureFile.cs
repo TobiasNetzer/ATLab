@@ -64,6 +64,12 @@ public sealed class FixtureFile
     /// <summary>The board lies upside down in the fixture: its top side faces the bottom plates.</summary>
     public bool IsBoardFlipped { get; set; }
 
+    /// <summary>
+    /// Degrees the board is turned in the fixture from how it is drawn in KiCad, counterclockwise as seen from the top.
+    /// The positions of the probes and parts are stored in KiCad's coordinates, without the rotation.
+    /// </summary>
+    public double BoardRotation { get; set; }
+
     /// <summary>One plate above the board holds the top probes and the push rods; else a top probe plate of its own.</summary>
     public bool IsTopPlateCombined { get; set; }
 

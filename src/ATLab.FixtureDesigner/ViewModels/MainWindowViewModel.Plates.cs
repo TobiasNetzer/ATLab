@@ -248,6 +248,60 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>
+    /// Degrees the board is turned in the fixture from how it is drawn in KiCad, counterclockwise as seen from the top.
+    /// The probes, pins and push rods turn with it; the plates with a fixed size or an imported outline do not.
+    /// </summary>
+    [ObservableProperty] private double _boardRotation;
+
+    partial void OnBoardRotationChanged(double value)
+    {
+        if (!_isLoading && Board is not null)
+            RotateBoard(value);
+    }
+
+    // The buttons turn the board as it is seen: the bottom view is mirrored, so it turns the other way there
+    [RelayCommand(CanExecute = nameof(CanEditProbes))]
+    private void RotateBoardLeft() => BoardRotation = (BoardRotation + (IsTopView ? 90 : -90)) % 360;
+
+    [RelayCommand(CanExecute = nameof(CanEditProbes))]
+    private void RotateBoardRight() => BoardRotation = (BoardRotation + (IsTopView ? -90 : 90)) % 360;
+
+    /// <summary>The turned board has pads of its own: the probes, the parts and the selection move over to it.</summary>
+    private void RotateBoard(double degrees)
+    {
+        var previous = Board!;
+        var board = previous.WithRotation(degrees);
+        Point2 Turn(Point2 p) => previous.ToKicad(p).Rotate(degrees);
+
+        var selectedPad = SelectedPad;
+        var selectedProbe = SelectedProbe;
+        var testPointsOnly = TestPointsOnly;
+
+        Board = board;
+        foreach (var probe in Probes)
+            Resolve(probe, probe.Pad is { } pad ? board.FindPad(pad.Key, Turn(pad.Position)) : null);
+
+        _isSyncingPart = true;
+        try
+        {
+            foreach (var part in Parts)
+                part.MoveTo(Turn(new Point2(part.BoardX, part.BoardY)));
+        }
+        finally
+        {
+            _isSyncingPart = false;
+        }
+
+        ResolveParts();
+        BuildPadRows();
+        TestPointsOnly = testPointsOnly;
+        SelectedPad = selectedPad is null ? null : board.FindPad(selectedPad.Key, Turn(selectedPad.Position));
+        SelectedProbe = selectedProbe;
+        MarkDirty();
+        RunChecks();
+    }
+
+    /// <summary>
     /// One plate above the board holds the top probes and the push rods: the pressure plate, without a top probe plate
     /// and its openings for the push rods. Only makes a difference when there are probes from above.
     /// </summary>
@@ -458,6 +512,7 @@ public partial class MainWindowViewModel
         DefaultProbeType = ProbeTypes.FirstOrDefault();
         SelectedProbeType = null;
         IsBoardFlipped = false;
+        BoardRotation = 0;
         IsTopPlateCombined = false;
         LoadThicknesses(null);
         ResetOutline();
@@ -479,6 +534,7 @@ public partial class MainWindowViewModel
         SelectedProbeType = null;
 
         IsBoardFlipped = file.IsBoardFlipped;
+        BoardRotation = file.BoardRotation;
         IsTopPlateCombined = file.IsTopPlateCombined;
         LoadThicknesses(file.PlateThicknesses);
         LoadOutline(file.PlateOutline, file.OwnPlateOutlines, fixturePath);
@@ -510,6 +566,7 @@ public partial class MainWindowViewModel
         file.ProbeTypes = ProbeTypes.ToList();
         file.DefaultProbeType = DefaultProbeType?.Id;
         file.IsBoardFlipped = IsBoardFlipped;
+        file.BoardRotation = BoardRotation;
         file.IsTopPlateCombined = IsTopPlateCombined;
         file.PlateThicknesses = PlateRows.ToDictionary(r => r.Plate, r => r.Thickness);
         (file.PlateOutline, file.OwnPlateOutlines) = SaveOutline(fixturePath);

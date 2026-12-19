@@ -95,7 +95,7 @@ The column **Reachable** shows from which side a probe can touch the pad: copper
 
 ## Probes tab
 
-The probes of the fixture with their pad, net, side, probe type and position. The position is in millimeters from the **origin**: the drill/place file origin of the board if it is set in KiCad, otherwise the bottom left corner of the board outline. X points right and Y up, **as seen from the top**, also for probes from the bottom.
+The probes of the fixture with their pad, net, side, probe type and position. The position is in millimeters from the **origin**: the drill/place file origin of the board if it is set in KiCad, otherwise the bottom left corner of the board outline, as the board lies in the fixture. X points right and Y up, **as seen from the top**, also for probes from the bottom.
 
 - **Type**: the [probe type](#probe-types); new probes get the **Type for new probes**.
 - **Note**: free text for the build sheet, e.g. "long stroke".
@@ -302,6 +302,8 @@ The list shows every plate with its size and contents (probe holes, openings, pi
 
 **Board upside down** is for a board that lies in the fixture with its top side down. Then the probes on the top side go into the bottom probe plate, the pins touch the top side and the push rods the bottom side.
 
+**Board rotation** turns the board in the fixture, counterclockwise as seen from the top. Enter any angle or use the buttons for quarter turns, which turn the board as shown in the current view. Probes, pins and push rods turn with the board. Plates with a fixed size or an outline from a DXF or SVG file keep their orientation, **Board outline + margin** encloses the turned board, and an outline on a board layer turns with the board. The coordinates in the lists, the build sheet and the plate files are those of the turned board.
+
 **Top probes and push rods in one plate** is for a fixture whose pressure plate also holds the probes from above. It then has no top probe plate and no openings for the push rods; the probes from above get their receptacles in the pressure plate, and the wiring drawing of the build sheet shows the pressure plate. Without probes from above the setting makes no difference.
 
 Problems that prevent making a plate are listed on the [Checks](#checks) tab. The plate files are not written until they are fixed.
@@ -372,7 +374,7 @@ Positions and nets always come from the current board file. The checks compare t
 
 **Build sheet (PDF)…** (`Ctrl+P`) creates a PDF (A4 landscape) in the order of the work:
 
-1. **Information** about fixture and board, including the checksum of the board file, the board position (upside down or not) and how to read the coordinates.
+1. **Information** about fixture and board, including the checksum of the board file, the board position (upside down, rotated) and how to read the coordinates.
 2. **Bill of materials**: every probe type with its receptacle on a line of its own, every part type, the plates with their size and thickness, and the components of the wiring, grouped by description. Probes and parts show quantity, manufacturer and part number.
 3. **Assembly**, once for every side with probes or parts:
    - **Probes**: quantity, probe numbers and plate per type, and the notes of individual probes,

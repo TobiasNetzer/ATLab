@@ -45,7 +45,7 @@ public static class FixtureChecks
         wires ??= [];
         var wiring = FixtureWiringModel.Build(probes, wires);
 
-        CheckPads(probes, results);
+        CheckPads(probes, board, results);
         CheckDuplicates(probes, results);
         CheckShorts(wiring, results);
         CheckUnwired(probes, wiring, results);
@@ -81,7 +81,7 @@ public static class FixtureChecks
 
     private static string SideName(BoardSide side) => Localizer.Get(side == BoardSide.Top ? "Side_Top" : "Side_Bottom");
 
-    private static void CheckPads(IReadOnlyList<Probe> probes, List<CheckResult> results)
+    private static void CheckPads(IReadOnlyList<Probe> probes, Board? board, List<CheckResult> results)
     {
         foreach (var probe in probes)
         {
@@ -106,9 +106,10 @@ public static class FixtureChecks
                     Localizer.Format("Check_NetChanged", probe.Name, probe.PadDisplay, Probe.ShortNetName(probe.SavedNet),
                         probe.ShortNet), [probe]));
 
-            if (probe.SavedPosition is { } saved && saved.DistanceTo(pad.Position) > MoveTolerance)
+            var position = board?.ToKicad(pad.Position) ?? pad.Position;
+            if (probe.SavedPosition is { } saved && saved.DistanceTo(position) > MoveTolerance)
                 results.Add(new(CheckSeverity.Warning,
-                    Localizer.Format("Check_PadMoved", probe.Name, probe.PadDisplay, saved.DistanceTo(pad.Position)), [probe]));
+                    Localizer.Format("Check_PadMoved", probe.Name, probe.PadDisplay, saved.DistanceTo(position)), [probe]));
         }
     }
 

@@ -82,7 +82,7 @@ public partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasBoard), nameof(ShowWelcome), nameof(BoardInfo))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(ReloadBoardCommand),
         nameof(ExportBuildSheetCommand), nameof(AutoAssignCommand), nameof(RenumberCommand), nameof(ExportPlatesCommand),
-        nameof(AddComponentCommand), nameof(AddWireCommand))]
+        nameof(AddComponentCommand), nameof(AddWireCommand), nameof(RotateBoardLeftCommand), nameof(RotateBoardRightCommand))]
     private Board? _board;
 
     public bool HasBoard => Board is not null;
@@ -617,7 +617,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// </summary>
     private void Resolve(Probe probe, Pad? knownPad = null)
     {
-        probe.Pad = knownPad ?? Board?.FindPad(probe.Key, probe.Pad?.Position ?? probe.SavedPosition);
+        probe.Pad = knownPad ?? Board?.FindPad(probe.Key, probe.Pad?.Position ?? probe.SavedPosition?.Rotate(Board.Rotation));
         if (Board is not null && probe.Pad is { } pad)
         {
             var p = Board.ToFixture(pad.Position);
@@ -817,7 +817,7 @@ public partial class MainWindowViewModel : ObservableObject
             LoadPlates(file, path);
             Pinout = pinout;
             BuildPinLists();
-            Board = board;
+            Board = board.WithRotation(BoardRotation);
             FixturePath = path;
             _savedBoardHash = file.BoardHash;
             Name = file.Name;
@@ -909,7 +909,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private void ReplaceBoard(string path)
     {
-        if (ReadBoard(path) is not { } board)
+        if (ReadBoard(path)?.WithRotation(BoardRotation) is not { } board)
             return;
 
         var selected = SelectedPad;
@@ -960,22 +960,24 @@ public partial class MainWindowViewModel : ObservableObject
             TestHardwareDeviceId = Pinout.TestHardware.DeviceId,
             BoardFile = FixtureFile.ToStoredPath(board.FilePath, path),
             BoardHash = board.Hash,
-            Probes = Probes.OrderBy(p => p.Number).Select(p => new ProbeEntry
+            Probes = Probes.OrderBy(p => p.Number).Select(p => (Probe: p, Position: KicadPosition(p))).Select(e => new ProbeEntry
             {
-                Number = p.Number,
-                Reference = p.Reference,
-                Pad = p.PadNumber,
-                Side = p.Side,
-                Pin = p.Pin?.Pin,
-                Note = p.Note,
-                WiringNote = p.WiringNote,
-                ProbeType = p.Type?.Id,
+                Number = e.Probe.Number,
+                Reference = e.Probe.Reference,
+                Pad = e.Probe.PadNumber,
+                Side = e.Probe.Side,
+                Pin = e.Probe.Pin?.Pin,
+                Note = e.Probe.Note,
+                WiringNote = e.Probe.WiringNote,
+                ProbeType = e.Probe.Type?.Id,
                 // A probe whose pad disappeared keeps what was known about it
-                Net = p.Pad?.Net ?? p.SavedNet,
-                X = p.Pad?.Position.X ?? p.SavedPosition?.X ?? 0,
-                Y = p.Pad?.Position.Y ?? p.SavedPosition?.Y ?? 0
+                Net = e.Probe.Pad?.Net ?? e.Probe.SavedNet,
+                X = Math.Round(e.Position.X, 6),
+                Y = Math.Round(e.Position.Y, 6)
             }).ToList()
         };
+        Point2 KicadPosition(Probe p) => p.Pad is { } pad ? board.ToKicad(pad.Position) : p.SavedPosition ?? default;
+
         SavePlates(file, path);
         SaveWiring(file);
 
@@ -993,7 +995,7 @@ public partial class MainWindowViewModel : ObservableObject
         foreach (var probe in Probes.Where(p => p.Pad is not null))
         {
             probe.SavedNet = probe.Pad!.Net;
-            probe.SavedPosition = probe.Pad.Position;
+            probe.SavedPosition = board.ToKicad(probe.Pad.Position);
         }
 
         _savedBoardHash = board.Hash;

@@ -83,6 +83,7 @@ public partial class Probe : ObservableObject, IBoardMarker
     /// <summary>Net and position from the fixture file, to notice changes of the board.</summary>
     public string SavedNet { get; set; } = string.Empty;
 
+    /// <summary>In KiCad's coordinates, whatever the rotation of the board in the fixture.</summary>
     public Point2? SavedPosition { get; set; }
 
     public string Net => Pad?.Net ?? SavedNet;

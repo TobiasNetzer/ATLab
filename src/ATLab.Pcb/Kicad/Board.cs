@@ -39,12 +39,21 @@ public readonly record struct Point2(double X, double Y)
     /// </summary>
     public Point2 Rotate(double degrees)
     {
+        // Quarter turns are exact, so what is parallel to an axis stays so
+        degrees %= 360;
+        if (degrees < 0)
+            degrees += 360;
         if (degrees == 0)
             return this;
 
         var a = degrees * Math.PI / 180;
-        var cos = Math.Cos(a);
-        var sin = Math.Sin(a);
+        var (sin, cos) = degrees switch
+        {
+            90 => (1, 0),
+            180 => (0, -1),
+            270 => (-1, 0),
+            _ => (Math.Sin(a), Math.Cos(a))
+        };
         return new Point2(X * cos + Y * sin, -X * sin + Y * cos);
     }
 }
@@ -112,6 +121,25 @@ public sealed class Pad
     public double MinSize => Math.Min(Width, Height);
 
     public bool HasNet => Net.Length > 0 && !Net.StartsWith("unconnected-", StringComparison.Ordinal);
+
+    /// <summary>The pad on a turned board, as a pad of the turned footprint.</summary>
+    internal Pad Turned(Footprint footprint, double degrees) => new()
+    {
+        Footprint = footprint,
+        Number = Number,
+        Kind = Kind,
+        Shape = Shape,
+        Position = Position.Rotate(degrees),
+        Width = Width,
+        Height = Height,
+        Rotation = Rotation + degrees,
+        Drill = Drill,
+        Net = Net,
+        HasTopCopper = HasTopCopper,
+        HasBottomCopper = HasBottomCopper,
+        HasTopMaskOpening = HasTopMaskOpening,
+        HasBottomMaskOpening = HasBottomMaskOpening
+    };
 
     public static string PadKeyOf(string reference, string number) => $"{reference}:{number}";
 
@@ -199,7 +227,24 @@ public sealed record BoardGraphic(string Layer, IReadOnlyList<Point2> Points, do
 
 /// <summary>Text on a board layer, e.g. a reference designator on the silkscreen.</summary>
 public sealed record BoardText(string Layer, string Text, Point2 Position, double Height, double Angle, bool Mirrored, int HorizontalAlignment,
-    int VerticalAlignment = 0);
+    int VerticalAlignment = 0)
+{
+    /// <summary>
+    /// The text on a turned board. One that would be upside down is turned over in its place, so it stays readable as
+    /// in KiCad.
+    /// </summary>
+    internal BoardText Turned(double degrees)
+    {
+        var angle = (Angle + degrees) % 360;
+        if (angle < 0)
+            angle += 360;
+
+        var text = this with { Position = Position.Rotate(degrees), Angle = angle };
+        return angle is > 90 and <= 270
+            ? text with { Angle = angle - 180, HorizontalAlignment = -HorizontalAlignment, VerticalAlignment = -VerticalAlignment }
+            : text;
+    }
+}
 
 /// <summary>What was read from a KiCad board file.</summary>
 public sealed class Board
@@ -293,6 +338,67 @@ public sealed class Board
     public Point2 Origin { get; set; }
 
     public bool IsOriginFromFile { get; set; }
+
+    /// <summary>Degrees the board is turned from how it is drawn in KiCad, counterclockwise as seen from the top.</summary>
+    public double Rotation { get; private init; }
+
+    /// <summary>The board as read from the file, when this one is turned.</summary>
+    private Board? _unrotated;
+
+    /// <summary>A position of this board as it is in the KiCad file.</summary>
+    public Point2 ToKicad(Point2 boardPoint) => boardPoint.Rotate(-Rotation);
+
+    /// <summary>
+    /// The board turned by an angle from how it is drawn in KiCad, whatever its angle is now. It turns about the zero
+    /// point of the KiCad coordinates, which does not move when the board is changed. An origin set in KiCad turns with
+    /// the board; otherwise it is the bottom left corner of the turned board.
+    /// </summary>
+    public Board WithRotation(double degrees)
+    {
+        var source = _unrotated ?? this;
+        if (degrees % 360 == 0)
+            return source;
+
+        Point2 Turn(Point2 p) => p.Rotate(degrees);
+        var board = new Board
+        {
+            FilePath = source.FilePath,
+            FormatVersion = source.FormatVersion,
+            GeneratorVersion = source.GeneratorVersion,
+            Title = source.Title,
+            Revision = source.Revision,
+            Company = source.Company,
+            Hash = source.Hash,
+            Rotation = degrees,
+            _unrotated = source
+        };
+
+        foreach (var f in source.Footprints)
+        {
+            var footprint = new Footprint
+            {
+                Reference = f.Reference,
+                Value = f.Value,
+                Library = f.Library,
+                Side = f.Side,
+                Position = Turn(f.Position),
+                Rotation = f.Rotation + degrees
+            };
+            footprint.Pads.AddRange(f.Pads.Select(p => p.Turned(footprint, degrees)));
+            footprint.CourtyardEdges.AddRange(f.CourtyardEdges.Select(e => (Turn(e.A), Turn(e.B))));
+            board.Footprints.Add(footprint);
+        }
+
+        board.Outline.AddRange(source.Outline.Select(line => line.Select(Turn).ToList()));
+        board.Holes.AddRange(source.Holes.Select(h => h with { Position = Turn(h.Position) }));
+        board.Graphics.AddRange(source.Graphics.Select(g => g with { Points = g.Points.Select(Turn).ToList() }));
+        board.Texts.AddRange(source.Texts.Select(t => t.Turned(degrees)));
+
+        board.IsOriginFromFile = source.IsOriginFromFile;
+        var bounds = board.Bounds;
+        board.Origin = source.IsOriginFromFile ? Turn(source.Origin) : new Point2(bounds.MinX, bounds.MaxY);
+        return board;
+    }
 
     public IEnumerable<Pad> Pads => Footprints.SelectMany(f => f.Pads);
 

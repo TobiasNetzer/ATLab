@@ -99,7 +99,7 @@ Die Spalte **Erreichbar** zeigt, von welcher Seite eine Prüfnadel das Pad berü
 
 ## Registerkarte Prüfnadeln
 
-Die Prüfnadeln des Nadeladapters mit Pad, Netz, Seite, Nadeltyp und Position. Die Position ist in Millimetern vom **Ursprung** angegeben: dem Bohr-/Bestückungsursprung der Platine, wenn er in KiCad gesetzt ist, sonst der linken unteren Ecke des Platinenumrisses. X zeigt nach rechts und Y nach oben, **von oben gesehen**, auch für Prüfnadeln von unten.
+Die Prüfnadeln des Nadeladapters mit Pad, Netz, Seite, Nadeltyp und Position. Die Position ist in Millimetern vom **Ursprung** angegeben: dem Bohr-/Bestückungsursprung der Platine, wenn er in KiCad gesetzt ist, sonst der linken unteren Ecke des Platinenumrisses, so wie die Platine im Nadeladapter liegt. X zeigt nach rechts und Y nach oben, **von oben gesehen**, auch für Prüfnadeln von unten.
 
 - **Typ**: der [Nadeltyp](#nadeltypen); neue Prüfnadeln bekommen den **Typ für neue Prüfnadeln**.
 - **Bemerkung**: freier Text für das Aufbaublatt, z. B. „langer Hub“.
@@ -306,6 +306,8 @@ Die Liste zeigt jede Platte mit Größe und Inhalt (Nadelbohrungen, Durchbrüche
 
 **Platine kopfüber** gilt für eine Platine, die mit der Oberseite nach unten im Nadeladapter liegt. Dann kommen die Prüfnadeln der Oberseite in die Kontaktträgerplatte unten, die Stifte berühren die Oberseite und die Niederhalter die Unterseite.
 
+**Drehung der Platine** dreht die Platine im Nadeladapter, von oben gesehen gegen den Uhrzeigersinn. Möglich ist jeder Winkel, die Schaltflächen drehen um jeweils 90°, so wie es die aktuelle Ansicht zeigt. Prüfnadeln, Stifte und Niederhalter drehen sich mit. Platten mit fester Größe oder einem Umriss aus einer DXF- oder SVG-Datei behalten ihre Ausrichtung, **Platinenumriss + Rand** umschließt die gedrehte Platine, und ein Umriss auf einer Platinenlage dreht sich mit. Die Koordinaten in den Listen, im Aufbaublatt und in den Plattendateien gelten für die gedrehte Platine.
+
 **Prüfnadeln oben und Niederhalter in einer Platte** gilt für einen Nadeladapter, dessen Niederhalterplatte auch die Prüfnadeln von oben trägt. Er hat dann keine Kontaktträgerplatte oben und keine Durchbrüche für die Niederhalter; die Prüfnadeln von oben bekommen ihre Hülsen in der Niederhalterplatte, und die Verdrahtungszeichnung des Aufbaublatts zeigt die Niederhalterplatte. Ohne Prüfnadeln von oben macht die Einstellung keinen Unterschied.
 
 Probleme, die die Fertigung einer Platte verhindern, stehen auf der Registerkarte [Prüfungen](#prüfungen). Solange sie bestehen, werden die Plattendateien nicht geschrieben.
@@ -376,7 +378,7 @@ Positionen und Netze kommen immer aus der aktuellen Platinendatei. Die Prüfunge
 
 **Aufbaublatt (PDF)…** (`Strg+P`) erstellt ein PDF (A4 quer) in der Reihenfolge der Arbeit:
 
-1. **Angaben** zu Nadeladapter und Platine: unter anderem die Prüfsumme der Platinendatei, die Lage der Platine (kopfüber oder nicht) und wie die Koordinaten zu lesen sind.
+1. **Angaben** zu Nadeladapter und Platine: unter anderem die Prüfsumme der Platinendatei, die Lage der Platine (kopfüber, gedreht) und wie die Koordinaten zu lesen sind.
 2. **Stückliste**: jeder Nadeltyp mit seiner Hülse in einer eigenen Zeile, jeder Teiletyp, die Platten mit Größe und Dicke sowie die Bauteile der Verdrahtung, nach Beschreibung zusammengefasst. Bei Prüfnadeln und Teilen stehen Anzahl, Hersteller und Teilenummer dabei.
 3. **Montage**, einmal für jede Seite mit Prüfnadeln oder Teilen:
    - **Prüfnadeln**: Anzahl, Nummern und Platte der Prüfnadeln je Typ sowie die Bemerkungen einzelner Prüfnadeln,

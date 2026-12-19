@@ -415,8 +415,13 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
             Fact(col, L("Report_FixtureName"), data.Name);
             Fact(col, L("Report_FixtureFile"), data.FixtureFile is null ? L("Text_Unsaved") : Path.GetFileName(data.FixtureFile));
             Fact(col, L("Report_Author"), data.Author);
+            var orientation = new List<string>();
             if (data.IsBoardFlipped)
-                Fact(col, L("Report_Orientation"), L("Report_BoardFlipped"));
+                orientation.Add(L("Report_BoardFlipped"));
+            if (data.Board.Rotation % 360 != 0)
+                orientation.Add(Localizer.Format("Report_BoardRotated", data.Board.Rotation.ToString("0.###", CultureInfo.CurrentCulture)));
+            if (orientation.Count > 0)
+                Fact(col, L("Report_Orientation"), string.Join("\n", orientation));
             Fact(col, L("Report_Adapter"), $"{data.Pinout.TestHardware.Name} ({data.Pinout.TestHardware.DeviceId})");
             Fact(col, L("Report_ProbeCount"), Localizer.Format("Text_ProbeCount", data.Probes.Count,
                 data.Probes.Count(p => p.Side == BoardSide.Top), data.Probes.Count(p => p.Side == BoardSide.Bottom)));

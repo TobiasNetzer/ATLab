@@ -1364,6 +1364,19 @@
                                 <TextBlock Text="{loc:Localize Text_PlatesHint}" Classes="Label" TextWrapping="Wrap" Margin="0,0,0,4"/>
                                 <CheckBox Content="{loc:Localize Label_BoardFlipped}" IsChecked="{Binding IsBoardFlipped}"
                                           ToolTip.Tip="{loc:Localize ToolTip_BoardFlipped}"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{loc:Localize Label_BoardRotation}" Classes="FormLabel"/>
+                                    <TextBox Classes="Number Numeric" Text="{Binding BoardRotation, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:NumberConverter.Instance}}"
+                                             ToolTip.Tip="{loc:Localize ToolTip_BoardRotation}"/>
+                                    <Button Command="{Binding RotateBoardLeftCommand}" ToolTip.Tip="{loc:Localize ToolTip_RotateBoardLeft}"
+                                            AutomationProperties.Name="{loc:Localize ToolTip_RotateBoardLeft}">
+                                        <ContentControl Content="{LucideIconContent RotateCcw, 16}"/>
+                                    </Button>
+                                    <Button Command="{Binding RotateBoardRightCommand}" ToolTip.Tip="{loc:Localize ToolTip_RotateBoardRight}"
+                                            AutomationProperties.Name="{loc:Localize ToolTip_RotateBoardRight}">
+                                        <ContentControl Content="{LucideIconContent RotateCw, 16}"/>
+                                    </Button>
+                                </StackPanel>
                                 <CheckBox Content="{loc:Localize Label_TopPlateCombined}" IsChecked="{Binding IsTopPlateCombined}"
                                           ToolTip.Tip="{loc:Localize ToolTip_TopPlateCombined}" Margin="0,0,0,6"/>
                                 <Grid ColumnDefinitions="180,130,110,*" ColumnSpacing="8">
