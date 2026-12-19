@@ -204,7 +204,7 @@ Besides the probes, a fixture needs pins that position and hold the board:
 | **Support pin** (S) | Moving plate | The board rests on it, so it does not bend under the probes |
 | **Push rod** (R) | Pressure plate | Presses the board down onto the probes |
 
-Click the button of a kind (**Tooling pin**, **Pre-centering pin**, **Support pin**, **Push rod**) and click on the board to place it; each click places another one until you press `Esc` or click the button again. Drag a part to move it, or type its **X** and **Y** in the list.
+Click the button of a kind (**Tooling pin**, **Pre-centering pin**, **Support pin**, **Push rod**) and click on the board to place it; each click places another one until you press `Esc` or click the button again. While you place parts, **Type to place** beside the buttons selects the type the next click places; every kind keeps its last choice until you open another fixture. The type of a placed part can be changed in the list. Drag a part to move it, or type its **X** and **Y** in the list.
 
 - A **tooling pin** goes into a hole: click on or next to a hole of the board, and the pin snaps into it. When dragged, it snaps into the nearest hole, or back into its hole if there is none nearby.
 - A **pre-centering pin** snaps beside the board edge, the **Edge gap** of its type away from it, so the board drops in freely.

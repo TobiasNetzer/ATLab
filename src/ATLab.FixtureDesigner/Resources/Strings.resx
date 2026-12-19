@@ -949,6 +949,12 @@ Fix the spacing, probe types or tooling pins, see Checks.</value>
   <data name="Text_NewPartType" xml:space="preserve">
     <value>New type</value>
   </data>
+  <data name="Label_PlacingType" xml:space="preserve">
+    <value>Type to place</value>
+  </data>
+  <data name="ToolTip_PlacingType" xml:space="preserve">
+    <value>Type that the next click on the board places.</value>
+  </data>
   <data name="Status_Placing" xml:space="preserve">
     <value>Click on the board to place a {0}; Esc ends.</value>
   </data>

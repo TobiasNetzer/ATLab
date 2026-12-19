@@ -949,6 +949,12 @@ Abstände, Nadeltypen oder Fangstifte korrigieren, siehe Prüfungen.</value>
   <data name="Text_NewPartType" xml:space="preserve">
     <value>Neuer Typ</value>
   </data>
+  <data name="Label_PlacingType" xml:space="preserve">
+    <value>Typ zum Setzen</value>
+  </data>
+  <data name="ToolTip_PlacingType" xml:space="preserve">
+    <value>Typ, den der nächste Klick auf die Platine setzt.</value>
+  </data>
   <data name="Status_Placing" xml:space="preserve">
     <value>Auf die Platine klicken, um einen {0} zu setzen; Esc beendet.</value>
   </data>

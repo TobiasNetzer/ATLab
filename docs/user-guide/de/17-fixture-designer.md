@@ -208,7 +208,7 @@ Neben den Prüfnadeln braucht ein Nadeladapter Stifte, die die Platine ausrichte
 | **Stützstift** (S) | Andruckplatte | Die Platine liegt auf ihm auf, damit sie sich unter den Prüfnadeln nicht durchbiegt |
 | **Niederhalter** (R) | Niederhalterplatte | Drückt die Platine auf die Prüfnadeln |
 
-Die Schaltfläche einer Art (**Fangstift**, **Vorzentrierungsstift**, **Stützstift**, **Niederhalter**) anklicken und auf die Platine klicken, um ein Teil zu setzen; jeder Klick setzt ein weiteres, bis `Esc` gedrückt oder die Schaltfläche erneut angeklickt wird. Ein Teil wird durch Ziehen verschoben oder durch Eingabe von **X** und **Y** in der Liste.
+Die Schaltfläche einer Art (**Fangstift**, **Vorzentrierungsstift**, **Stützstift**, **Niederhalter**) anklicken und auf die Platine klicken, um ein Teil zu setzen; jeder Klick setzt ein weiteres, bis `Esc` gedrückt oder die Schaltfläche erneut angeklickt wird. Während des Setzens legt **Typ zum Setzen** neben den Schaltflächen fest, welchen Typ der nächste Klick setzt; für jede Art bleibt die letzte Auswahl erhalten, bis ein anderer Nadeladapter geöffnet wird. Der Typ eines gesetzten Teils lässt sich in der Liste ändern. Ein Teil wird durch Ziehen verschoben oder durch Eingabe von **X** und **Y** in der Liste.
 
 - Ein **Fangstift** gehört in eine Bohrung: auf oder neben eine Bohrung der Platine klicken, der Stift springt hinein. Beim Ziehen springt er in die nächste Bohrung oder, wenn keine in der Nähe ist, zurück in seine.
 - Ein **Vorzentrierungsstift** springt neben die Platinenkante, mit dem **Kantenabstand** seines Typs, damit die Platine frei hineinfällt.

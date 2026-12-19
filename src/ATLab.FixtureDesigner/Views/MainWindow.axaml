@@ -1119,6 +1119,18 @@
                                     <ContentControl Content="{LucideIconContent Trash, 16}" Margin="0,0,8,0"/>
                                 </shadui:ButtonAssist.Icon>
                             </Button>
+                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="8,0,0,0" IsVisible="{Binding IsPlacing}">
+                                <TextBlock Text="{loc:Localize Label_PlacingType}" Classes="FormLabel"/>
+                                <ComboBox ItemsSource="{Binding PlacingTypes}" SelectedItem="{Binding PlacingType, Mode=TwoWay}" MinWidth="180"
+                                          PlaceholderText="{loc:Localize Placeholder_PartType}"
+                                          ToolTip.Tip="{loc:Localize ToolTip_PlacingType}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate DataType="pcbfix:PartType">
+                                            <TextBlock Text="{Binding Name}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
                         </WrapPanel>
                         <TextBlock Grid.Row="1" Text="{loc:Localize Text_PartsHint}" Classes="Label" TextWrapping="Wrap" Margin="2,0,0,8"/>
                         <DataGrid Grid.Row="2"

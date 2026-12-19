@@ -86,6 +86,62 @@ public partial class MainWindowViewModel
     public bool IsPlacingSupportPin => PlacingKind == FixturePartKind.SupportPin;
     public bool IsPlacingPushRod => PlacingKind == FixturePartKind.PushRod;
 
+    /// <summary>The type last chosen for placing, per kind; only for this session, not part of the file.</summary>
+    private readonly Dictionary<FixturePartKind, PartType> _placingTypes = [];
+
+    /// <summary>The types a click on the board can place: those of the kind being placed.</summary>
+    public IReadOnlyList<PartType> PlacingTypes { get; private set; } = [];
+
+    private PartType? _placingType;
+
+    /// <summary>The type a click on the board places.</summary>
+    public PartType? PlacingType
+    {
+        get => _placingType;
+        set
+        {
+            // The dropdown reports null while its list changes; that is no choice of the user
+            if (value is null || value == _placingType || PlacingKind is not { } kind || value.Kind != kind)
+                return;
+
+            _placingTypes[kind] = value;
+            _placingType = value;
+            OnPropertyChanged();
+            ShowPlacingStatus();
+        }
+    }
+
+    partial void OnPlacingKindChanged(FixturePartKind? value) => UpdatePlacingTypes();
+
+    /// <summary>The types for placing, with the last choice for the kind, or its first type if that is gone.</summary>
+    private void UpdatePlacingTypes()
+    {
+        var types = PlacingKind is { } kind ? TypesOf(kind) : [];
+        if (types.SequenceEqual(PlacingTypes))
+            return;
+
+        // Null in between, so that the dropdown takes the type over again after its list has changed
+        _placingType = null;
+        OnPropertyChanged(nameof(PlacingType));
+        PlacingTypes = types;
+        OnPropertyChanged(nameof(PlacingTypes));
+        _placingType = PlacingKind is { } placing && _placingTypes.TryGetValue(placing, out var last) && types.Contains(last)
+            ? last
+            : types.FirstOrDefault();
+        OnPropertyChanged(nameof(PlacingType));
+        ShowPlacingStatus();
+    }
+
+    private void ShowPlacingStatus()
+    {
+        if (PlacingKind is not { } kind)
+            return;
+
+        var type = PlacingType;
+        SetStatus(() => Localizer.Format("Status_Placing",
+            Localizer.Get(FixturePart.KindKey(kind)) + (type is null ? string.Empty : $" ({type.Name})")));
+    }
+
     public bool HasParts => Parts.Count > 0;
 
     private void InitializeParts()
@@ -123,14 +179,30 @@ public partial class MainWindowViewModel
 
     private void TogglePlacing(FixturePartKind kind)
     {
-        PlacingKind = PlacingKind == kind || Board is null ? null : kind;
-        if (PlacingKind is { } placing)
-            SetStatus(() => Localizer.Format("Status_Placing", Localizer.Get(FixturePart.KindKey(placing))));
+        if (PlacingKind == kind || Board is null)
+        {
+            PlacingKind = null;
+            return;
+        }
+
+        EnsureType(kind);
+        PlacingKind = kind;
+        ShowPlacingStatus();
+    }
+
+    /// <summary>A fixture without a type of this kind gets the one of the library.</summary>
+    private void EnsureType(FixturePartKind kind)
+    {
+        if (PartTypes.Any(t => t.Kind == kind) || LibraryPartTypes.FirstOrDefault(t => t.Kind == kind) is not { } libraryType)
+            return;
+
+        PartTypes.Add(libraryType.Copy());
+        MarkDirty();
     }
 
     /// <summary>
-    /// A click on the board in place mode: a new part of the chosen kind, with the first type of that kind. A tooling pin
-    /// needs a hole near the click.
+    /// A click on the board in place mode: a new part of the chosen kind, with the type chosen for it. A tooling pin needs
+    /// a hole near the click.
     /// </summary>
     [RelayCommand]
     private void PlaceAt(Point2 boardPoint)
@@ -144,15 +216,12 @@ public partial class MainWindowViewModel
             return;
         }
 
-        // A fixture without a type of this kind gets the one of the library
-        if (PartTypes.All(t => t.Kind != kind) && LibraryPartTypes.FirstOrDefault(t => t.Kind == kind) is { } libraryType)
-            PartTypes.Add(libraryType.Copy());
-
+        EnsureType(kind);
         var part = new FixturePart
         {
             Kind = kind,
             Number = Parts.Where(p => p.Kind == kind).Select(p => p.Number).DefaultIfEmpty(0).Max() + 1,
-            Type = PartTypes.FirstOrDefault(t => t.Kind == kind)
+            Type = PlacingType
         };
         part.AvailableTypes = TypesOf(kind);
         part.MoveTo(boardPoint);
@@ -161,7 +230,8 @@ public partial class MainWindowViewModel
         Parts.Add(part);
         SelectedPart = part;
         AfterPartsChanged();
-        SetStatus(() => Localizer.Format("Status_PartPlaced", part.Name, Localizer.Get(FixturePart.KindKey(kind))));
+        SetStatus(() => Localizer.Format("Status_PartPlaced", part.Name,
+            Localizer.Get(FixturePart.KindKey(kind)) + (part.Type is { } type ? $", {type.Name}" : string.Empty)));
     }
 
     /// <summary>A part was dragged: a tooling pin snaps into a hole, a pre-centering pin to the board edge again.</summary>
@@ -329,6 +399,7 @@ public partial class MainWindowViewModel
     {
         foreach (var part in Parts)
             part.AvailableTypes = TypesOf(part.Kind);
+        UpdatePlacingTypes();
     }
 
     private void OnPartTypeChanged(object? sender, PropertyChangedEventArgs e)
@@ -448,6 +519,7 @@ public partial class MainWindowViewModel
     private void ResetParts()
     {
         PlacingKind = null;
+        _placingTypes.Clear();
         SelectedPart = null;
         Parts.Clear();
         PartTypes.Clear();
@@ -461,6 +533,7 @@ public partial class MainWindowViewModel
     private void LoadParts(FixtureFile file)
     {
         PlacingKind = null;
+        _placingTypes.Clear();
         SelectedPart = null;
         Parts.Clear();
         PartTypes.Clear();
