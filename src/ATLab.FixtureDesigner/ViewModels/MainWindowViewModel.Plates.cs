@@ -247,6 +247,15 @@ public partial class MainWindowViewModel
         RunChecks();
     }
 
+    /// <summary>Height of the tallest component on the side the push rods press on, in mm; 0 if not entered.</summary>
+    [ObservableProperty] private double _tallestComponent;
+
+    partial void OnTallestComponentChanged(double value)
+    {
+        MarkDirty();
+        RunChecks();
+    }
+
     /// <summary>
     /// Degrees the board is turned in the fixture from how it is drawn in KiCad, counterclockwise as seen from the top.
     /// The probes, pins and push rods turn with it; the plates with a fixed size or an imported outline do not.
@@ -513,6 +522,7 @@ public partial class MainWindowViewModel
         SelectedProbeType = null;
         IsBoardFlipped = false;
         BoardRotation = 0;
+        TallestComponent = 0;
         IsTopPlateCombined = false;
         LoadThicknesses(null);
         ResetOutline();
@@ -535,6 +545,7 @@ public partial class MainWindowViewModel
 
         IsBoardFlipped = file.IsBoardFlipped;
         BoardRotation = file.BoardRotation;
+        TallestComponent = file.TallestComponent;
         IsTopPlateCombined = file.IsTopPlateCombined;
         LoadThicknesses(file.PlateThicknesses);
         LoadOutline(file.PlateOutline, file.OwnPlateOutlines, fixturePath);
@@ -567,6 +578,7 @@ public partial class MainWindowViewModel
         file.DefaultProbeType = DefaultProbeType?.Id;
         file.IsBoardFlipped = IsBoardFlipped;
         file.BoardRotation = BoardRotation;
+        file.TallestComponent = TallestComponent;
         file.IsTopPlateCombined = IsTopPlateCombined;
         file.PlateThicknesses = PlateRows.ToDictionary(r => r.Plate, r => r.Thickness);
         (file.PlateOutline, file.OwnPlateOutlines) = SaveOutline(fixturePath);

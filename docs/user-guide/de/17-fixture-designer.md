@@ -214,6 +214,8 @@ Die Schaltfläche einer Art (**Fangstift**, **Vorzentrierungsstift**, **Stützst
 - Ein **Vorzentrierungsstift** springt neben die Platinenkante, mit dem **Kantenabstand** seines Typs, damit die Platine frei hineinfällt.
 - **Stützstifte** und **Niederhalter** bleiben, wo sie gesetzt werden.
 
+Die Platinendatei enthält keine Bauteilhöhen. Haben Ihre Niederhalter einen dickeren Schaft, tragen Sie unter **Höchstes Bauteil** ein, wie hoch das höchste Bauteil auf der Seite ist, auf die sie drücken. Damit können die Prüfungen feststellen, ob der Schaft über die Bauteile passt: Die **Länge dünnes Ende** des Niederhalters muss größer sein. Prüfen Sie den Wert, wenn Sie **Platine kopfüber** ändern, denn dann drücken die Niederhalter auf die andere Seite.
+
 ### Teiletypen
 
 Die Liste **Typen** unter den Teilen funktioniert wie die Nadeltypen: **Typ hinzufügen**, **Aus Bibliothek**, **In Bibliothek speichern** und **Entfernen**. Jeder Typ hat eine **Art**; ein Teil kann nur einen Typ seiner Art bekommen. Alle Maße sind in Millimetern angegeben.
@@ -276,7 +278,8 @@ Die Prüfungen laufen nach jeder Änderung. Die Registerkarte **Prüfungen** lis
 | Warnung | Das Pad ist **kleiner** als das minimale Pad des Nadeltyps. |
 | Warnung | Eine Prüfnadel liegt **auf oder nahe einem anderen Bauteil** ihrer Seite: näher an seiner Bauteilfläche als der Freiraum des Nadeltyps. Der Footprint des kontaktierten Pads selbst zählt nicht. |
 | Warnung | Ein Teil liegt **näher an einem Bauteil** als der Freiraum seines Typs. |
-| Warnung | **Schaft oder Schulter** eines Teils ragen über ein Bauteil. Die Bauteilhöhen sind nicht bekannt; prüfen Sie daher, ob das Bauteil niedriger ist. |
+| Warnung | Der **Schaft** eines Niederhalters ragt über ein Bauteil, und **Höchstes Bauteil** ist nicht eingetragen oder nicht kleiner als die Länge des dünnen Endes. |
+| Warnung | Die **Schulter** eines Fangstifts ragt in ein Bauteil hinein, sodass die Platine womöglich nicht plan aufliegt. |
 | Warnung | Eine **Platte lässt sich nicht für den 3D-Druck fertigen**, z. B. weil ein gedrucktes Teil in einer Tasche steht. Die normalen Plattendateien sind davon nicht betroffen. |
 | Warnung | Der Durchbruch eines Niederhalters in der Kontaktträgerplatte oben ist **enger als sein Schaft**, nur das dünne Ende passt hindurch. |
 | Warnung | Die Platine **läge schief**: Die Schultern der Fangstifte und die Stützstifte tragen sie in unterschiedlicher Höhe. Das wird nur geprüft, wenn ein Fangstift eine Schulter hat. |

@@ -1232,6 +1232,12 @@ unten</value>
   <data name="ToolTip_BoardFlipped" xml:space="preserve">
     <value>Die Platine liegt mit der Oberseite nach unten im Nadeladapter: Prüfnadeln der Oberseite kommen in die Kontaktträgerplatte unten, die Stifte berühren die Oberseite, die Niederhalter die Unterseite</value>
   </data>
+  <data name="Label_TallestComponent" xml:space="preserve">
+    <value>Höchstes Bauteil (mm)</value>
+  </data>
+  <data name="ToolTip_TallestComponent" xml:space="preserve">
+    <value>Auf der Seite, auf die die Niederhalter drücken; 0 = unbekannt</value>
+  </data>
   <data name="Label_BoardRotation" xml:space="preserve">
     <value>Drehung der Platine (°)</value>
   </data>
@@ -1541,8 +1547,14 @@ unten</value>
   <data name="Check_RodOpeningBody" xml:space="preserve">
     <value>{0}: Der Durchbruch (Ø {1} mm) ist enger als der Schaft (Ø {2} mm); nur das dünne Ende passt hindurch.</value>
   </data>
+  <data name="Check_BodyHeightUnknown" xml:space="preserve">
+    <value>{0}: Der Schaft (Ø {1} mm) ragt über {2}. Zum Prüfen die Höhe des höchsten Bauteils in der Registerkarte Mechanik eintragen.</value>
+  </data>
   <data name="Check_BodyOverComponent" xml:space="preserve">
-    <value>{0}: Schaft oder Schulter (Ø {1} mm) ragen über {2}; bitte prüfen, ob das Bauteil niedriger ist.</value>
+    <value>{0}: Der Schaft (Ø {1} mm) ragt über {2} und beginnt {3} mm über der Platine, das höchste Bauteil ist aber {4} mm hoch.</value>
+  </data>
+  <data name="Check_ShoulderOnComponent" xml:space="preserve">
+    <value>{0}: Die Schulter (Ø {1} mm) ragt in {2} hinein, die Platine liegt dort womöglich nicht plan auf.</value>
   </data>
   <data name="Check_ShoulderTooSmall" xml:space="preserve">
     <value>{0}: Die Schulter (Ø {1} mm) ist nicht breiter als die Bohrung von {2} (Ø {3} mm), die Platine kann also nicht aufliegen.</value>

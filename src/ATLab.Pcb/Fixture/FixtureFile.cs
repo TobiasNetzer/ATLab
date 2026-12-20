@@ -73,6 +73,12 @@ public sealed class FixtureFile
     /// <summary>One plate above the board holds the top probes and the push rods; else a top probe plate of its own.</summary>
     public bool IsTopPlateCombined { get; set; }
 
+    /// <summary>
+    /// Height of the tallest component on the side the push rods press on, in mm; 0 if not entered. The board file has no
+    /// component heights, so the check of the push rod bodies needs it.
+    /// </summary>
+    public double TallestComponent { get; set; }
+
     /// <summary>Thickness of each plate in the STEP files, in mm; a plate not listed has the default.</summary>
     public Dictionary<FixturePlate, double>? PlateThicknesses { get; set; }
 

@@ -1232,6 +1232,12 @@ bottom</value>
   <data name="ToolTip_BoardFlipped" xml:space="preserve">
     <value>The board lies in the fixture with its top side down: probes on the top side go into the bottom probe plate, the pins touch the top side, the push rods the bottom side</value>
   </data>
+  <data name="Label_TallestComponent" xml:space="preserve">
+    <value>Tallest component (mm)</value>
+  </data>
+  <data name="ToolTip_TallestComponent" xml:space="preserve">
+    <value>On the side the push rods press on; 0 = unknown</value>
+  </data>
   <data name="Label_BoardRotation" xml:space="preserve">
     <value>Board rotation (°)</value>
   </data>
@@ -1541,8 +1547,14 @@ bottom</value>
   <data name="Check_RodOpeningBody" xml:space="preserve">
     <value>{0}: the opening (Ø {1} mm) is narrower than the body (Ø {2} mm); only the thin end fits through it.</value>
   </data>
+  <data name="Check_BodyHeightUnknown" xml:space="preserve">
+    <value>{0}: the body (Ø {1} mm) reaches over {2}. Enter the height of the tallest component in the Mechanics tab to check it.</value>
+  </data>
   <data name="Check_BodyOverComponent" xml:space="preserve">
-    <value>{0}: the body or shoulder (Ø {1} mm) reaches over {2}; check that the component is lower than it.</value>
+    <value>{0}: the body (Ø {1} mm) reaches over {2} and starts {3} mm above the board, but the tallest component is {4} mm high.</value>
+  </data>
+  <data name="Check_ShoulderOnComponent" xml:space="preserve">
+    <value>{0}: the shoulder (Ø {1} mm) reaches into {2}, so the board may not lie flat on it.</value>
   </data>
   <data name="Check_ShoulderTooSmall" xml:space="preserve">
     <value>{0}: the shoulder (Ø {1} mm) is not wider than the hole of {2} (Ø {3} mm), so the board cannot rest on it.</value>

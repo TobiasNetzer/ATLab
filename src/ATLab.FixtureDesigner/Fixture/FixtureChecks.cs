@@ -37,7 +37,8 @@ public static class FixtureChecks
 
     public static List<CheckResult> Run(IReadOnlyList<Probe> probes, AdapterPinout pinout, Board? board = null,
         IReadOnlyList<FixturePart>? parts = null, IReadOnlyList<FixtureComponent>? components = null, IReadOnlyList<Wire>? wires = null,
-        bool isTopPlateCombined = false, IReadOnlyList<Plate>? plates = null, IReadOnlyList<Plate>? printPlates = null)
+        bool isTopPlateCombined = false, IReadOnlyList<Plate>? plates = null, IReadOnlyList<Plate>? printPlates = null,
+        double tallestComponent = 0)
     {
         var results = new List<CheckResult>();
         parts ??= [];
@@ -59,7 +60,7 @@ public static class FixtureChecks
         CheckPadSize(probes, results);
         if (board is not null)
             CheckComponents(probes, board, results);
-        CheckParts(parts, probes, board, isTopPlateCombined, results);
+        CheckParts(parts, probes, board, isTopPlateCombined, tallestComponent, results);
         CheckPlates(plates, printPlates, probes, parts, results);
 
         // Errors first, then by the first probe concerned
@@ -346,7 +347,7 @@ public static class FixtureChecks
     /// becomes the part's state, which colors it on the board.
     /// </summary>
     private static void CheckParts(IReadOnlyList<FixturePart> parts, IReadOnlyList<Probe> probes, Board? board, bool isTopPlateCombined,
-        List<CheckResult> results)
+        double tallestComponent, List<CheckResult> results)
     {
         var reported = new HashSet<string>();
         foreach (var part in parts)
@@ -440,7 +441,7 @@ public static class FixtureChecks
 
                     // The thin end reaches past the components; the body behind it may still run into a tall one
                     if (nearest.Distance > 0 && type.HasBody)
-                        WarnAboutBody(part, type, board, center, null, Add);
+                        CheckRodBody(part, type, board, center, tallestComponent, Add);
                 }
             }
 
@@ -490,15 +491,31 @@ public static class FixtureChecks
         }
     }
 
-    /// <summary>A body or shoulder over the courtyard of a component; component heights are not known, so the user has to judge it.</summary>
-    private static void WarnAboutBody(FixturePart part, PartType type, Board board, Point2 center, string? ownReference,
+    /// <summary>
+    /// The body of a push rod over components: it starts at the end of the thin end, so that must be longer than the
+    /// tallest component. Without its height the user is asked for it.
+    /// </summary>
+    private static void CheckRodBody(FixturePart part, PartType type, Board board, Point2 center, double tallestComponent,
         Action<CheckSeverity, string> add)
     {
-        var hit = board.Footprints.FirstOrDefault(f => f.Side == part.PlateSide && f.HasCourtyard && f.Reference != ownReference &&
-                                                       f.DistanceToCourtyard(center) < type.BodyDiameter / 2);
-        if (hit is not null)
-            add(CheckSeverity.Warning, Localizer.Format("Check_BodyOverComponent", part.Name, Mm(type.BodyDiameter), hit.Reference));
+        var components = ComponentsUnderBody(part, type, board, center, null);
+        if (components.Length == 0)
+            return;
+
+        if (tallestComponent <= 0)
+            add(CheckSeverity.Warning, Localizer.Format("Check_BodyHeightUnknown", part.Name, Mm(type.BodyDiameter), components));
+        else if (tallestComponent >= type.ThinLength)
+            add(CheckSeverity.Warning, Localizer.Format("Check_BodyOverComponent", part.Name, Mm(type.BodyDiameter), components,
+                Mm(type.ThinLength), Mm(tallestComponent)));
     }
+
+    /// <summary>The components whose courtyard the body or shoulder reaches into, e.g. "C12, U3"; empty if there are none.</summary>
+    private static string ComponentsUnderBody(FixturePart part, PartType type, Board board, Point2 center, string? ownReference) =>
+        string.Join(", ", board.Footprints
+            .Where(f => f.Side == part.PlateSide && f.HasCourtyard && f.Reference != ownReference &&
+                        f.DistanceToCourtyard(center) < type.BodyDiameter / 2)
+            .Select(f => f.Reference)
+            .Order(StringComparer.OrdinalIgnoreCase));
 
     /// <summary>The shoulders of the tooling pins and the support pins carry the board: at different heights it lies crooked.</summary>
     private static void CheckBoardRest(IReadOnlyList<FixturePart> parts, List<CheckResult> results)
@@ -537,7 +554,11 @@ public static class FixtureChecks
         {
             if (type.BodyDiameter <= hole.Diameter + 1e-6)
                 add(CheckSeverity.Error, Localizer.Format("Check_ShoulderTooSmall", part.Name, Mm(type.BodyDiameter), hole.Reference, Mm(hole.Diameter)));
-            WarnAboutBody(part, type, board, center, hole.Reference, add);
+
+            // The board rests on the shoulder, so there is no room for a component of any height
+            var components = ComponentsUnderBody(part, type, board, center, hole.Reference);
+            if (components.Length > 0)
+                add(CheckSeverity.Warning, Localizer.Format("Check_ShoulderOnComponent", part.Name, Mm(type.BodyDiameter), components));
         }
 
         foreach (var probe in probes.Where(p => p.HasOpening && p.Pad is not null && p.Opening > 0))

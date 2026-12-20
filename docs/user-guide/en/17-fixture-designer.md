@@ -210,6 +210,8 @@ Click the button of a kind (**Tooling pin**, **Pre-centering pin**, **Support pi
 - A **pre-centering pin** snaps beside the board edge, the **Edge gap** of its type away from it, so the board drops in freely.
 - **Support pins** and **push rods** stay where they are placed.
 
+The board file does not contain component heights. If you use push rods with a thicker body, enter the height of the **Tallest component** on the side they press on. The checks then know whether the body passes over the components: the **Thin end length** of the push rod must be longer. Check the value when you change **Board upside down**, because the push rods then press on the other side.
+
 ### Part types
 
 The **Types** list below the parts works like the probe types: **Add type**, **From library**, **Save to library** and **Remove**. Every type has a **Kind**; a part can only get a type of its kind. All sizes are in millimeters.
@@ -272,7 +274,8 @@ The checks run after every change. The **Checks** tab lists the results, the sta
 | Warning | The pad is **smaller** than the minimum pad of the probe type. |
 | Warning | A probe lies **on or near another component** of its side: closer to its courtyard than the clearance of the probe type. The footprint of the probed pad itself does not count. |
 | Warning | A part is **closer to a component** than the clearance of its type. |
-| Warning | The **body or shoulder** of a part reaches over a component. Component heights are not known, so check that the component is lower. |
+| Warning | The **body** of a push rod reaches over a component, and the **Tallest component** is not entered or not lower than the thin end is long. |
+| Warning | The **shoulder** of a tooling pin reaches into a component, so the board may not lie flat on it. |
 | Warning | A **plate cannot be made for 3D printing**, e.g. a printed part stands in a pocket. The regular plate files are not affected. |
 | Warning | The opening of a push rod in the top probe plate is **narrower than its body**, so only the thin end fits through. |
 | Warning | The board **would lie crooked**: the shoulders of the tooling pins and the support pins carry it at different heights. Only checked if a tooling pin has a shoulder. |
