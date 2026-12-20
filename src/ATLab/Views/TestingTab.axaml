@@ -981,11 +981,18 @@
                             <!-- Waveform color, a user setting per theme; the same picker as the board view roles -->
                             <ColorPicker Color="{Binding ScopeViewer.TraceColor, Mode=TwoWay}"
                                          CornerRadius="6"
-                                         Height="30"
                                          IsAlphaEnabled="False"
                                          IsAlphaVisible="False"
                                          VerticalAlignment="Center"
                                          ToolTip.Tip="{helpers:Localize ToolTip_ScopeTraceColor}">
+                                <ColorPicker.Styles>
+                                    <!-- The theme's button is at least 36 high; a Height on the picker itself would only cut it off -->
+                                    <Style Selector="ColorPicker /template/ ToggleButton#DropDownButton">
+                                        <Setter Property="MinHeight" Value="0"/>
+                                        <Setter Property="Height" Value="30"/>
+                                        <Setter Property="Padding" Value="12,0"/>
+                                    </Style>
+                                </ColorPicker.Styles>
                                 <Border Width="14" Height="14" CornerRadius="7" Background="{Binding ScopeViewer.TraceBrush}"/>
                             </ColorPicker>
                             <Button Classes="Icon" Width="30" Height="30"
