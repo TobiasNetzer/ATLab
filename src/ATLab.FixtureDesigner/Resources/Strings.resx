@@ -931,6 +931,9 @@ Fix the spacing, probe types or tooling pins, see Checks.</value>
   <data name="Column_Part" xml:space="preserve">
     <value>Part</value>
   </data>
+  <data name="Column_Parts" xml:space="preserve">
+    <value>Parts</value>
+  </data>
   <data name="Column_PartKind" xml:space="preserve">
     <value>Kind</value>
   </data>

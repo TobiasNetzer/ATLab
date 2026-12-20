@@ -382,7 +382,7 @@ Positionen und Netze kommen immer aus der aktuellen Platinendatei. Die Prüfunge
 2. **Stückliste**: jeder Nadeltyp mit seiner Hülse in einer eigenen Zeile, jeder Teiletyp, die Platten mit Größe und Dicke sowie die Bauteile der Verdrahtung, nach Beschreibung zusammengefasst. Bei Prüfnadeln und Teilen stehen Anzahl, Hersteller und Teilenummer dabei.
 3. **Montage**, einmal für jede Seite mit Prüfnadeln oder Teilen:
    - **Prüfnadeln**: Anzahl, Nummern und Platte der Prüfnadeln je Typ sowie die Bemerkungen einzelner Prüfnadeln,
-   - **Stifte und Niederhalter** dieser Seite mit Art, Typ und Platte,
+   - **Stifte und Niederhalter** dieser Seite: Anzahl, Namen, Art und Platte je Typ,
    - die **Montagezeichnung**: die Platten dieser Seite mit Umrissen und Durchbrüchen sowie die Prüfnadeln und Teile. Gezeichnet wird von der Seite, an der sie die Platine berühren – die Platten oben also von oben, die Platten unten von unten (gespiegelt).
 
    Jeder Nadeltyp hat in der Zeichnung eine eigene Markerform: Kreis, Quadrat, Raute und Sechseck, danach dieselben Formen hohl. Das reicht für acht Typen je Seite; ab dem neunten Typ wiederholen sich die Formen. Die Teile haben dieselben Symbole wie in der Platinenansicht, mit ihrem Namen darüber. Die Platten sind in unterschiedlichen Farben und Linienarten gezeichnet, die eine Legende erklärt.

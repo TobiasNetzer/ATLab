@@ -310,16 +310,21 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
     /// Probe names as ranges in the order of their numbers, e.g. "P1–P4, P7, P9–P12": runs of consecutive numbers are
     /// joined.
     /// </summary>
-    private static string Ranges(IEnumerable<Probe> probes)
+    private static string Ranges(IEnumerable<Probe> probes) => Ranges(probes.Select(p => p.Number), "P");
+
+    /// <summary>The same for the numbers of any names with a common prefix, e.g. "S" for support pins.</summary>
+    private static string Ranges(IEnumerable<int> source, string prefix)
     {
-        var numbers = probes.Select(p => p.Number).Distinct().Order().ToList();
+        var numbers = source.Distinct().Order().ToList();
         var parts = new List<string>();
         for (var i = 0; i < numbers.Count;)
         {
             var j = i;
             while (j + 1 < numbers.Count && numbers[j + 1] == numbers[j] + 1)
                 j++;
-            parts.Add(j == i ? $"P{numbers[i]}" : j == i + 1 ? $"P{numbers[i]}, P{numbers[j]}" : $"P{numbers[i]}–P{numbers[j]}");
+            parts.Add(j == i ? $"{prefix}{numbers[i]}"
+                : j == i + 1 ? $"{prefix}{numbers[i]}, {prefix}{numbers[j]}"
+                : $"{prefix}{numbers[i]}–{prefix}{numbers[j]}");
             i = j + 1;
         }
 
@@ -636,33 +641,40 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
         });
     }
 
-    /// <summary>Tooling, pre-centering and support pins and push rods with their type and plate, to fit and tick off.</summary>
+    /// <summary>
+    /// The types of the tooling, pre-centering and support pins and push rods of a side, in the order of the bill of
+    /// materials, with how many and which parts get them; same columns as the probe types, with the kind in place of the note.
+    /// </summary>
     private static void ComposePartTable(IContainer container, IReadOnlyList<FixturePart> parts)
     {
         container.Table(table =>
         {
             table.ColumnsDefinition(c =>
             {
-                c.ConstantColumn(40);  // Part
-                c.ConstantColumn(130); // Kind
-                c.RelativeColumn();    // Type
+                c.ConstantColumn(130); // Type
+                c.ConstantColumn(50);  // Quantity
+                c.RelativeColumn();    // Parts
+                c.RelativeColumn();    // Kind
                 c.ConstantColumn(120);  // Plate
                 c.ConstantColumn(30);  // Tick
             });
 
             table.Header(h =>
             {
-                foreach (var key in new[] { "Column_Part", "Column_PartKind", "Column_PartType", "Column_Plate" })
+                foreach (var key in new[] { "Column_PartType", "Column_Quantity", "Column_Parts", "Column_PartKind", "Column_Plate" })
                     h.Cell().Element(HeaderCell).Text(L(key)).SemiBold();
                 h.Cell().Element(HeaderCell).AlignCenter().Text(L("Column_Done")).SemiBold();
             });
 
-            foreach (var part in parts.OrderBy(p => p.Kind).ThenBy(p => p.Number))
+            foreach (var group in parts.GroupBy(p => (p.Kind, p.Type)).OrderBy(g => g.Key.Kind).ThenBy(g => g.Key.Type is null)
+                         .ThenBy(g => g.Key.Type?.Name, StringComparer.CurrentCulture))
             {
-                table.Cell().Element(BodyCell).Text(part.Name).SemiBold();
-                table.Cell().Element(BodyCell).Text(part.KindLabel);
-                table.Cell().Element(BodyCell).Text(part.Type?.Name ?? "-");
-                table.Cell().Element(BodyCell).Text(ViewModels.PlateRow.NameOf(part.Plate));
+                table.Cell().Element(BodyCell).Text(group.Key.Type?.Name ?? L("Report_NoType")).SemiBold();
+                table.Cell().Element(BodyCell).AlignRight().Text(group.Count().ToString(CultureInfo.CurrentCulture)).SemiBold();
+                table.Cell().Element(BodyCell).Text(Ranges(group.Select(p => p.Number), FixturePart.Prefix(group.Key.Kind)));
+                table.Cell().Element(BodyCell).Text(Localizer.Get(FixturePart.KindKey(group.Key.Kind)));
+                // The plate follows from the kind, so it is the same for the whole group
+                table.Cell().Element(BodyCell).Text(ViewModels.PlateRow.NameOf(group.First().Plate));
                 table.Cell().Element(TickBox);
             }
         });

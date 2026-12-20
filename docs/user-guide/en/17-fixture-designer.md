@@ -378,7 +378,7 @@ Positions and nets always come from the current board file. The checks compare t
 2. **Bill of materials**: every probe type with its receptacle on a line of its own, every part type, the plates with their size and thickness, and the components of the wiring, grouped by description. Probes and parts show quantity, manufacturer and part number.
 3. **Assembly**, once for every side with probes or parts:
    - **Probes**: quantity, probe numbers and plate per type, and the notes of individual probes,
-   - **Pins and push rods** of that side with kind, type and plate,
+   - **Pins and push rods** of that side: quantity, part names, kind and plate per type,
    - the **assembly drawing**: the plates of that side with their outlines and openings, and the probes and parts. It is drawn from the side where they touch the board – the plates above from the top, the plates below from below (mirrored).
 
    Every probe type has its own marker shape in the drawing: circle, square, diamond and hexagon, then the same shapes hollow. This covers eight types per side; from the ninth type on, the shapes repeat. Parts have the same symbols as in the board view, with their name above. The plates are drawn in different colors and line styles, explained in a legend.

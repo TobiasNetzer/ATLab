@@ -931,6 +931,9 @@ Abstände, Nadeltypen oder Fangstifte korrigieren, siehe Prüfungen.</value>
   <data name="Column_Part" xml:space="preserve">
     <value>Teil</value>
   </data>
+  <data name="Column_Parts" xml:space="preserve">
+    <value>Teile</value>
+  </data>
   <data name="Column_PartKind" xml:space="preserve">
     <value>Art</value>
   </data>
