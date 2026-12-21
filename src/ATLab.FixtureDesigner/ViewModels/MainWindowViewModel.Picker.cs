@@ -12,7 +12,8 @@ namespace ATLab.FixtureDesigner.ViewModels;
 
 /// <summary>
 /// The connection picker of the Wiring tab: all pins, component terminals and probes as tiles, grouped by what they are.
-/// A picked tile goes to the selected probe, or to the end of a wire that was chosen in the wire list.
+/// A picked tile is connected to the selected probe or disconnected from it, or goes to the end of a wire that was chosen
+/// in the wire list.
 /// </summary>
 public partial class MainWindowViewModel
 {
@@ -46,6 +47,7 @@ public partial class MainWindowViewModel
     partial void OnPickerFreeOnlyChanged(bool value) => FilterPicker();
 
     public bool IsPickingWire => _pickWire is not null;
+    public bool IsPickingForProbe => _pickWire is null && SelectedProbe is not null;
     public bool HasPickTarget => _pickWire is not null || SelectedProbe is not null;
 
     /// <summary>What a picked tile is wired to, e.g. "P3 · TP5.1 · SDA" or "W2 · To".</summary>
@@ -55,9 +57,10 @@ public partial class MainWindowViewModel
             ? string.Join(" · ", new[] { probe.Name, probe.PadDisplay, probe.ShortNet }.Where(s => s.Length > 0))
             : Localizer.Get("Picker_NoTarget");
 
-    private WireEndpoint? PickCurrent => _pickWire is { } wire
-        ? _pickWireTo ? wire.To : wire.From
-        : SelectedProbe?.Pin is { } pin ? WireEndpoint.Of(pin) : null;
+    /// <summary>What the edited wire end or the selected probe is wired to.</summary>
+    private HashSet<WireEndpoint> PickCurrent => _pickWire is { } wire
+        ? (_pickWireTo ? wire.To : wire.From) is { } end ? [end] : []
+        : SelectedProbe is { } probe ? ConnectionsOf(probe).ToHashSet() : [];
 
     /// <summary>The point at the other end of the connection.</summary>
     private WireEndpoint? PickStart => _pickWire is { } wire
@@ -209,12 +212,13 @@ public partial class MainWindowViewModel
         var start = PickStart;
         foreach (var tile in PickerGroups.SelectMany(g => g.Tiles))
         {
-            tile.IsCurrent = tile.End == current || (_pickWire is null && start is not null && FindWire(start, tile.End) is not null);
+            tile.IsCurrent = current.Contains(tile.End);
             tile.IsPickable = tile.End != start;
         }
 
         PickerSuggestions = Suggestions(start);
         OnPropertyChanged(nameof(IsPickingWire));
+        OnPropertyChanged(nameof(IsPickingForProbe));
         OnPropertyChanged(nameof(HasPickTarget));
         OnPropertyChanged(nameof(PickTargetText));
         FilterPicker();
@@ -279,55 +283,46 @@ public partial class MainWindowViewModel
     // ----- Picking -----
 
     /// <summary>Enter in the search: takes the marked match and clears the search for the next one.</summary>
-    [RelayCommand]
-    private void PickBestMatch()
+    public void PickBestMatch(bool stay)
     {
         if (!HasPickTarget || _bestMatch is not { } tile)
             return;
 
-        Pick(tile);
+        // Enter only connects, so a search for what is connected already does not take it off
+        if (!tile.IsCurrent)
+            Pick(tile, stay);
         PickerSearch = string.Empty;
     }
 
-    [RelayCommand]
-    private void Pick(PickerTile? tile)
+    /// <param name="tile">The picked tile.</param>
+    /// <param name="stay">Keep the probe selected to connect more to it, instead of moving on to the next one.</param>
+    public void Pick(PickerTile tile, bool stay)
     {
-        if (tile is null || tile.End == PickStart)
+        if (tile.End == PickStart)
             return;
 
         if (_pickWire is { } wire)
             PickForWire(wire, tile.End);
         else if (SelectedProbe is { } probe)
-            PickForProbe(probe, tile.End);
+            PickForProbe(probe, tile.End, stay);
     }
 
-    /// <summary>A pin becomes the pin of the probe, anything else gets a wire from the probe.</summary>
-    private void PickForProbe(Probe probe, WireEndpoint end)
+    /// <summary>Connects the probe to the point, or disconnects them if they are connected.</summary>
+    private void PickForProbe(Probe probe, WireEndpoint end, bool stay)
     {
+        if (ConnectionsOf(probe).Contains(end))
+        {
+            Disconnect(probe, end);
+            SetStatus(() => Localizer.Format("Status_Disconnected", probe.Name, end.Display));
+            return;
+        }
+
         var wasOpen = !_wiring.IsWired(probe);
-        if (end.Pin is { } pin)
-        {
-            probe.Pin = pin;
-        }
-        else
-        {
-            var start = WireEndpoint.Of(probe);
-            if (FindWire(start, end) is { } existing)
-            {
-                SelectedWire = existing;
-                return;
-            }
-
-            var wire = new Wire { From = start, To = end };
-            Wires.Add(wire);
-            SelectedWire = wire;
-            AfterWiringChanged();
-        }
-
+        probe.Connections = [.. probe.Connections, end];
         SetStatus(() => $"{probe.Name} – {end.Display}");
 
-        // On to the next probe without a connection; after a correction the probe stays selected
-        if (!wasOpen)
+        // On to the next probe without a connection; a connected one stays selected to add more
+        if (!wasOpen || stay)
             return;
         var index = Probes.IndexOf(probe);
         if (Probes.Skip(index + 1).Concat(Probes.Take(index)).FirstOrDefault(p => !_wiring.IsWired(p)) is { } next)
@@ -349,8 +344,17 @@ public partial class MainWindowViewModel
         SetStatus(() => $"{wire.Name}: {string.Join(" – ", wire.Ends.Select(e => e.Display))}");
     }
 
-    private Wire? FindWire(WireEndpoint a, WireEndpoint b) =>
-        Wires.FirstOrDefault(w => (w.From == a && w.To == b) || (w.From == b && w.To == a));
+    /// <summary>Removes the connection of the probe to the point, whichever of the two or which wire makes it.</summary>
+    private void Disconnect(Probe probe, WireEndpoint end)
+    {
+        var self = WireEndpoint.Of(probe);
+        SetConnections(probe, probe.Connections.Where(e => e != end).ToList());
+        if (end.Probe is { } other)
+            SetConnections(other, other.Connections.Where(e => e != self).ToList());
+        foreach (var wire in Wires.Where(w => (w.From == self && w.To == end) || (w.From == end && w.To == self)).ToList())
+            Wires.Remove(wire);
+        AfterWiringChanged();
+    }
 
     private void SetPickWire(Wire? wire, bool to = false)
     {

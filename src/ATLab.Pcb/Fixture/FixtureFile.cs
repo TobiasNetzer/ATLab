@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ATLab.Pcb.Kicad;
@@ -19,9 +20,10 @@ public sealed class FixtureFile
     /// <summary>
     /// Version 1: the board, the probes with their types and wiring, the parts (tooling, pre-centering and support pins,
     /// push rods) with their types, and the plates (probe plates, moving plate, pressure plate) with their outlines,
-    /// thicknesses and openings, the components in the wiring and the wires besides the probes' own pins.
+    /// thicknesses and openings, the components in the wiring and the wires besides the probes' own connections.
+    /// Version 2: a probe has any number of connections instead of one pin.
     /// </summary>
-    public const int CurrentFormatVersion = 1;
+    public const int CurrentFormatVersion = 2;
 
     public string FormatId { get; set; } = ExpectedFormatId;
     public int FormatVersion { get; set; } = CurrentFormatVersion;
@@ -46,7 +48,7 @@ public sealed class FixtureFile
     /// <summary>Components in the wiring between the board and the test hardware, e.g. series resistors or relays.</summary>
     public List<ComponentEntry> Components { get; set; } = [];
 
-    /// <summary>Wires besides a probe's own pin: to components, between probes, between pins.</summary>
+    /// <summary>Wires besides the probes' own connections, e.g. from a component to a pin.</summary>
     public List<WireEntry> Wires { get; set; } = [];
 
     /// <summary>Probe types of this fixture, copied from the library so the file is complete on its own.</summary>
@@ -154,7 +156,7 @@ public sealed class FixtureFile
     }
 }
 
-/// <summary>A probe of the fixture: the pad it touches, from which side, and the adapter pin it is wired to.</summary>
+/// <summary>A probe of the fixture: the pad it touches, from which side, and what it is wired to.</summary>
 public sealed class ProbeEntry
 {
     public int Number { get; set; }
@@ -162,12 +164,19 @@ public sealed class ProbeEntry
     public string Pad { get; set; } = string.Empty;
     public BoardSide Side { get; set; }
 
-    /// <summary>Pin of the adapter's DUT connector, e.g. "c7"; null if not wired yet.</summary>
+    /// <summary>The one pin of a probe in files of version 1; only read, see <see cref="AllConnections"/>.</summary>
     public string? Pin { get; set; }
+
+    /// <summary>What the probe is wired to: pins of the adapter's DUT connector, component terminals, other probes.</summary>
+    public List<WireEnd> Connections { get; set; } = [];
+
+    /// <summary>The connections, with the pin of a file of version 1.</summary>
+    public IEnumerable<WireEnd> AllConnections() =>
+        string.IsNullOrEmpty(Pin) ? Connections : Connections.Prepend(new WireEnd { Pin = Pin });
 
     public string Note { get; set; } = string.Empty;
 
-    /// <summary>Note on the wire to its pin, for the wiring table of the build sheet.</summary>
+    /// <summary>Note on its connections, for the wiring table of the build sheet.</summary>
     public string WiringNote { get; set; } = string.Empty;
 
     /// <summary>ID of the probe type; a probe without one, or with an unknown one, gets the default type.</summary>

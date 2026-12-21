@@ -149,7 +149,7 @@ public sealed class FixtureNet
 }
 
 /// <summary>
-/// The conductors of the fixture: every probe with its pin, joined with the wires. A component does not join its
+/// The conductors of the fixture: every probe with its connections, joined with the wires. A component does not join its
 /// terminals, so a pin behind a series resistor is on another net than the probe in front of it.
 /// </summary>
 public sealed class FixtureWiringModel
@@ -177,8 +177,9 @@ public sealed class FixtureWiringModel
     public static FixtureWiringModel Build(IEnumerable<Probe> probes, IEnumerable<Wire> wires)
     {
         var groups = new ConnectionGroups<object>();
-        foreach (var probe in probes.Where(p => p.Pin is not null))
-            groups.Connect(probe, probe.Pin!);
+        foreach (var probe in probes)
+        foreach (var end in probe.Connections)
+            groups.Connect(probe, end.Point);
         foreach (var wire in wires.Where(w => w.IsComplete && w.From != w.To))
             groups.Connect(wire.From!.Point, wire.To!.Point);
 

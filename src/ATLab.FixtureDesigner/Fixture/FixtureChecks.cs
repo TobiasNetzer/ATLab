@@ -54,7 +54,7 @@ public static class FixtureChecks
         CheckInterfaces(pinout, wiring, results);
         CheckExternalStimulus(pinout, wiring, results);
         CheckStimulus(pinout, wiring, results);
-        CheckWiring(components, wires, wiring, results);
+        CheckWiring(probes, components, wires, wiring, results);
         CheckProbeTypes(probes, results);
         CheckSpacing(probes, results);
         CheckPadSize(probes, results);
@@ -138,7 +138,7 @@ public static class FixtureChecks
         }
     }
 
-    /// <summary>A probe with nothing wired to it, neither a pin nor a wire.</summary>
+    /// <summary>A probe with nothing wired to it, neither a connection of its own nor a wire.</summary>
     private static void CheckUnwired(IReadOnlyList<Probe> probes, FixtureWiringModel wiring, List<CheckResult> results)
     {
         foreach (var probe in probes.Where(p => !wiring.IsWired(p)))
@@ -223,9 +223,9 @@ public static class FixtureChecks
 
     /// <summary>
     /// Components in the wiring: a designator each, once only, with terminals, every terminal wired; every wire with both
-    /// ends, to terminals the component has.
+    /// ends; probes and wires only to terminals the component has.
     /// </summary>
-    private static void CheckWiring(IReadOnlyList<FixtureComponent> components, IReadOnlyList<Wire> wires,
+    private static void CheckWiring(IReadOnlyList<Probe> probes, IReadOnlyList<FixtureComponent> components, IReadOnlyList<Wire> wires,
         FixtureWiringModel wiring, List<CheckResult> results)
     {
         foreach (var component in components)
@@ -247,6 +247,12 @@ public static class FixtureChecks
                      .GroupBy(c => c.Designator, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
             results.Add(new(CheckSeverity.Error, Localizer.Format("Check_ComponentDuplicate", group.Key), []));
 
+        static bool IsMissing(WireEndpoint end) => end.Terminal is { } t && !t.Component.Terminals.Contains(t.Terminal);
+
+        foreach (var probe in probes)
+        foreach (var end in probe.Connections.Where(IsMissing))
+            results.Add(new(CheckSeverity.Error, Localizer.Format("Check_WireTerminalMissing", probe.Name, end.Name), [probe]));
+
         foreach (var wire in wires)
         {
             if (!wire.IsComplete)
@@ -255,7 +261,7 @@ public static class FixtureChecks
             else if (wire.From == wire.To)
                 results.Add(new(CheckSeverity.Warning, Localizer.Format("Check_WireToItself", wire.Name, wire.From!.Name), []));
 
-            foreach (var end in wire.Ends.Where(e => e.Terminal is { } t && !t.Component.Terminals.Contains(t.Terminal)))
+            foreach (var end in wire.Ends.Where(IsMissing))
                 results.Add(new(CheckSeverity.Error, Localizer.Format("Check_WireTerminalMissing", wire.Name, end.Name), []));
         }
     }

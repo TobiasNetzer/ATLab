@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using ATLab.Pcb.Kicad;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -30,25 +31,25 @@ public partial class Probe : ObservableObject, IBoardMarker
 
     public string Name => $"P{Number}";
 
+    /// <summary>What the probe is wired to: any number of pins, component terminals and other probes.</summary>
+    [ObservableProperty] private IReadOnlyList<WireEndpoint> _connections = [];
+
+    /// <summary>
+    /// Everything wired to the probe directly, e.g. "c7 · MEAS 7, R1.1": its connections, those of other probes to it and
+    /// the wires; set by the view model.
+    /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PinDisplay))]
-    private AdapterPin? _pin;
+    [NotifyPropertyChangedFor(nameof(IsWired))]
+    private string _connectionsText = string.Empty;
 
-    public string PinDisplay => Pin?.Display ?? string.Empty;
+    /// <summary>The same with a line for each, for the tooltip; null for none.</summary>
+    [ObservableProperty] private string? _connectionsToolTip;
 
-    /// <summary>What the wires of the fixture join to the probe besides its pin, e.g. "R1.1"; set by the view model.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Connections))]
-    private string _wiredTo = string.Empty;
-
-    /// <summary>The pin and everything wired to the probe, e.g. "c7" or "R1.1", for the wiring drawing.</summary>
-    public string Connections => string.Join(", ", new[] { Pin?.Pin ?? string.Empty, WiredTo }.Where(s => s.Length > 0));
-
-    partial void OnPinChanged(AdapterPin? value) => OnPropertyChanged(nameof(Connections));
+    public bool IsWired => ConnectionsText.Length > 0;
 
     [ObservableProperty] private string _note = string.Empty;
 
-    /// <summary>Note on the wire from the probe to its pin, for the wiring table of the build sheet.</summary>
+    /// <summary>Note on the connections of the probe, for the wiring table of the build sheet.</summary>
     [ObservableProperty] private string _wiringNote = string.Empty;
 
     /// <summary>Kind of probe: its dimensions are used by the spacing checks and the plate files.</summary>

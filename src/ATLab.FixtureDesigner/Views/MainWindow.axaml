@@ -844,7 +844,7 @@
                         </Grid.RowDefinitions>
 
                         <Grid RowDefinitions="Auto,*">
-                            <!-- Every probe to its pin of the test hardware -->
+                            <!-- Every probe with everything it is wired to -->
                             <WrapPanel ItemSpacing="8" LineSpacing="6" Margin="0,0,0,8">
                                 <Button Classes="Tool" Content="{loc:Localize Button_AutoAssign}" Command="{Binding AutoAssignCommand}"
                                         ToolTip.Tip="{loc:Localize ToolTip_AutoAssign}">
@@ -894,17 +894,10 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="{loc:Localize Column_TestHardwarePin}" Width="150" MinWidth="120" IsReadOnly="True">
+                                    <DataGridTemplateColumn Header="{loc:Localize Column_Connections}" Width="300" MinWidth="160" IsReadOnly="True">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate DataType="fixture:Probe">
-                                                <TextBlock Text="{Binding PinDisplay}" Classes="Cell TrimmedCell" ToolTip.Tip="{Binding PinDisplay}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="{loc:Localize Column_AdditionalConnections}" Width="180" MinWidth="140" IsReadOnly="True">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate DataType="fixture:Probe">
-                                                <TextBlock Text="{Binding WiredTo}" Classes="Cell TrimmedCell" ToolTip.Tip="{Binding WiredTo}"/>
+                                                <TextBlock Text="{Binding ConnectionsText}" Classes="Cell TrimmedCell" ToolTip.Tip="{Binding ConnectionsToolTip}"/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>

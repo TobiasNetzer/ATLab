@@ -158,7 +158,7 @@ public static class BoardSvg
             // Never smaller than a third of a part name, so probes almost on top of each other don't need an endless zoom
             var radius = Math.Clamp(nearest * 0.46, font * 0.3, maxRadius);
             var style = wiring ? 0 : types.IndexOf(probe.Type);
-            var hollow = wiring ? probe.Connections.Length == 0 : style >= Shapes;
+            var hollow = wiring ? !probe.IsWired : style >= Shapes;
             var inner = InnerRadius(style, radius) * (hollow ? 0.88 : 1);
             var chars = Math.Max(1, probe.Number.ToString(CultureInfo.InvariantCulture).Length);
             var labelFont = Math.Min(font * 0.8, Math.Min(2 * inner * 0.88 / (chars * 0.58), inner * 1.45));

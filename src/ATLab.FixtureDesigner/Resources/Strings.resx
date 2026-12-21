@@ -178,7 +178,7 @@
     <value>Renumber probes</value>
   </data>
   <data name="ToolTip_Disconnect" xml:space="preserve">
-    <value>Removes the pin and the wires of the probe</value>
+    <value>Removes all connections of the probe</value>
   </data>
   <data name="ToolTip_RemoveProbe" xml:space="preserve">
     <value>Remove probe</value>
@@ -272,9 +272,6 @@
   </data>
   <data name="Column_Pin" xml:space="preserve">
     <value>Pin</value>
-  </data>
-  <data name="Column_TestHardwarePin" xml:space="preserve">
-    <value>Test Hardware Pin</value>
   </data>
   <data name="Column_X" xml:space="preserve">
     <value>X (mm)</value>
@@ -1302,7 +1299,7 @@ bottom</value>
     <value>Remove wire</value>
   </data>
   <data name="ToolTip_AddWire" xml:space="preserve">
-    <value>New wire, starting at the selected probe</value>
+    <value>New wire that does not start at a probe; pick both ends</value>
   </data>
   <data name="Text_ComponentsHint" xml:space="preserve">
     <value>Parts between board and test hardware. Terminals separated by commas.</value>
@@ -1328,8 +1325,8 @@ bottom</value>
   <data name="Column_To" xml:space="preserve">
     <value>To</value>
   </data>
-  <data name="Column_AdditionalConnections" xml:space="preserve">
-    <value>Additional connections</value>
+  <data name="Column_Connections" xml:space="preserve">
+    <value>Connections</value>
   </data>
   <data name="Column_Connected" xml:space="preserve">
     <value>Connected</value>
@@ -1620,12 +1617,18 @@ bottom</value>
     <value>Connect</value>
   </data>
   <data name="ToolTip_PickerSearch" xml:space="preserve">
-    <value>Enter takes the marked match</value>
+    <value>Enter takes the marked match, Ctrl+Enter stays on the probe</value>
   </data>
   <data name="ToolTip_CancelWirePick" xml:space="preserve">
     <value>Back to the selected probe</value>
   </data>
   <data name="ToolTip_PickWireEnd" xml:space="preserve">
     <value>Pick new connection</value>
+  </data>
+  <data name="Picker_ProbeHint" xml:space="preserve">
+    <value>Ctrl+click stays on this probe to connect more. A click on a blue tile disconnects it.</value>
+  </data>
+  <data name="Status_Disconnected" xml:space="preserve">
+    <value>{0} – {1}: disconnected</value>
   </data>
 </root>

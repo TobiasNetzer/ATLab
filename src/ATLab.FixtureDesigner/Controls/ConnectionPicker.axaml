@@ -13,7 +13,7 @@
                     Classes.Used="{Binding IsUsed}" Classes.Current="{Binding IsCurrent}" Classes.Best="{Binding IsBestMatch}"
                     IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsPickable}"
                     Content="{Binding Label}"
-                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).PickCommand}" CommandParameter="{Binding}"
+                    Click="OnTileClick"
                     ToolTip.Tip="{Binding ToolTip}" ToolTip.ShowOnDisabled="True"/>
         </DataTemplate>
     </UserControl.DataTemplates>
@@ -45,7 +45,7 @@
     </UserControl.Styles>
 
     <Border Classes="Panel" Padding="10,8,4,4">
-        <Grid RowDefinitions="Auto,Auto,Auto,*">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
 
             <!-- What the next picked tile is wired to -->
             <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,6,6" MinHeight="26">
@@ -61,22 +61,25 @@
                 </Button>
             </Grid>
 
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,6,8">
+            <TextBlock Grid.Row="1" Text="{loc:Localize Picker_ProbeHint}" Classes="Label" TextWrapping="Wrap" Margin="0,0,6,8"
+                       IsVisible="{Binding IsPickingForProbe}"/>
+
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,0,6,8">
                 <TextBox Text="{Binding PickerSearch, Mode=TwoWay}" PlaceholderText="{loc:Localize Picker_Search}"
                          KeyDown="OnSearchKeyDown" ToolTip.Tip="{loc:Localize ToolTip_PickerSearch}"/>
                 <CheckBox Grid.Column="1" Content="{loc:Localize Picker_FreeOnly}" IsChecked="{Binding PickerFreeOnly, Mode=TwoWay}"
                           VerticalAlignment="Center"/>
             </Grid>
 
-            <StackPanel Grid.Row="2" IsVisible="{Binding HasPickerSuggestions}" Margin="0,0,0,4">
+            <StackPanel Grid.Row="3" IsVisible="{Binding HasPickerSuggestions}" Margin="0,0,0,4">
                 <TextBlock Text="{loc:Localize Picker_SameNet}" Classes="Label" Margin="0,0,0,4"/>
                 <ItemsControl ItemsSource="{Binding PickerSuggestions}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 </ItemsControl>
             </StackPanel>
 
-            <TextBlock Grid.Row="3" Text="{loc:Localize Picker_NoMatches}" Classes="Label" IsVisible="{Binding !HasPickerMatches}"/>
-            <ScrollViewer Grid.Row="3" AllowAutoHide="False" IsVisible="{Binding HasPickerMatches}">
+            <TextBlock Grid.Row="4" Text="{loc:Localize Picker_NoMatches}" Classes="Label" IsVisible="{Binding !HasPickerMatches}"/>
+            <ScrollViewer Grid.Row="4" AllowAutoHide="False" IsVisible="{Binding HasPickerMatches}">
                 <ItemsControl ItemsSource="{Binding PickerGroups}" IsEnabled="{Binding HasPickTarget}" Margin="0,0,10,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="vm:PickerGroup">

@@ -485,17 +485,8 @@ public partial class MainWindowViewModel : ObservableObject
         if (SelectedProbe is not { } probe)
             return;
 
-        _isBatchChange = true;
-        try
-        {
-            probe.Pin = null;
-            RemoveWiresOf(probe);
-        }
-        finally
-        {
-            _isBatchChange = false;
-        }
-
+        SetConnections(probe, []);
+        RemoveWiresOf(probe);
         AfterWiringChanged();
     }
 
@@ -505,7 +496,7 @@ public partial class MainWindowViewModel : ObservableObject
     private const int ReservedMeasChannel = 1;
 
     /// <summary>
-    /// Wires every probe without pin to a matrix channel: probes of a net that is already on a channel join it, the
+    /// Wires every probe without a connection to a matrix channel: probes of a net that is already on a channel join it, the
     /// others get the next free channel from MEAS 2 on.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanEditProbes))]
@@ -522,10 +513,11 @@ public partial class MainWindowViewModel : ObservableObject
         _isBatchChange = true;
         try
         {
-            foreach (var probe in Probes.Where(p => p.Pin is null && !wiring.IsWired(p)).OrderBy(p => p.Number).ToList())
+            foreach (var probe in Probes.Where(p => !wiring.IsWired(p)).OrderBy(p => p.Number).ToList())
             {
                 var sameNet = probe.Net.Length > 0
-                    ? Probes.FirstOrDefault(p => p != probe && p.Net == probe.Net && p.Pin?.Kind == ResourceKind.Meas)?.Pin
+                    ? Probes.Where(p => p != probe && p.Net == probe.Net).SelectMany(p => p.Connections)
+                        .Select(e => e.Pin).FirstOrDefault(p => p?.Kind == ResourceKind.Meas)
                     : null;
                 var pin = sameNet ?? meas.FirstOrDefault(p => !used.Contains(p));
                 if (pin is null)
@@ -534,7 +526,7 @@ public partial class MainWindowViewModel : ObservableObject
                     continue;
                 }
 
-                probe.Pin = pin;
+                probe.Connections = [WireEndpoint.Of(pin)];
                 used.Add(pin);
                 assigned++;
             }
@@ -588,7 +580,7 @@ public partial class MainWindowViewModel : ObservableObject
     private void OnProbeChanged(object? sender, PropertyChangedEventArgs e)
     {
         // The type sets the clearances and spacings the checks use
-        if (e.PropertyName is nameof(Probe.Pin) or nameof(Probe.Type) or nameof(Probe.Note) or nameof(Probe.WiringNote) or nameof(Probe.Number))
+        if (e.PropertyName is nameof(Probe.Connections) or nameof(Probe.Type) or nameof(Probe.Note) or nameof(Probe.WiringNote) or nameof(Probe.Number))
         {
             MarkDirty();
             if (e.PropertyName is not (nameof(Probe.Note) or nameof(Probe.WiringNote)) && !_isBatchChange)
@@ -669,7 +661,7 @@ public partial class MainWindowViewModel : ObservableObject
                      nameof(IsCheckClean), nameof(ChecksHeader), nameof(CheckSummary) })
             OnPropertyChanged(name);
 
-        UpdateWiredTo();
+        UpdateConnectionTexts();
         UpdateUsage();
         UpdatePlateSummary(plates);
     }
@@ -832,7 +824,6 @@ public partial class MainWindowViewModel : ObservableObject
                 var probe = new Probe(entry.Reference, entry.Pad, entry.Side)
                 {
                     Number = entry.Number,
-                    Pin = pinout.FindFixturePin(entry.Pin),
                     Note = entry.Note,
                     WiringNote = entry.WiringNote,
                     Type = TypeOf(entry.ProbeType),
@@ -967,7 +958,7 @@ public partial class MainWindowViewModel : ObservableObject
                 Reference = e.Probe.Reference,
                 Pad = e.Probe.PadNumber,
                 Side = e.Probe.Side,
-                Pin = e.Probe.Pin?.Pin,
+                Connections = e.Probe.Connections.Select(ToFile).ToList(),
                 Note = e.Probe.Note,
                 WiringNote = e.Probe.WiringNote,
                 ProbeType = e.Probe.Type?.Id,

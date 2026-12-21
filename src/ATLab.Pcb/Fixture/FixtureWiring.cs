@@ -19,7 +19,7 @@ public sealed class ComponentEntry
     public string Note { get; set; } = string.Empty;
 }
 
-/// <summary>A wire of the fixture between two points other than a probe and the pin it is assigned to.</summary>
+/// <summary>A wire of the fixture between two points besides the connections of the probes.</summary>
 public sealed class WireEntry
 {
     public WireEnd From { get; set; } = new();
@@ -47,7 +47,7 @@ public sealed class WireEnd
 }
 
 /// <summary>
-/// Points joined by wires, found by union-find. Points are only conductively joined by wires (and a probe's own pin);
+/// Points joined by wires, found by union-find. Points are only conductively joined by wires (and a probe's own connections);
 /// a component never joins its terminals, so whatever sits behind a component is on another net.
 /// </summary>
 public sealed class ConnectionGroups<T> where T : notnull
@@ -91,17 +91,18 @@ public static class FixtureWiring
     public static IReadOnlyList<FixturePinNet> PinNets(FixtureFile file)
     {
         var groups = new ConnectionGroups<string>();
-        foreach (var probe in file.Probes.Where(p => !string.IsNullOrEmpty(p.Pin)))
-            groups.Connect(WireEnd.ProbeKey(probe.Number), WireEnd.PinKey(probe.Pin!));
+        foreach (var probe in file.Probes)
+        foreach (var end in probe.AllConnections())
+            if (end.Key is { } key)
+                groups.Connect(WireEnd.ProbeKey(probe.Number), key);
         foreach (var wire in file.Wires)
             if (wire.From.Key is { } from && wire.To.Key is { } to)
                 groups.Connect(from, to);
 
         var probes = file.Probes.ToDictionary(p => WireEnd.ProbeKey(p.Number), p => p);
         var pins = new Dictionary<string, string>();
-        foreach (var probe in file.Probes.Where(p => !string.IsNullOrEmpty(p.Pin)))
-            pins.TryAdd(WireEnd.PinKey(probe.Pin!), probe.Pin!);
-        foreach (var end in file.Wires.SelectMany(w => new[] { w.From, w.To }).Where(e => e.Probe is null && !string.IsNullOrEmpty(e.Pin)))
+        foreach (var end in file.Probes.SelectMany(p => p.AllConnections())
+                     .Concat(file.Wires.SelectMany(w => new[] { w.From, w.To })).Where(e => e.Probe is null && !string.IsNullOrEmpty(e.Pin)))
             pins.TryAdd(WireEnd.PinKey(end.Pin!), end.Pin!);
 
         var result = new List<FixturePinNet>();

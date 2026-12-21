@@ -36,11 +36,11 @@ public sealed class BuildSheetData
     /// <summary>Components in the wiring, for the bill of materials.</summary>
     public IReadOnlyList<FixtureComponent> Components { get; init; } = [];
 
-    /// <summary>Wires besides the probes' own pins, with both ends.</summary>
+    /// <summary>Wires besides the probes' own connections, with both ends.</summary>
     public IReadOnlyList<Wire> Wires { get; init; } = [];
 
     /// <summary>
-    /// Number of the first wire from a probe to its pin: these have no number in the Wiring tab and are counted on after
+    /// Number of the first wire of the probes' own connections: these have no number in the Wiring tab and are counted on after
     /// all wires there, also the incomplete ones, so every wire has a number of its own.
     /// </summary>
     public int FirstProbeWireNumber { get; init; } = 1;
@@ -319,9 +319,11 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
         static float Row(int lines) => 7 + 11 * lines;
 
         var height = 0f;
+        // Without notes their column is left out and the probes get its width
+        var probesPerLine = NotesOf(probes).Length > 0 ? 38 : 80;
         if (probes.Count > 0)
             height += heading + probes.GroupBy(p => p.Type).Sum(g =>
-                Row(Math.Max(Lines(g.Key?.Name ?? "", 24), Math.Max(Lines(Ranges(g), 38), Lines(NotesOf(g), 38)))));
+                Row(Math.Max(Lines(g.Key?.Name ?? "", 24), Math.Max(Lines(Ranges(g), probesPerLine), Lines(NotesOf(g), 38)))));
         if (parts.Count > 0)
             height += heading + parts.GroupBy(p => (p.Kind, p.Type)).Sum(g =>
                 Row(Math.Max(Lines(g.Key.Type?.Name ?? "", 24), Lines(Ranges(g.Select(p => p.Number), FixturePart.Prefix(g.Key.Kind)), 80))));
@@ -403,10 +405,12 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
     }
 
     /// <summary>
-    /// The probe types of a plate, in the order of the bill of materials, with how many and which probes get them.
+    /// The probe types of a plate, in the order of the bill of materials, with how many and which probes get them. The
+    /// column of the notes is left out if no probe has one.
     /// </summary>
     private static void ComposeTypeTable(IContainer container, IReadOnlyList<Probe> probes)
     {
+        var hasNotes = NotesOf(probes).Length > 0;
         container.Table(table =>
         {
             table.ColumnsDefinition(c =>
@@ -416,13 +420,14 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
                 c.ConstantColumn(85);  // Hole
                 c.ConstantColumn(90);  // Height above the plate
                 c.RelativeColumn();    // Probes
-                c.RelativeColumn();    // Notes of single probes
+                if (hasNotes)
+                    c.RelativeColumn(); // Notes of single probes
                 c.ConstantColumn(30);  // Tick
             });
 
             table.Header(h =>
             {
-                foreach (var key in new[] { "Column_ProbeType", "Column_Quantity", "Report_HoleDiameter", "Report_AbovePlate", "Column_Probes", "Column_Note" })
+                foreach (var key in new[] { "Column_ProbeType", "Column_Quantity", "Report_HoleDiameter", "Report_AbovePlate", "Column_Probes", "Column_Note" }.Where(k => hasNotes || k != "Column_Note"))
                     h.Cell().Element(HeaderCell).PaddingLeft(key == "Report_HoleDiameter" ? HoleIndent : 0).Text(L(key)).SemiBold();
                 h.Cell().Element(HeaderCell).AlignCenter().Text(L("Column_Done")).SemiBold();
             });
@@ -434,7 +439,8 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
                 table.Cell().Element(BodyCell).PaddingLeft(HoleIndent).Text(Size(group.Key?.DrillDiameter));
                 table.Cell().Element(BodyCell).Text(Size(group.Key?.Height));
                 table.Cell().Element(BodyCell).Text(Ranges(group));
-                table.Cell().Element(BodyCell).Text(NotesOf(group));
+                if (hasNotes)
+                    table.Cell().Element(BodyCell).Text(NotesOf(group));
                 table.Cell().Element(TickBox);
             }
         });
@@ -448,7 +454,7 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
     /// </summary>
     private void ComposeNotWired(ColumnDescriptor col)
     {
-        foreach (var group in data.Probes.Where(p => p.Connections.Length == 0).GroupBy(p => data.ProbePlate(p.Side)).OrderBy(g => g.Key))
+        foreach (var group in data.Probes.Where(p => !p.IsWired).GroupBy(p => data.ProbePlate(p.Side)).OrderBy(g => g.Key))
         {
             var label = HasTwoProbePlates
                 ? Localizer.Format("Report_NotWiredSide", ViewModels.PlateRow.NameOf(group.Key))
@@ -561,16 +567,18 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
     private sealed record WiringRow(string Name, WireEndpoint From, WireEndpoint To, string Note);
 
     /// <summary>
-    /// Every wire of the fixture: first the wires of the Wiring tab under their names there, then each probe to its pin,
-    /// numbered on by plate and pin, so the wires of a plate and the probes of a pin are together.
+    /// Every wire of the fixture: first the wires of the Wiring tab under their names there, then the connections of the
+    /// probes, numbered on by plate and pin, so the wires of a plate and the probes of a pin are together.
     /// </summary>
     private List<WiringRow> WiringRows()
     {
         var rows = data.Wires.OrderBy(w => w.Number).Select(w => new WiringRow(w.Name, w.From!, w.To!, w.Note)).ToList();
         var number = data.FirstProbeWireNumber;
-        foreach (var probe in data.Probes.Where(p => p.Pin is not null).OrderBy(p => data.ProbePlate(p.Side))
-                     .ThenBy(p => p.Pin!.SortKey.Row).ThenBy(p => p.Pin!.SortKey.Number).ThenBy(p => p.Number))
-            rows.Add(new WiringRow(Wire.NameOf(number++), WireEndpoint.Of(probe), WireEndpoint.Of(probe.Pin!), probe.WiringNote));
+        foreach (var (probe, end) in data.Probes.SelectMany(p => p.Connections.Select(e => (Probe: p, End: e)))
+                     .OrderBy(c => data.ProbePlate(c.Probe.Side)).ThenBy(c => c.End.Pin is null)
+                     .ThenBy(c => c.End.Pin?.SortKey.Row).ThenBy(c => c.End.Pin?.SortKey.Number)
+                     .ThenBy(c => c.End.Probe?.Number).ThenBy(c => c.End.Name).ThenBy(c => c.Probe.Number))
+            rows.Add(new WiringRow(Wire.NameOf(number++), WireEndpoint.Of(probe), end, probe.WiringNote));
 
         return rows;
     }

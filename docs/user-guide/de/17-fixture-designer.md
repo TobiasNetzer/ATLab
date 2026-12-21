@@ -37,7 +37,7 @@ Die Registerkarten rechts folgen der Reihenfolge der Arbeit:
 | [Allgemein](#registerkarte-allgemein) | Name, Prüfling, Ersteller und Notizen; die Lagen der Zeichnungen im Aufbaublatt |
 | [Pads](#registerkarte-pads) | Die zu kontaktierenden Pads finden |
 | [Prüfnadeln](#registerkarte-prüfnadeln) | Die Prüfnadeln mit Nadeltyp und Position; die Nadeltypen |
-| [Verdrahtung](#registerkarte-verdrahtung) | Pin der Test-Hardware jeder Prüfnadel, Bauteile zwischen Platine und Test-Hardware sowie zusätzliche Verdrahtung |
+| [Verdrahtung](#registerkarte-verdrahtung) | Verbindungen jeder Prüfnadel, Bauteile zwischen Platine und Test-Hardware sowie zusätzliche Verdrahtung |
 | [Test-Hardware](#registerkarte-test-hardware) | Die Pins von J101 mit ihren Prüfnadeln und Netzen |
 | [Mechanik](#registerkarte-mechanik) | Fangstifte, Vorzentrierungsstifte, Stützstifte und Niederhalter |
 | [Prüfungen](#prüfungen) | Die im Entwurf gefundenen Probleme |
@@ -141,14 +141,13 @@ Die Nadeladapter-Datei enthält eine eigene Kopie der Typen; sie ist also für s
 
 In der Liste oben wird jede Prüfnadel mit der Test-Hardware verdrahtet. Eine hier ausgewählte Prüfnadel ist auch auf der Platine und auf der Registerkarte Prüfnadeln ausgewählt.
 
-- **Test-Hardware-Pin**: der Pin von J101, mit dem die Prüfnadel verdrahtet wird. Angezeigt werden der Pin und die Ressource dahinter, z. B. `c7 · MEAS 7`. Gewählt wird er in der [Verbindungsauswahl](#verbindungsauswahl).
-- **Zusätzliche Verbindungen**: womit die Prüfnadel außer ihrem Pin über die Verbindungen unten noch verdrahtet ist, z. B. `R1.1`.
-- **Bemerkung**: freier Text zur Verbindung von der Prüfnadel zu ihrem Pin; er steht in der Verdrahtungstabelle des Aufbaublatts.
+- **Verbindungen**: alles, womit die Prüfnadel direkt verdrahtet ist, z. B. `c7 · MEAS 7, R1.1`: Pins von J101 mit der Ressource dahinter, Bauteilanschlüsse und andere Prüfnadeln. Eine Prüfnadel kann beliebig viele Verbindungen haben; gewählt werden sie in der [Verbindungsauswahl](#verbindungsauswahl).
+- **Bemerkung**: freier Text zu den Verbindungen der Prüfnadel; er steht in der Verdrahtungstabelle des Aufbaublatts.
 
 | Schaltfläche | Wirkung |
 |--------------|---------|
-| **MEAS-Kanäle zuweisen** | Legt jede Prüfnadel ohne Pin auf einen Matrixkanal: Eine Prüfnadel auf einem Netz, das schon auf einem MEAS-Kanal liegt, bekommt denselben Kanal, die anderen den nächsten freien Kanal. MEAS 1 bleibt frei, da er meist reserviert ist. |
-| **Trennen** | Entfernt Pin und Verbindungen der ausgewählten Prüfnadel. |
+| **MEAS-Kanäle zuweisen** | Legt jede Prüfnadel ohne Verbindung auf einen Matrixkanal: Eine Prüfnadel auf einem Netz, das schon auf einem MEAS-Kanal liegt, bekommt denselben Kanal, die anderen den nächsten freien Kanal. MEAS 1 bleibt frei, da er meist reserviert ist. |
+| **Trennen** | Entfernt alle Verbindungen der ausgewählten Prüfnadel, auch die aus der Liste **Weitere Verbindungen**. |
 
 Mehrere Prüfnadeln auf demselben Netz dürfen sich einen Pin teilen; sie werden einfach parallel verdrahtet.
 
@@ -157,12 +156,14 @@ Mehrere Prüfnadeln auf demselben Netz dürfen sich einen Pin teilen; sie werden
 Auf der Registerkarte Verdrahtung steht neben der Platine alles, womit sich eine Prüfnadel verbinden lässt, als Kacheln: die Pins von J101, nach Ressource gruppiert (MEAS, STIM, I²C …), die Bauteilanschlüsse und die anderen Prüfnadeln. Die oberste Zeile nennt die Prüfnadel oder das Verbindungsende, um das es gerade geht.
 
 1. Wählen Sie eine Prüfnadel in der Liste oder auf der Platine aus.
-2. Klicken Sie auf eine Kachel. Ein Pin wird zum Pin der Prüfnadel; zu einem Bauteilanschluss oder einer anderen Prüfnadel wird eine Verbindung angelegt.
+2. Klicken Sie auf eine Kachel, um die Prüfnadel damit zu verbinden.
 3. Danach ist automatisch die nächste Prüfnadel ohne Verbindung ausgewählt. War die Prüfnadel schon verbunden, bleibt sie ausgewählt.
 
-- Belegte Kacheln sind gefüllt, die aktuelle Verbindung ist blau. Zeigen Sie mit der Maus auf eine Kachel, um Pin, Belegung und Netz zu sehen.
+Soll eine Prüfnadel mehrere Verbindungen bekommen, z. B. GND zu fünf Pins, halten Sie beim Anklicken der Kacheln **Strg** gedrückt: Die Prüfnadel bleibt dann ausgewählt. Um eine schon verbundene Prüfnadel zu ergänzen, wählen Sie sie aus und klicken die weiteren Kacheln an. Ein Klick auf eine blaue Kachel entfernt diese Verbindung.
+
+- Belegte Kacheln sind gefüllt, die aktuellen Verbindungen sind blau. Zeigen Sie mit der Maus auf eine Kachel, um Pin, Belegung und Netz zu sehen.
 - **Gleiches Netz** bietet die Pins an, auf denen schon andere Prüfnadeln desselben Netzes liegen, oder deren Bauteilanschlüsse, wenn sie keinen Pin haben.
-- Die **Suche** findet Pins, Ressourcen, Bauteile, Prüfnadeln und Netze, z. B. `c7`, `meas 7` oder `sda`. **Enter** übernimmt den markierten Treffer.
+- Die **Suche** findet Pins, Ressourcen, Bauteile, Prüfnadeln und Netze, z. B. `c7`, `meas 7` oder `sda`. **Enter** übernimmt den markierten Treffer, mit **Strg+Enter** bleibt dabei die Prüfnadel ausgewählt.
 - **Nur freie** blendet belegte Kacheln aus. Ein Klick auf den Titel einer Gruppe klappt sie zu.
 
 ### Bauteile und Verbindungen
@@ -171,16 +172,14 @@ Manchmal sitzt zwischen Platine und Test-Hardware noch etwas, z. B. ein Vorwider
 
 **Bauteile**: **Bauteil hinzufügen** fügt eine Zeile mit dem Bezeichner `?` und den Anschlüssen `1, 2` hinzu. Tragen Sie den Bezeichner (R1, K1, U1 …), eine Beschreibung (Wert oder Teilenummer, für die Stückliste) und die Anschlüsse ein, mit Komma getrennt. Anschlüsse können beliebig heißen, z. B. `A1, A2, COM, NC, NO` für ein Relais oder `VIN, VOUT, GND` für ein Modul. **Offen** zeigt die Anschlüsse ohne Verbindung.
 
-**Verbindungen**: alle Drähte, die zusätzlich zur Verbindung zwischen Prüfnadel und Pin nötig sind. Jedes Ende ist eine Prüfnadel, ein Pin von J101 oder ein Bauteilanschluss. **Verbindung hinzufügen** legt eine neue Verbindung an, die an der ausgewählten Prüfnadel beginnt; das andere Ende klicken Sie in der Verbindungsauswahl an. Ist keine Prüfnadel ausgewählt, wählen Sie beide Enden nacheinander. Um ein Ende zu ändern, klicken Sie es in der Liste an und danach die neue Kachel; **Esc** bricht ab. Beispiele:
+**Weitere Verbindungen**: alle Drähte, die nicht schon als Verbindung einer Prüfnadel angelegt sind, z. B. von einem Bauteil zu einem Pin. Jedes Ende ist ein Pin von J101, ein Bauteilanschluss oder eine Prüfnadel. **Verbindung hinzufügen** legt eine neue Verbindung an; ihre beiden Enden wählen Sie nacheinander in der Verbindungsauswahl. Um ein Ende zu ändern, klicken Sie es in der Liste an und danach die neue Kachel; **Esc** bricht ab. Beispiele:
 
 | Von | Nach | Bedeutung |
 |-----|------|-----------|
-| P3 | R1.1 | Prüfnadel auf einen Vorwiderstand … |
-| R1.2 | c7 | … und der Widerstand auf MEAS 7 |
-| P5 | P6 | Brücke zwischen zwei Prüfnadeln |
-| P8 | K1.COM | Prüfnadel auf einen Relaiskontakt |
+| R1.2 | c7 | Vorwiderstand auf MEAS 7; sein anderer Anschluss R1.1 ist eine Verbindung der Prüfnadel P3 |
+| R1.2 | K1.COM | Vorwiderstand auf einen Relaiskontakt |
 
-Ein Bauteil verbindet seine Anschlüsse **nicht** miteinander. Im Beispiel liegt c7 deshalb nicht auf dem Netz von P3: Der Pin bekommt kein Netz der Platine, ATLab zeigt für ihn kein Netz an, und die Kurzschlussprüfung sieht nicht durch R1 hindurch. Ein Netz wird nur über Drähte weitergegeben: von der Prüfnadel zu ihrem Pin, über Verbindungen und über Brücken zwischen Prüfnadeln.
+Ein Bauteil verbindet seine Anschlüsse **nicht** miteinander. Im Beispiel liegt c7 deshalb nicht auf dem Netz von P3: Der Pin bekommt kein Netz der Platine, ATLab zeigt für ihn kein Netz an, und die Kurzschlussprüfung sieht nicht durch R1 hindurch. Ein Netz wird nur über Drähte weitergegeben: über die Verbindungen der Prüfnadeln, auch untereinander, und über die übrigen Verbindungen.
 
 ## Registerkarte Test-Hardware
 
@@ -271,7 +270,7 @@ Die Prüfungen laufen nach jeder Änderung. Die Registerkarte **Prüfungen** lis
 | Fehler | Die **Form eines Teiletyps ist nicht möglich**: Schaft oder Schulter sind nicht breiter als das Teil an der Platine, das dünne Ende ist nicht kürzer als die Höhe, die Fase am Absatz fehlt oder ist zu groß, oder die Spitze passt nicht. |
 | Fehler | Ein für den 3D-Druck markierter Typ hat **keinen Durchmesser oder keine Höhe**. |
 | Fehler | Ein Niederhalter mit einem für den 3D-Druck markierten Typ hat **keinen Durchbruch** in der Kontaktträgerplatte oben. |
-| Warnung | Eine Prüfnadel ist **nicht verdrahtet**: Sie hat weder Pin noch Verbindung. |
+| Warnung | Eine Prüfnadel ist **nicht verdrahtet**: Sie hat keine Verbindung. |
 | Warnung | Ein Bauteil oder einige seiner **Anschlüsse sind nicht verdrahtet**, oder es hat keine Anschlüsse. |
 | Warnung | Eine Verbindung hat **nicht beide Enden** oder führt zu ihrem Anfang zurück. |
 | Warnung | Eine Prüfnadel oder ein Teil hat **keinen Typ**. |
@@ -391,7 +390,7 @@ Positionen und Netze kommen immer aus der aktuellen Platinendatei. Die Prüfunge
    Kurze Tabellen stehen auf derselben Seite wie die Zeichnung, lange auf einer Seite davor.
 
    Jeder Nadeltyp hat in der Zeichnung eine eigene Markerform: Kreis, Quadrat, Raute und Sechseck, danach dieselben Formen hohl. Das reicht für acht Typen je Platte; ab dem neunten Typ wiederholen sich die Formen. Die Teile haben dieselben Symbole wie in der Platinenansicht, mit ihrem Namen darüber. Jede Platte hat ihre eigene Farbe, die eine Legende erklärt.
-4. **Verdrahtung**: jede herzustellende Verbindung mit beiden Enden und Bemerkung. Hat der Nadeladapter Prüfnadeln auf beiden Seiten, sind die Verbindungen nach Platten aufgeteilt; solche ohne Prüfnadel oder zwischen zwei Platten stehen unter **Weitere Verbindungen**. Jede Verbindung hat eine Nummer: Die Verbindungen der [Registerkarte Verdrahtung](#registerkarte-verdrahtung) behalten ihren dortigen Namen (W1, W2 …), die Verbindungen von den Prüfnadeln zu ihren Pins (nach Platte und Pin sortiert) sind danach fortlaufend nummeriert. Darunter stehen die **nicht verdrahteten** Prüfnadeln, damit keine vergessen wird. Danach folgt für jede Kontaktträgerplatte eine **Verdrahtungszeichnung**, von der Außenseite gesehen, an der die Drähte angeschlossen werden; nicht verdrahtete Prüfnadeln sind hohl gezeichnet.
+4. **Verdrahtung**: jede herzustellende Verbindung mit beiden Enden und Bemerkung. Hat der Nadeladapter Prüfnadeln auf beiden Seiten, sind die Verbindungen nach Platten aufgeteilt; solche ohne Prüfnadel oder zwischen zwei Platten stehen unter **Weitere Verbindungen**. Jede Verbindung hat eine Nummer: Die Verbindungen der [Registerkarte Verdrahtung](#registerkarte-verdrahtung) behalten ihren dortigen Namen (W1, W2 …), die Verbindungen der Prüfnadeln (nach Platte und Pin sortiert) sind danach fortlaufend nummeriert. Darunter stehen die **nicht verdrahteten** Prüfnadeln, damit keine vergessen wird. Danach folgt für jede Kontaktträgerplatte eine **Verdrahtungszeichnung**, von der Außenseite gesehen, an der die Drähte angeschlossen werden; nicht verdrahtete Prüfnadeln sind hohl gezeichnet.
 
 In den Zeichnungen steht jede Prüfnadelnummer in ihrem Marker, sodass sich Nummern nie überlappen. Wo Prüfnadeln so eng stehen, dass ihre Nummern zu klein zum Lesen wären, lässt die Zeichnung sie weg und umrahmt den Bereich; jeder umrahmte Bereich folgt vergrößert auf einer eigenen Seite (**Detail A**, **Detail B** …).
 
@@ -404,7 +403,7 @@ Ein Nadeladapter wird als `.atlabfix`-Datei gespeichert (`Strg+S`, **Speichern u
 - die Angaben zum Nadeladapter und die Test-Hardware,
 - den Pfad der Platinendatei (relativ zur Nadeladapter-Datei, wenn beide auf demselben Laufwerk liegen) und ihre Prüfsumme,
 - die Nadeltypen und Teiletypen,
-- jede Prüfnadel mit Nummer, Pad, Seite, Nadeltyp, Pin, Bemerkung und Verdrahtungsbemerkung sowie dem Netz und der Position, die das Pad beim Speichern hatte,
+- jede Prüfnadel mit Nummer, Pad, Seite, Nadeltyp, Verbindungen, Bemerkung und Verdrahtungsbemerkung sowie dem Netz und der Position, die das Pad beim Speichern hatte,
 - die Bauteile der Verdrahtung und die zusätzlichen Verbindungen,
 - jedes Teil mit Art, Typ und Position,
 - die Plattenumrisse (mit einer Kopie importierter Zeichnungen, damit der Nadeladapter vollständig bleibt, wenn die Zeichnung verschoben wird), die Plattendicken und die Lage der Platine,

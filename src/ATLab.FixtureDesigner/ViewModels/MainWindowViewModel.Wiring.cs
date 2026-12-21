@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using ATLab.FixtureDesigner.Fixture;
 using ATLab.FixtureDesigner.Localization;
@@ -12,8 +13,8 @@ using CommunityToolkit.Mvvm.Input;
 namespace ATLab.FixtureDesigner.ViewModels;
 
 /// <summary>
-/// Wiring besides a probe's own pin: components between the board and the test hardware (series resistors, relays …)
-/// and wires between probes, pins and component terminals. Wiring only, the components get no place on a plate.
+/// The wiring: the connections of the probes, components between the board and the test hardware (series resistors, relays …)
+/// and wires between pins, component terminals and probes. Wiring only, the components get no place on a plate.
 /// </summary>
 public partial class MainWindowViewModel
 {
@@ -74,7 +75,7 @@ public partial class MainWindowViewModel
 
     private bool HasSelectedComponent() => SelectedComponent is not null;
 
-    /// <summary>Removes the component and the wires to its terminals.</summary>
+    /// <summary>Removes the component and everything wired to its terminals.</summary>
     [RelayCommand(CanExecute = nameof(HasSelectedComponent))]
     private void RemoveComponent()
     {
@@ -82,8 +83,7 @@ public partial class MainWindowViewModel
             return;
 
         var index = Components.IndexOf(component);
-        foreach (var wire in Wires.Where(w => w.Ends.Any(e => e.Terminal?.Component == component)).ToList())
-            Wires.Remove(wire);
+        RemoveConnectionsTo(e => e.Terminal?.Component == component);
         Components.Remove(component);
         SelectedComponent = Components.Count == 0 ? null : Components[Math.Clamp(index, 0, Components.Count - 1)];
         AfterWiringChanged();
@@ -113,13 +113,14 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// Wires to a terminal that was renamed follow it: a terminal that is gone is replaced by the one now in its place,
-    /// e.g. 1, 2 typed over as A, K. Wires to terminals without a replacement stay and are reported by the checks.
+    /// Connections to a terminal that was renamed follow it: a terminal that is gone is replaced by the one now in its place,
+    /// e.g. 1, 2 typed over as A, K. Those to terminals without a replacement stay and are reported by the checks.
     /// </summary>
     private void RenameTerminals(FixtureComponent component)
     {
         var old = component.PreviousTerminals;
         var now = component.Terminals;
+        [return: NotNullIfNotNull(nameof(end))]
         WireEndpoint? Renamed(WireEndpoint? end)
         {
             if (end?.Terminal is not { } terminal || terminal.Component != component || now.Contains(terminal.Terminal))
@@ -128,6 +129,8 @@ public partial class MainWindowViewModel
             return index >= 0 && index < now.Count ? WireEndpoint.Of(component, now[index]) : end;
         }
 
+        foreach (var probe in Probes)
+            SetConnections(probe, probe.Connections.Select(e => Renamed(e)).Distinct().ToList());
         foreach (var wire in Wires)
         {
             wire.From = Renamed(wire.From);
@@ -137,14 +140,14 @@ public partial class MainWindowViewModel
 
     // ----- Wires -----
 
-    /// <summary>A new wire, starting at the selected probe if there is one; its open end is picked next.</summary>
+    /// <summary>A new wire; its ends are picked one after the other. The wires of a probe are made by picking for the probe.</summary>
     [RelayCommand(CanExecute = nameof(CanEditProbes))]
     private void AddWire()
     {
-        var wire = new Wire { From = SelectedProbe is { } probe ? WireEndpoint.Of(probe) : null };
+        var wire = new Wire();
         Wires.Add(wire);
         AfterWiringChanged();
-        SetPickWire(wire, to: wire.From is not null);
+        SetPickWire(wire);
     }
 
     private bool HasSelectedWire() => SelectedWire is not null;
@@ -169,11 +172,34 @@ public partial class MainWindowViewModel
             MarkDirty();
     }
 
-    /// <summary>The wires of a removed probe go with it.</summary>
-    private void RemoveWiresOf(Probe probe)
+    /// <summary>The wires and connections to a removed probe go with it.</summary>
+    private void RemoveWiresOf(Probe probe) => RemoveConnectionsTo(e => e.Probe == probe);
+
+    /// <summary>Removes the connections of the probes to the points, and the wires that end there.</summary>
+    private void RemoveConnectionsTo(Func<WireEndpoint, bool> isPoint)
     {
-        foreach (var wire in Wires.Where(w => w.Ends.Any(e => e.Probe == probe)).ToList())
+        foreach (var probe in Probes)
+            SetConnections(probe, probe.Connections.Where(e => !isPoint(e)).ToList());
+        foreach (var wire in Wires.Where(w => w.Ends.Any(isPoint)).ToList())
             Wires.Remove(wire);
+    }
+
+    /// <summary>Sets the connections without running the checks; the caller does so once afterwards.</summary>
+    private void SetConnections(Probe probe, IReadOnlyList<WireEndpoint> connections)
+    {
+        if (probe.Connections.SequenceEqual(connections))
+            return;
+
+        var wasBatch = _isBatchChange;
+        _isBatchChange = true;
+        try
+        {
+            probe.Connections = connections;
+        }
+        finally
+        {
+            _isBatchChange = wasBatch;
+        }
     }
 
     private void AfterWiringChanged()
@@ -183,14 +209,24 @@ public partial class MainWindowViewModel
             RunChecks();
     }
 
-    /// <summary>What the wires join to each probe besides its pin, e.g. "R1.1, P5".</summary>
-    private void UpdateWiredTo()
+    /// <summary>The points wired to a probe directly: by itself, by another probe or by a wire.</summary>
+    private IEnumerable<WireEndpoint> ConnectionsOf(Probe probe)
+    {
+        var self = WireEndpoint.Of(probe);
+        return probe.Connections
+            .Concat(Probes.Where(p => p.Connections.Contains(self)).Select(WireEndpoint.Of))
+            .Concat(Wires.Where(w => w.IsComplete && (w.From == self) != (w.To == self)).Select(w => w.From == self ? w.To! : w.From!))
+            .Distinct();
+    }
+
+    /// <summary>What is wired to each probe, for the list; pins come first and with their resource.</summary>
+    private void UpdateConnectionTexts()
     {
         foreach (var probe in Probes)
         {
-            var self = WireEndpoint.Of(probe);
-            probe.WiredTo = string.Join(", ", Wires.Where(w => w.IsComplete && (w.From == self) != (w.To == self))
-                .Select(w => w.From == self ? w.To!.Name : w.From!.Name).Distinct());
+            var ends = ConnectionsOf(probe).OrderBy(e => e.Pin is null).ToList();
+            probe.ConnectionsText = string.Join(", ", ends.Select(e => e.Pin?.Display ?? e.Name));
+            probe.ConnectionsToolTip = ends.Count == 0 ? null : string.Join(Environment.NewLine, ends.Select(e => e.Display));
         }
     }
 
@@ -205,7 +241,7 @@ public partial class MainWindowViewModel
         BuildPickerPoints();
     }
 
-    /// <summary>Components and wires of the file; the probes must be loaded first, the wires refer to them by number.</summary>
+    /// <summary>Components and wires of the file; the probes must be loaded first, the connections refer to them by number.</summary>
     private void LoadWiring(FixtureFile file)
     {
         ResetWiring();
@@ -233,11 +269,23 @@ public partial class MainWindowViewModel
             return null;
         }
 
+        foreach (var entry in file.Probes)
+            if (probes.TryGetValue(entry.Number, out var probe))
+                probe.Connections = entry.AllConnections().Select(End).OfType<WireEndpoint>().Distinct().ToList();
+
         foreach (var entry in file.Wires)
             Wires.Add(new Wire { From = End(entry.From), To = End(entry.To), Note = entry.Note });
 
         BuildPickerPoints();
     }
+
+    private static WireEnd ToFile(WireEndpoint? end) => new()
+    {
+        Probe = end?.Probe?.Number,
+        Pin = end?.Pin?.Pin,
+        Component = end?.Terminal?.Component.Designator,
+        Terminal = end?.Terminal?.Terminal
+    };
 
     private void SaveWiring(FixtureFile file)
     {
@@ -249,14 +297,6 @@ public partial class MainWindowViewModel
             Note = c.Note
         }).ToList();
 
-        static WireEnd End(WireEndpoint? end) => new()
-        {
-            Probe = end?.Probe?.Number,
-            Pin = end?.Pin?.Pin,
-            Component = end?.Terminal?.Component.Designator,
-            Terminal = end?.Terminal?.Terminal
-        };
-
-        file.Wires = Wires.Select(w => new WireEntry { From = End(w.From), To = End(w.To), Note = w.Note }).ToList();
+        file.Wires = Wires.Select(w => new WireEntry { From = ToFile(w.From), To = ToFile(w.To), Note = w.Note }).ToList();
     }
 }

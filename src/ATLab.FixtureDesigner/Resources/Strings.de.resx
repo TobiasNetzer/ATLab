@@ -178,7 +178,7 @@
     <value>Prüfnadeln neu nummerieren</value>
   </data>
   <data name="ToolTip_Disconnect" xml:space="preserve">
-    <value>Entfernt Pin und Verbindungen der Prüfnadel</value>
+    <value>Entfernt alle Verbindungen der Prüfnadel</value>
   </data>
   <data name="ToolTip_RemoveProbe" xml:space="preserve">
     <value>Prüfnadel entfernen</value>
@@ -272,9 +272,6 @@
   </data>
   <data name="Column_Pin" xml:space="preserve">
     <value>Pin</value>
-  </data>
-  <data name="Column_TestHardwarePin" xml:space="preserve">
-    <value>Test-Hardware-Pin</value>
   </data>
   <data name="Column_X" xml:space="preserve">
     <value>X (mm)</value>
@@ -1287,7 +1284,7 @@ unten</value>
     <value>Verdrahtung</value>
   </data>
   <data name="Header_Wires" xml:space="preserve">
-    <value>Verbindungen</value>
+    <value>Weitere Verbindungen</value>
   </data>
   <data name="Button_AddComponent" xml:space="preserve">
     <value>Bauteil hinzufügen</value>
@@ -1302,7 +1299,7 @@ unten</value>
     <value>Verbindung entfernen</value>
   </data>
   <data name="ToolTip_AddWire" xml:space="preserve">
-    <value>Neue Verbindung, beginnend an der gewählten Prüfnadel</value>
+    <value>Neue Verbindung, die nicht an einer Prüfnadel beginnt; beide Enden wählen</value>
   </data>
   <data name="Text_ComponentsHint" xml:space="preserve">
     <value>Bauteile zwischen Platine und Test-Hardware. Anschlüsse mit Komma trennen.</value>
@@ -1328,8 +1325,8 @@ unten</value>
   <data name="Column_To" xml:space="preserve">
     <value>Nach</value>
   </data>
-  <data name="Column_AdditionalConnections" xml:space="preserve">
-    <value>Zusätzliche Verbindungen</value>
+  <data name="Column_Connections" xml:space="preserve">
+    <value>Verbindungen</value>
   </data>
   <data name="Column_Connected" xml:space="preserve">
     <value>Verbunden mit</value>
@@ -1620,12 +1617,18 @@ unten</value>
     <value>Verbinden</value>
   </data>
   <data name="ToolTip_PickerSearch" xml:space="preserve">
-    <value>Enter übernimmt den markierten Treffer</value>
+    <value>Enter übernimmt den markierten Treffer, Strg+Enter bleibt bei der Prüfnadel</value>
   </data>
   <data name="ToolTip_CancelWirePick" xml:space="preserve">
     <value>Zurück zur gewählten Prüfnadel</value>
   </data>
   <data name="ToolTip_PickWireEnd" xml:space="preserve">
     <value>Neue Verbindung wählen</value>
+  </data>
+  <data name="Picker_ProbeHint" xml:space="preserve">
+    <value>Strg+Klick: Prüfnadel bleibt für weitere Verbindungen ausgewählt. Klick auf eine blaue Kachel: Verbindung trennen.</value>
+  </data>
+  <data name="Status_Disconnected" xml:space="preserve">
+    <value>{0} – {1}: getrennt</value>
   </data>
 </root>

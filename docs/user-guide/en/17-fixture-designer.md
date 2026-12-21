@@ -33,7 +33,7 @@ The tabs on the right follow the order of the work:
 | [General](#general-tab) | Name, device, author and notes; the layers of the build sheet drawings |
 | [Pads](#pads-tab) | Find the pads to probe |
 | [Probes](#probes-tab) | The probes with their probe type and position; the probe types |
-| [Wiring](#wiring-tab) | Test hardware pin of every probe, components between board and test hardware, and additional wiring |
+| [Wiring](#wiring-tab) | Connections of every probe, components between board and test hardware, and additional wiring |
 | [Test Hardware](#test-hardware-tab) | The pins of J101 with their probes and nets |
 | [Mechanics](#mechanics-tab) | Tooling pins, pre-centering pins, support pins and push rods |
 | [Checks](#checks) | The problems found in the design |
@@ -137,14 +137,13 @@ The fixture file contains its own copy of the types, so it is complete on its ow
 
 The list at the top wires every probe to the test hardware; selecting a probe here also selects it on the board and on the Probes tab.
 
-- **Test Hardware Pin**: the pin of J101 the probe is wired to. It shows the pin and the resource behind it, e.g. `c7 · MEAS 7`, and is set with the [connection picker](#connection-picker).
-- **Additional connections**: what else the probe is wired to besides its pin, through the wires below, e.g. `R1.1`.
-- **Note**: free text on the wire from the probe to its pin, printed in the wiring table of the build sheet.
+- **Connections**: everything the probe is wired to directly, e.g. `c7 · MEAS 7, R1.1`: pins of J101 with the resource behind them, component terminals and other probes. A probe can have any number of connections; they are set with the [connection picker](#connection-picker).
+- **Note**: free text on the connections of the probe, printed in the wiring table of the build sheet.
 
 | Button | Effect |
 |--------|--------|
-| **Assign MEAS channels** | Wires every probe without a pin to a matrix channel: a probe on a net that is already on a MEAS channel gets the same channel, the others the next free channel. MEAS 1 stays free, as it is usually reserved. |
-| **Disconnect** | Removes the pin and the wires of the selected probe. |
+| **Assign MEAS channels** | Wires every probe without a connection to a matrix channel: a probe on a net that is already on a MEAS channel gets the same channel, the others the next free channel. MEAS 1 stays free, as it is usually reserved. |
+| **Disconnect** | Removes all connections of the selected probe, including wires that end at it. |
 
 Several probes on the same net may share a pin; they are simply wired in parallel.
 
@@ -153,12 +152,14 @@ Several probes on the same net may share a pin; they are simply wired in paralle
 On the Wiring tab, the panel beside the board shows everything a probe can be connected to as tiles: the pins of J101 grouped by resource (MEAS, STIM, I²C …), the component terminals and the other probes. The top line names the probe or the end of a wire that is being connected.
 
 1. Select a probe in the list or on the board.
-2. Click a tile. A pin becomes the pin of the probe; a component terminal or another probe gets a wire from the probe.
+2. Click a tile to connect the probe to it.
 3. The next probe without a connection is selected automatically. If the probe was already connected, it stays selected.
 
-- Tiles in use are filled, the current connection is blue. Pointing at a tile shows its pin, what is wired to it and its net.
+To connect a probe to several points, e.g. GND to five pins, hold **Ctrl** while clicking the tiles: the probe then stays selected. To add to a probe that is already connected, select it and click the further tiles. A click on a blue tile removes that connection.
+
+- Tiles in use are filled, the current connections are blue. Pointing at a tile shows its pin, what is wired to it and its net.
 - **Same net** offers the pins that other probes of the same net are wired to, or their component terminals if they have no pin.
-- The **search** finds pins, resources, components, probes and nets, e.g. `c7`, `meas 7` or `sda`. **Enter** takes the marked match.
+- The **search** finds pins, resources, components, probes and nets, e.g. `c7`, `meas 7` or `sda`. **Enter** takes the marked match, **Ctrl+Enter** does the same and stays on the probe.
 - **Free only** hides the tiles in use. A click on the title of a group collapses it.
 
 ### Components and wires
@@ -167,16 +168,14 @@ Sometimes something sits between the board and the test hardware, e.g. a series 
 
 **Components**: **Add component** adds a line with the designator `?` and the terminals `1, 2`. Enter the designator (R1, K1, U1 …), a description (value or part number, for the bill of materials) and the terminals, separated by commas. Terminals can have any name, e.g. `A1, A2, COM, NC, NO` for a relay or `VIN, VOUT, GND` for a module. **Not wired** shows the terminals without a wire.
 
-**Wires**: every wire needed in addition to the wire from a probe to its pin. Each end is a probe, a pin of J101 or a component terminal. **Add wire** adds a wire that starts at the selected probe; click its other end in the connection picker. If no probe is selected, pick both ends one after the other. To change an end, click it in the list and then the new tile; **Esc** cancels. Examples:
+**Wires**: wires that are not a connection of a probe, e.g. from a component to a pin. Each end is a pin of J101, a component terminal or a probe. **Add wire** adds a wire; pick both ends one after the other in the connection picker. To change an end, click it in the list and then the new tile; **Esc** cancels. Examples:
 
 | From | To | Meaning |
 |------|----|---------|
-| P3 | R1.1 | Probe to a series resistor … |
-| R1.2 | c7 | … and the resistor to MEAS 7 |
-| P5 | P6 | Jumper between two probes |
-| P8 | K1.COM | Probe to a relay contact |
+| R1.2 | c7 | Series resistor to MEAS 7; its other terminal R1.1 is a connection of probe P3 |
+| R1.2 | K1.COM | Series resistor to a relay contact |
 
-A component does **not** connect its terminals to each other. In the example, c7 is therefore not on the net of P3: the pin gets no net of the board, ATLab shows no net for it, and the short check does not look through R1. A net is only passed on by wires: from a probe to its pin, through wires, and through jumpers between probes.
+A component does **not** connect its terminals to each other. In the example, c7 is therefore not on the net of P3: the pin gets no net of the board, ATLab shows no net for it, and the short check does not look through R1. A net is only passed on by wires: through the connections of the probes, also from probe to probe, and through the wires.
 
 ## Test Hardware tab
 
@@ -251,7 +250,7 @@ The checks run after every change. The **Checks** tab lists the results, the sta
 |----------|-------|
 | Error | **Short:** the wiring joins probes on different nets, on one pin or through wires. |
 | Error | A component has **no designator**, or two components have the **same designator**. |
-| Error | A wire goes to a **terminal the component does not have** (e.g. after the terminals were edited). |
+| Error | A probe or wire goes to a **terminal the component does not have** (e.g. after the terminals were edited). |
 | Error | The pad has **no copper** on the side of the probe, or is **covered by solder mask** there. |
 | Error | The pad **no longer exists** on the board, e.g. after a board change. |
 | Error | Two probes on the **same pad** from the same side. |
@@ -267,7 +266,7 @@ The checks run after every change. The **Checks** tab lists the results, the sta
 | Error | The **shape of a part type is not possible**: the body or shoulder is not wider than the part at the board, the thin end is not shorter than the height, the step chamfer is missing or too big, or the tip does not fit. |
 | Error | A type marked for 3D printing has **no diameter or height**. |
 | Error | A push rod of a type marked for 3D printing has **no opening** in the top probe plate. |
-| Warning | A probe is **not wired**: it has no pin and no wire. |
+| Warning | A probe is **not wired**: it has no connection and no wire. |
 | Warning | A component or some of its **terminals are not wired**, or it has no terminals. |
 | Warning | A wire does **not have both ends**, or leads back to where it starts. |
 | Warning | A probe or part has **no type**. |
@@ -387,7 +386,7 @@ Positions and nets always come from the current board file. The checks compare t
    Short tables are on the same page as the drawing, long ones on a page before it.
 
    Every probe type has its own marker shape in the drawing: circle, square, diamond and hexagon, then the same shapes hollow. This covers eight types per plate; from the ninth type on, the shapes repeat. Parts have the same symbols as in the board view, with their name above. Every plate is drawn in its own color, explained in a legend.
-4. **Wiring**: every wire to make, with both ends and the note. If the fixture has probes on both sides, the wires are listed by plate, and those without a probe or between two plates under **Other wires**. Every wire has a number: the wires of the [Wiring tab](#wiring-tab) keep their names there (W1, W2 …), and the wires from each probe to its pin (sorted by plate and pin) are numbered on from there. Below that are the probes that are **not wired**, so that none is forgotten. Then follows a **wiring drawing** of every probe plate, seen from its outside where the wires are connected; unwired probes are drawn hollow.
+4. **Wiring**: every wire to make, with both ends and the note. If the fixture has probes on both sides, the wires are listed by plate, and those without a probe or between two plates under **Other wires**. Every wire has a number: the wires of the [Wiring tab](#wiring-tab) keep their names there (W1, W2 …), and the connections of the probes (sorted by plate and pin) are numbered on from there. Below that are the probes that are **not wired**, so that none is forgotten. Then follows a **wiring drawing** of every probe plate, seen from its outside where the wires are connected; unwired probes are drawn hollow.
 
 In the drawings every probe number stands inside its marker, so numbers never overlap. Where probes are so close that their numbers would be too small to read, the drawing leaves them out and frames the area; each framed area follows enlarged on a page of its own (**Detail A**, **Detail B** …).
 
@@ -400,7 +399,7 @@ A fixture is saved as an `.atlabfix` file (`Ctrl+S`, **Save as…** `Ctrl+Shift+
 - the fixture information and the test hardware,
 - the path of the board file (relative to the fixture file if both are on the same drive) and its checksum,
 - the probe types and part types,
-- every probe with its number, pad, side, probe type, pin, note and wiring note, and the net and position the pad had when saved,
+- every probe with its number, pad, side, probe type, connections, note and wiring note, and the net and position the pad had when saved,
 - every part with its kind, type and position,
 - the components of the wiring and the additional wires,
 - the plate outlines (with a copy of imported drawings, so the fixture stays complete when the drawing is moved), the plate thicknesses and the board position,
