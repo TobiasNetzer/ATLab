@@ -10,7 +10,7 @@ Each release provides:
 | `ATLab-win-<version>.zip` | Windows | Portable build, no installation |
 | `ATLab-linux-<version>.tar.gz` | Linux | Portable build |
 
-**Requirement:** the **.NET 10 Runtime** (x64), free from <https://dotnet.microsoft.com/download/dotnet/10.0>. ATLab is
+**Requirement:** the **.NET 11 Runtime** (x64), free from <https://dotnet.microsoft.com/download/dotnet/11.0>. ATLab is
 published without its own copy of .NET; if the runtime is missing, the installer points you to the download page.
 
 All packages include ATLab Analyzer, the evaluation tool for JSON result files, in the subfolder `Analyzer`, and ATLab Fixture Designer, the planning tool for bed-of-nails fixtures, in the subfolder `FixtureDesigner`.
@@ -76,7 +76,7 @@ The USB control module (a HID device with Start/Stop buttons) needs no driver. I
 
 ## Building from source
 
-Prerequisites: **.NET 10 SDK** or newer.
+Prerequisites: **.NET 11 SDK** or newer.
 
 ```bash
 git clone https://github.com/TobiasNetzer/ATLab.git

@@ -110,7 +110,7 @@ Download the latest version from the [releases page](https://github.com/TobiasNe
 All packages include ATLab Analyzer in the subfolder `Analyzer` and ATLab Fixture Designer in the subfolder
 `FixtureDesigner`; the installer adds both to the Start menu.
 
-*Required:* the [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64); the installer points to
+*Required:* the [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) (x64); the installer points to
 the download page if it is missing.
 
 *Optional:* NI-VISA runtime for VISA-based instruments (**currently Windows only**).
@@ -119,7 +119,7 @@ See the [Installation chapter](docs/user-guide/en/02-installation.md) for detail
 
 ## Building from Source
 
-Prerequisite: **.NET 10.0 SDK** (or newer).
+Prerequisite: **.NET 11.0 SDK** (or newer).
 
 ```bash
 git clone https://github.com/TobiasNetzer/ATLab.git

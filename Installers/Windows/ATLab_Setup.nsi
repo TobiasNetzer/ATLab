@@ -13,8 +13,8 @@
 !define DESIGNER_DIR "$INSTDIR\FixtureDesigner"
 
 ; All apps are published framework dependent and need this .NET runtime
-!define DOTNET_MAJOR "10"
-!define DOTNET_DOWNLOAD_URL "https://dotnet.microsoft.com/download/dotnet/10.0"
+!define DOTNET_MAJOR "11"
+!define DOTNET_DOWNLOAD_URL "https://dotnet.microsoft.com/download/dotnet/11.0"
 
 ; List of the installed files in the program folder: uninstalling and updating delete exactly these files, so files
 ; the user added (e.g. a J-Link or FTDI DLL) stay and a program folder like C:\Program Files is never emptied

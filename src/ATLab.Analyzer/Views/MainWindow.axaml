@@ -320,7 +320,7 @@
                             <DataGridTemplateColumn Header="" Width="34" MinWidth="34" SortMemberPath="LimitsChanged">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate DataType="vm:StepRow">
-                                        <LucideIcon Kind="TriangleAlert" Size="14"
+                                        <LucideIcon Kind="TriangleExclamationPoint" Size="14"
                                                         Foreground="{StaticResource MarginalBrush}"
                                                         IsVisible="{Binding LimitsChanged}"
                                                         ToolTip.Tip="{loc:Localize ToolTip_LimitsChanged}"/>
@@ -534,7 +534,7 @@
             </StackPanel>
             <Button Grid.Column="1" Classes="Ghost" IsVisible="{Binding HasLoadErrors}" Padding="8,2" Height="26">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <LucideIcon Kind="CircleAlert" Size="14"
+                    <LucideIcon Kind="CircleExclamationPoint" Size="14"
                                     Foreground="{StaticResource MarginalBrush}"/>
                     <TextBlock Text="{Binding LoadErrorsText}" FontSize="12" VerticalAlignment="Center"/>
                 </StackPanel>

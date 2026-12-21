@@ -654,8 +654,8 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate DataType="fixture:Probe">
                                             <StackPanel Orientation="Horizontal" Spacing="5" Margin="8,0" VerticalAlignment="Center">
-                                                <LucideIcon Kind="CircleAlert" Size="13" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasError}"/>
-                                                <LucideIcon Kind="TriangleAlert" Size="13" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding HasWarning}"/>
+                                                <LucideIcon Kind="CircleExclamationPoint" Size="13" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasError}"/>
+                                                <LucideIcon Kind="TriangleExclamationPoint" Size="13" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding HasWarning}"/>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
                                             </StackPanel>
                                         </DataTemplate>
@@ -879,8 +879,8 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate DataType="fixture:Probe">
                                                 <StackPanel Orientation="Horizontal" Spacing="5" Margin="8,0" VerticalAlignment="Center">
-                                                    <LucideIcon Kind="CircleAlert" Size="13" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasError}"/>
-                                                    <LucideIcon Kind="TriangleAlert" Size="13" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding HasWarning}"/>
+                                                    <LucideIcon Kind="CircleExclamationPoint" Size="13" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasError}"/>
+                                                    <LucideIcon Kind="TriangleExclamationPoint" Size="13" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding HasWarning}"/>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
                                                 </StackPanel>
                                             </DataTemplate>
@@ -1346,8 +1346,8 @@
                     <!-- "No problems found" in a row of its own, so notes listed below it stay readable -->
                     <Grid RowDefinitions="Auto,Auto,*" Margin="0,8,0,0">
                         <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,0,0,8">
-                            <LucideIcon Kind="CircleAlert" Size="15" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasErrors}"/>
-                            <LucideIcon Kind="TriangleAlert" Size="15" Foreground="{StaticResource MarginalBrush}"
+                            <LucideIcon Kind="CircleExclamationPoint" Size="15" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasErrors}"/>
+                            <LucideIcon Kind="TriangleExclamationPoint" Size="15" Foreground="{StaticResource MarginalBrush}"
                                         IsVisible="{Binding HasWarnings}"/>
                             <TextBlock Text="{Binding CheckSummary}" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -1359,8 +1359,8 @@
                                 <DataTemplate DataType="fixture:CheckResult">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                         <Panel VerticalAlignment="Top" Margin="0,2,0,0">
-                                            <LucideIcon Kind="CircleAlert" Size="15" Foreground="{StaticResource FailBrush}" IsVisible="{Binding IsError}"/>
-                                            <LucideIcon Kind="TriangleAlert" Size="15" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding IsWarning}"/>
+                                            <LucideIcon Kind="CircleExclamationPoint" Size="15" Foreground="{StaticResource FailBrush}" IsVisible="{Binding IsError}"/>
+                                            <LucideIcon Kind="TriangleExclamationPoint" Size="15" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding IsWarning}"/>
                                             <LucideIcon Kind="Info" Size="15" Foreground="{StaticResource InfoBrush}" IsVisible="{Binding IsInfo}"/>
                                         </Panel>
                                         <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap"/>
@@ -1575,8 +1575,8 @@
             <Button Grid.Column="1" Classes="Ghost" IsVisible="{Binding HasBoard}" Padding="8,2" Height="26" Click="OnChecksClicked"
                     ToolTip.Tip="{loc:Localize ToolTip_ShowChecks}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <LucideIcon Kind="CircleAlert" Size="14" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasErrors}"/>
-                    <LucideIcon Kind="TriangleAlert" Size="14" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding HasWarnings}"/>
+                    <LucideIcon Kind="CircleExclamationPoint" Size="14" Foreground="{StaticResource FailBrush}" IsVisible="{Binding HasErrors}"/>
+                    <LucideIcon Kind="TriangleExclamationPoint" Size="14" Foreground="{StaticResource MarginalBrush}" IsVisible="{Binding HasWarnings}"/>
                     <TextBlock Text="{Binding CheckSummary}" FontSize="12" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
@@ -1601,7 +1601,7 @@
                     BoxShadow="0 8 32 0 #50000000">
                 <StackPanel Spacing="14">
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <LucideIcon Kind="CircleAlert" Size="20" Foreground="{StaticResource FailBrush}"
+                        <LucideIcon Kind="CircleExclamationPoint" Size="20" Foreground="{StaticResource FailBrush}"
                                     IsVisible="{Binding Dialog.IsError, FallbackValue=False}"/>
                         <TextBlock Text="{Binding Dialog.Title, FallbackValue=''}" Classes="h4" VerticalAlignment="Center"/>
                     </StackPanel>
