@@ -561,15 +561,6 @@ Select the board file at its new location.</value>
   <data name="Report_BoardSize" xml:space="preserve">
     <value>Board size</value>
   </data>
-  <data name="Report_Origin" xml:space="preserve">
-    <value>Coordinates</value>
-  </data>
-  <data name="Report_OriginFile" xml:space="preserve">
-    <value>mm from the drill/place file origin of the board, Y up, seen from the top</value>
-  </data>
-  <data name="Report_OriginCorner" xml:space="preserve">
-    <value>mm from the bottom left corner of the board, Y up, seen from the top</value>
-  </data>
   <data name="Report_Wiring" xml:space="preserve">
     <value>Wiring</value>
   </data>
@@ -988,9 +979,6 @@ Fix the spacing, probe types or tooling pins, see Checks.</value>
   <data name="Check_PartNearComponent" xml:space="preserve">
     <value>{0} is {1} mm from {2}, less than its clearance of {3} mm.</value>
   </data>
-  <data name="Report_Parts" xml:space="preserve">
-    <value>Pins and push rods</value>
-  </data>
   <data name="Column_Plate" xml:space="preserve">
     <value>Plate</value>
   </data>
@@ -1046,10 +1034,10 @@ Fix the spacing, probe types or tooling pins, see Checks.</value>
     <value>Bottom side – assembly</value>
   </data>
   <data name="Report_ViewFromTop" xml:space="preserve">
-    <value>View from top</value>
+    <value>View from above</value>
   </data>
   <data name="Report_ViewFromBottom" xml:space="preserve">
-    <value>View from bottom (mirrored)</value>
+    <value>View from below</value>
   </data>
   <data name="Label_BuildSheet" xml:space="preserve">
     <value>Build sheet</value>
@@ -1251,13 +1239,37 @@ bottom</value>
     <value>Rotate 90° clockwise</value>
   </data>
   <data name="Report_BoardRotated" xml:space="preserve">
-    <value>Rotated {0}° counterclockwise from KiCad, seen from the top</value>
+    <value>Rotated {0}° counterclockwise</value>
   </data>
   <data name="Report_Orientation" xml:space="preserve">
     <value>Board position</value>
   </data>
   <data name="Report_BoardFlipped" xml:space="preserve">
     <value>Upside down: top side faces the bottom plates</value>
+  </data>
+  <data name="Report_ViewBoardSide" xml:space="preserve">
+    <value>{0} onto the side facing the board</value>
+  </data>
+  <data name="Report_ViewFarSide" xml:space="preserve">
+    <value>{0} onto the side facing away from the board</value>
+  </data>
+  <data name="Report_AssemblyOf" xml:space="preserve">
+    <value>{0} – assembly</value>
+  </data>
+  <data name="Report_BoardRotatedHalf" xml:space="preserve">
+    <value>Rotated {0}°</value>
+  </data>
+  <data name="Report_Pins" xml:space="preserve">
+    <value>Pins</value>
+  </data>
+  <data name="Report_HoleDiameter" xml:space="preserve">
+    <value>Hole Ø (mm)</value>
+  </data>
+  <data name="Report_AbovePlate" xml:space="preserve">
+    <value>Above plate (mm)</value>
+  </data>
+  <data name="Report_OtherWires" xml:space="preserve">
+    <value>Other wires</value>
   </data>
   <data name="Report_WiringOf" xml:space="preserve">
     <value>{0} – wiring</value>

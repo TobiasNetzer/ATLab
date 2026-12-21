@@ -305,7 +305,7 @@ The list shows every plate with its size and contents (probe holes, openings, pi
 
 **Board upside down** is for a board that lies in the fixture with its top side down. Then the probes on the top side go into the bottom probe plate, the pins touch the top side and the push rods the bottom side.
 
-**Board rotation** turns the board in the fixture, counterclockwise as seen from the top. Enter any angle or use the buttons for quarter turns, which turn the board as shown in the current view. Probes, pins and push rods turn with the board. Plates with a fixed size or an outline from a DXF or SVG file keep their orientation, **Board outline + margin** encloses the turned board, and an outline on a board layer turns with the board. The coordinates in the lists, the build sheet and the plate files are those of the turned board.
+**Board rotation** turns the board in the fixture, counterclockwise as seen from the top. Enter any angle or use the buttons for quarter turns, which turn the board as shown in the current view. Probes, pins and push rods turn with the board. Plates with a fixed size or an outline from a DXF or SVG file keep their orientation, **Board outline + margin** encloses the turned board, and an outline on a board layer turns with the board. The coordinates in the lists and the plate files are those of the turned board.
 
 **Top probes and push rods in one plate** is for a fixture whose pressure plate also holds the probes from above. It then has no top probe plate and no openings for the push rods; the probes from above get their receptacles in the pressure plate, and the wiring drawing of the build sheet shows the pressure plate. Without probes from above the setting makes no difference.
 
@@ -353,7 +353,7 @@ The depth is part of the outline, so plates that share the outline share their p
 | **3D model (STEP)** | The plate as a solid with its thickness, holes, cut-outs and pockets, side facing the board at Z = 0 |
 | **3D print (STEP)** | The plate as a solid with the marked parts modeled onto it, see [Export for 3D printing](#export-for-3d-printing) |
 
-The files are named `<fixture> - <plate>`, e.g. `Power board - moving plate.dxf`. Every file shows its plate **as seen from the side facing the board**: the plates below the board from above, the plates above the board from below, i.e. mirrored left to right. The coordinates are in millimeters from the origin of the build sheet. The files are not written while a plate has problems; the message lists them. Existing files are only replaced after asking.
+The files are named `<fixture> - <plate>`, e.g. `Power board - moving plate.dxf`. Every file shows its plate **as seen from the side facing the board**: the plates below the board from above, the plates above the board from below, i.e. mirrored left to right. The coordinates are in millimeters from the drill/place file origin of the board, or from its bottom left corner if it has none. The files are not written while a plate has problems; the message lists them. Existing files are only replaced after asking.
 
 ### Export for 3D printing
 
@@ -377,15 +377,17 @@ Positions and nets always come from the current board file. The checks compare t
 
 **Build sheet (PDF)…** (`Ctrl+P`) creates a PDF (A4 landscape) in the order of the work:
 
-1. **Information** about fixture and board, including the checksum of the board file, the board position (upside down, rotated) and how to read the coordinates.
+1. **Information** about fixture and board, including the board position (upside down, rotated).
 2. **Bill of materials**: every probe type with its receptacle on a line of its own, every part type, the plates with their size and thickness, and the components of the wiring, grouped by description. Probes and parts show quantity, manufacturer and part number.
-3. **Assembly**, once for every side with probes or parts:
-   - **Probes**: quantity, probe numbers and plate per type, and the notes of individual probes,
-   - **Pins and push rods** of that side: quantity, part names, kind and plate per type,
-   - the **assembly drawing**: the plates of that side with their outlines and openings, and the probes and parts. It is drawn from the side where they touch the board – the plates above from the top, the plates below from below (mirrored).
+3. **Assembly**, once for every plate that probes or parts go into:
+   - **Probes**: quantity, hole diameter, height above the plate and probe numbers per type, and the notes of individual probes,
+   - **Pins** or **push rods**: quantity, hole diameter, height above the plate and part names per type,
+   - the **assembly drawing**: the plate with its outline and openings, and the probes and parts in it. It shows the side facing the board, where receptacles, pins and push rods are inserted: the plates below the board from above, the plates above the board from below. The board is drawn with the side the plate faces.
 
-   Every probe type has its own marker shape in the drawing: circle, square, diamond and hexagon, then the same shapes hollow. This covers eight types per side; from the ninth type on, the shapes repeat. Parts have the same symbols as in the board view, with their name above. The plates are drawn in different colors and line styles, explained in a legend.
-4. **Wiring**: every wire to make, with both ends and the note. If the fixture has probes on both sides, the side is listed too. First comes each probe with its pin (sorted by pin), then the wires of the [Wiring tab](#wiring-tab) under their names there (W1, W2 …). Below that are the probes that are **not wired**, so that none is forgotten. Then follows a **wiring drawing** of every probe plate, seen from its outside where the wires are connected; unwired probes are drawn hollow.
+   Short tables are on the same page as the drawing, long ones on a page before it.
+
+   Every probe type has its own marker shape in the drawing: circle, square, diamond and hexagon, then the same shapes hollow. This covers eight types per plate; from the ninth type on, the shapes repeat. Parts have the same symbols as in the board view, with their name above. Every plate is drawn in its own color, explained in a legend.
+4. **Wiring**: every wire to make, with both ends and the note. If the fixture has probes on both sides, the wires are listed by plate, and those without a probe or between two plates under **Other wires**. Every wire has a number: the wires of the [Wiring tab](#wiring-tab) keep their names there (W1, W2 …), and the wires from each probe to its pin (sorted by plate and pin) are numbered on from there. Below that are the probes that are **not wired**, so that none is forgotten. Then follows a **wiring drawing** of every probe plate, seen from its outside where the wires are connected; unwired probes are drawn hollow.
 
 In the drawings every probe number stands inside its marker, so numbers never overlap. Where probes are so close that their numbers would be too small to read, the drawing leaves them out and frames the area; each framed area follows enlarged on a page of its own (**Detail A**, **Detail B** …).
 

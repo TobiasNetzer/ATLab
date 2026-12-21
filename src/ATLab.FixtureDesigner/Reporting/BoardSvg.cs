@@ -31,13 +31,22 @@ public sealed record ProbeMarker(Probe Probe, Point2 Position, double Radius, do
 public sealed record DrawingDetail(string Letter, Bounds2 Window);
 
 /// <summary>
-/// The layout of the drawing of one side, worked out before it is rendered: its extent, the probe markers and the areas
+/// The layout of the drawing of one plate, worked out before it is rendered: its extent, the probe markers and the areas
 /// that need a detail view. Lengths are in board millimeters.
 /// </summary>
-public sealed class BoardDrawing
+public sealed record BoardDrawing
 {
+    public required FixturePlate Plate { get; init; }
+
+    /// <summary>The side of the board the plate faces.</summary>
     public required BoardSide Side { get; init; }
-    public required BoardSide View { get; init; }
+
+    /// <summary>
+    /// The side of the board the drawing looks at: for the assembly the plate is seen from the board, so the board is
+    /// looked at from its other side; for the wiring the plate is seen from its outside.
+    /// </summary>
+    public BoardSide View => Wiring != (Side == BoardSide.Top) ? BoardSide.Bottom : BoardSide.Top;
+
     public required bool Wiring { get; init; }
     public required Bounds2 Bounds { get; init; }
     public required double Font { get; init; }
@@ -48,7 +57,16 @@ public sealed class BoardDrawing
 
     public required IReadOnlyList<ProbeMarker> Markers { get; init; }
 
-    /// <summary>Probe types of the side in the order of their marker styles; empty for the wiring drawing.</summary>
+    /// <summary>Pins and push rods in the plate.</summary>
+    public required IReadOnlyList<FixturePart> Parts { get; init; }
+
+    /// <summary>Openings in the plate for the probes or push rods of the plate behind it, in board coordinates.</summary>
+    public required IReadOnlyList<OpeningCircle> Openings { get; init; }
+
+    /// <summary>The outline of the plate with its frame holes and cut-outs in board coordinates.</summary>
+    public required IReadOnlyList<IReadOnlyList<Point2>> Outline { get; init; }
+
+    /// <summary>Probe types of the plate in the order of their marker styles; empty for the wiring drawing.</summary>
     public required IReadOnlyList<ProbeType?> Types { get; init; }
 
     public required IReadOnlyList<DrawingDetail> Details { get; init; }
@@ -65,13 +83,12 @@ public sealed class BoardDrawing
 }
 
 /// <summary>
-/// Drawing of one side's probes and parts on the board for the build sheet, in millimeters: outline, pads, holes, the
-/// origin and the numbered probes. Seen from the top, or from below and then mirrored.
+/// Drawing of one plate with its probes and parts and the board for the build sheet, in millimeters: outlines, pads,
+/// holes and the numbered probes. Mirrored left to right when it looks at the bottom side of the board.
 /// </summary>
 public static class BoardSvg
 {
     private static string ProbeColor => FixtureColors.Get(ColorItem.Probe);
-    private const string OriginColor = "#16A34A";
     private const string DetailColor = "#374151";
 
     /// <summary>Smallest probe number on paper (pt) that is still read without effort.</summary>
@@ -90,21 +107,24 @@ public static class BoardSvg
     public static string PlateColor(FixturePlate plate) => FixtureColors.Get(FixtureColors.Of(plate));
 
     /// <summary>
-    /// Lays out the drawing of a side for an area of the page (pt). Every probe number is drawn inside its marker, so it
+    /// Lays out the drawing of a plate for an area of the page (pt). Every probe number is drawn inside its marker, so it
     /// can't collide with another; a marker is as large as its nearest neighbour allows. Numbers too small to read at the
     /// scale of the whole drawing are left out there and shown in detail views, enlarged until they are readable.
     /// </summary>
-    /// <param name="side">The plate: its probes and parts are drawn.</param>
-    /// <param name="view">Where the drawing is seen from; from the bottom it is mirrored.</param>
+    /// <param name="side">The side of the board the plate faces.</param>
+    /// <param name="probes">The probes in the plate.</param>
+    /// <param name="parts">The pins and push rods to draw in the plate.</param>
+    /// <param name="openings">The openings to draw in the plate.</param>
     /// <param name="wiring">The wiring drawing: unwired probes hollow, no probe types; else the assembly, a shape per probe type.</param>
-    public static BoardDrawing Plan(Board board, IReadOnlyList<Probe> probes, BoardSide side, BoardSide view, bool wiring,
-        IReadOnlyList<FixturePart>? parts, IReadOnlyList<PlateOutlineDrawing>? plates, double areaWidth, double areaHeight)
+    public static BoardDrawing Plan(Board board, FixturePlate plate, BoardSide side, bool wiring, IReadOnlyList<Probe> probes,
+        IReadOnlyList<FixturePart> parts, IReadOnlyList<OpeningCircle> openings, IReadOnlyList<IReadOnlyList<Point2>> outline,
+        double areaWidth, double areaHeight)
     {
-        // Pre-centering pins stand beside the board and the plates are larger: the drawing includes both
+        // Pre-centering pins stand beside the board and the plate is larger: the drawing includes both
         var bounds = board.Bounds;
-        foreach (var p in (plates ?? []).SelectMany(d => d.Outline).SelectMany(l => l))
+        foreach (var p in outline.SelectMany(l => l))
             bounds = new Bounds2(Math.Min(bounds.MinX, p.X), Math.Min(bounds.MinY, p.Y), Math.Max(bounds.MaxX, p.X), Math.Max(bounds.MaxY, p.Y));
-        foreach (var part in parts ?? [])
+        foreach (var part in parts)
         {
             var r = (part.Type?.Diameter ?? 2) / 2;
             bounds = new Bounds2(Math.Min(bounds.MinX, part.BoardX - r), Math.Min(bounds.MinY, part.BoardY - r),
@@ -114,24 +134,24 @@ public static class BoardSvg
         var size = Math.Max(bounds.Width, bounds.Height);
         var font = Math.Clamp(size / 65, 1.5, 5);
 
-        // Room for the origin labels and part names beyond the board edge
+        // Room for the part names beyond the board edge
         var margin = font * 3.5;
         var scale = Math.Min(areaWidth / (bounds.Width + 2 * margin), areaHeight / (bounds.Height + 2 * margin));
 
-        var sideProbes = probes.Where(p => p.Side == side && p.Pad is not null).ToList();
+        var placed = probes.Where(p => p.Pad is not null).ToList();
         var types = wiring
             ? []
-            : sideProbes.Select(p => p.Type).Distinct().OrderBy(t => t is null).ThenBy(t => t?.Name, StringComparer.CurrentCulture).ToList();
+            : placed.Select(p => p.Type).Distinct().OrderBy(t => t is null).ThenBy(t => t?.Name, StringComparer.CurrentCulture).ToList();
 
         // A marker fills most of the way to its nearest neighbour, up to the size of a part name; its number is as large
         // as fits inside it
         var maxRadius = font * 0.75;
-        var markers = new List<ProbeMarker>(sideProbes.Count);
-        foreach (var probe in sideProbes)
+        var markers = new List<ProbeMarker>(placed.Count);
+        foreach (var probe in placed)
         {
             var at = probe.Pad!.Position;
             var nearest = double.MaxValue;
-            foreach (var other in sideProbes)
+            foreach (var other in placed)
                 if (other != probe)
                     nearest = Math.Min(nearest, at.DistanceTo(other.Pad!.Position));
 
@@ -146,18 +166,18 @@ public static class BoardSvg
         }
 
         var minFont = MinLabelPt / scale;
-        var mirror = view == BoardSide.Bottom;
+        var drawing = new BoardDrawing
+        {
+            Plate = plate, Side = side, Wiring = wiring, Bounds = bounds, Font = font, Margin = margin, MinLabelFont = minFont,
+            Markers = markers, Types = types, Details = [], Parts = parts, Openings = openings, Outline = outline
+        };
         var extent = new Bounds2(bounds.MinX - margin, bounds.MinY - margin, bounds.MaxX + margin, bounds.MaxY + margin);
         var details = PlanDetails(markers.Where(m => m.LabelFont < minFont * 0.999).ToList(), areaWidth, areaHeight, font, maxRadius, extent)
-            .OrderBy(w => w.MinY).ThenBy(w => mirror ? -w.MaxX : w.MinX)
+            .OrderBy(w => w.MinY).ThenBy(w => drawing.Mirror ? -w.MaxX : w.MinX)
             .Select((w, i) => new DrawingDetail(Letter(i), w))
             .ToList();
 
-        return new BoardDrawing
-        {
-            Side = side, View = view, Wiring = wiring, Bounds = bounds, Font = font, Margin = margin, MinLabelFont = minFont,
-            Markers = markers, Types = types, Details = details
-        };
+        return drawing with { Details = details };
     }
 
     /// <summary>
@@ -216,16 +236,10 @@ public static class BoardSvg
     private static string Letter(int index) =>
         index < 26 ? ((char)('A' + index)).ToString() : Letter(index / 26 - 1) + (char)('A' + index % 26);
 
-    /// <param name="style">Layers of the board side seen, with their order, colors and opacity.</param>
-    /// <param name="plates">The outlines of the plates drawn, each in its color; outlines plates share are drawn once in their colors by turns.</param>
-    /// <param name="withOpenings">The openings of the moving plate for the bottom probes, of the top probe plate for the push rods.</param>
+    /// <param name="style">Layers of the board side the plate faces, with their order, colors and opacity.</param>
     /// <param name="detail">The area to show enlarged; null for the whole drawing, with the detail areas framed.</param>
-    public static string Render(BoardDrawing drawing, Board board, BoardLayerStyle style, IReadOnlyList<FixturePart>? parts = null,
-        IReadOnlyList<PlateOutlineDrawing>? plates = null, bool withOpenings = false, DrawingDetail? detail = null)
+    public static string Render(BoardDrawing drawing, Board board, BoardLayerStyle style, DrawingDetail? detail = null)
     {
-        plates ??= [];
-        var side = drawing.Side;
-        var mirror = drawing.Mirror;
         var font = drawing.Font;
         var Map = drawing.Map;
 
@@ -245,36 +259,22 @@ public static class BoardSvg
         // Everything clipped to the window: the PDF would otherwise show what lies beyond a detail over the rest of the page
         svg.Append(Invariant($"<defs><clipPath id=\"window\"><rect x=\"{vx:0.###}\" y=\"{vy:0.###}\" width=\"{vw:0.###}\" height=\"{vh:0.###}\"/></clipPath></defs><g clip-path=\"url(#window)\">"));
 
-        // The board as seen from where the drawing looks, with the chosen layers of that side (black and white by
-        // default, as in ATLab's report); over them the plate outline
-        BoardSvgRenderer.AppendBoard(svg, board, drawing.View, mirror, p => Map(p), drawing.Bounds, drawing.Margin, font, style);
+        // The board with the chosen layers (black and white by default, as in ATLab's report); over them the plate
+        // outline. The side the plate faces is drawn as the near one also when the drawing looks through the board at
+        // it: it is where the probes and pins touch
+        BoardSvgRenderer.AppendBoard(svg, board, drawing.Side, drawing.Mirror, p => Map(p), drawing.Bounds, drawing.Margin, font, style);
 
-        // Plate outlines and frame holes, dashed as in the board view, each plate in its color; an outline that several
-        // plates share is drawn once, its dashes in their colors by turns
-        var dash = font * 0.6;
-        var gap = font * 0.4;
-        foreach (var group in GroupByOutline(plates))
+        // Plate outline and frame holes, dashed as in the board view, in the color of the plate
+        var plateColor = PlateColor(drawing.Plate);
+        foreach (var polyline in drawing.Outline)
         {
-            for (var i = 0; i < group.Count; i++)
-            {
-                var pattern = group.Count == 1
-                    ? Invariant($"{dash:0.###} {gap:0.###}")
-                    : Invariant($"{dash:0.###} {(group.Count - 1) * (dash + gap) + gap:0.###}");
-                var offset = -i * (dash + gap);
-                foreach (var polyline in group[i].Outline)
-                {
-                    var points = string.Join(" ", polyline.Select(p => Map(p)).Select(p => Invariant($"{p.X:0.###},{p.Y:0.###}")));
-                    svg.Append(Invariant($"<polyline points=\"{points}\" fill=\"none\" stroke=\"{PlateColor(group[i].Plate)}\" stroke-width=\"{font * 0.12:0.###}\" stroke-dasharray=\"{pattern}\" stroke-dashoffset=\"{offset:0.###}\"/>"));
-                }
-            }
+            var points = string.Join(" ", polyline.Select(p => Map(p)).Select(p => Invariant($"{p.X:0.###},{p.Y:0.###}")));
+            svg.Append(Invariant($"<polyline points=\"{points}\" fill=\"none\" stroke=\"{plateColor}\" stroke-width=\"{font * 0.12:0.###}\" stroke-dasharray=\"{font * 0.6:0.###} {font * 0.4:0.###}\"/>"));
         }
 
-        AppendOrigin(svg, board, p => Map(p), mirror, font);
-
-        // Parts of this side's plate at their real size with the symbol of their kind as in the board view: tooling,
-        // pre-centering and support pins in the bottom drawing, push rods in the top one. The name centered above, so the
+        // Parts at their real size with the symbol of their kind as in the board view. The name centered above, so the
         // symbol stays free
-        foreach (var part in (parts ?? []).Where(p => p.PlateSide == side))
+        foreach (var part in drawing.Parts)
         {
             var c = Map(new Point2(part.BoardX, part.BoardY));
             var r = Math.Max((part.Type?.Diameter ?? 2) / 2, font * 0.3);
@@ -283,19 +283,12 @@ public static class BoardSvg
             svg.Append(Invariant($"<text x=\"{c.X:0.###}\" y=\"{c.Y - r - font * 0.25:0.###}\" text-anchor=\"middle\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"{font:0.###}\" font-weight=\"bold\" fill=\"{color}\">{Escape(part.Name)}</text>"));
         }
 
-        // Openings at their real size, thin in the color of their plate and under the probes, so they don't cross the
-        // numbers: one around its probe shows where it is larger. The bottom probes come through the moving plate, the
-        // push rods through the top probe plate, if the drawing has it
-        if (withOpenings && OpeningPlate(plates.Select(p => p.Plate)) is { } openingPlate)
+        // Openings at their real size, thin in the color of the plate. Openings too close to each other are merged as in
+        // the plate files and drawn with their outline
+        if (drawing.Openings.Count > 0)
         {
-            // Openings too close to each other are merged as in the plate files and drawn with their outline
-            var openings = openingPlate == FixturePlate.MovingPlate
-                ? drawing.Markers.Select(m => m.Probe).Where(p => p.HasOpening && p.Opening > 0)
-                    .Select(p => new OpeningCircle(p.Name, p.Pad!.Position.X, p.Pad.Position.Y, p.Opening))
-                : (parts ?? []).Where(p => p.Kind == FixturePartKind.PushRod && p.Opening > 0)
-                    .Select(p => new OpeningCircle(p.Name, p.BoardX, p.BoardY, p.Opening));
-            var (single, merged) = OpeningMerge.Merge(openings.ToList(), Plate.MinimumWall);
-            var openingStroke = Invariant($"fill=\"none\" stroke=\"{PlateColor(openingPlate)}\" stroke-width=\"{font * 0.06:0.###}\"");
+            var (single, merged) = OpeningMerge.Merge(drawing.Openings.ToList(), Plate.MinimumWall);
+            var openingStroke = Invariant($"fill=\"none\" stroke=\"{plateColor}\" stroke-width=\"{font * 0.06:0.###}\"");
             foreach (var opening in single)
             {
                 var c = Map(new Point2(opening.X, opening.Y));
@@ -310,7 +303,6 @@ public static class BoardSvg
             }
         }
 
-        // Probe markers of this side; probes of the other side are not part of this plate
         var stroke = font * 0.07;
         foreach (var m in drawing.Markers)
         {
@@ -438,15 +430,6 @@ public static class BoardSvg
 
     private static string PartColor(FixturePartKind kind) => FixtureColors.Get(FixtureColors.Of(kind));
 
-    /// <summary>The plate of a drawing with openings: the moving plate below the board, the top probe plate above it; null for none.</summary>
-    private static FixturePlate? OpeningPlate(IEnumerable<FixturePlate> plates)
-    {
-        var list = plates.ToList();
-        return list.Contains(FixturePlate.MovingPlate) ? FixturePlate.MovingPlate
-            : list.Contains(FixturePlate.TopProbePlate) ? FixturePlate.TopProbePlate
-            : null;
-    }
-
     /// <summary>Plates with the same outline together, in the order they come.</summary>
     public static List<List<PlateOutlineDrawing>> GroupByOutline(IReadOnlyList<PlateOutlineDrawing> plates)
     {
@@ -467,16 +450,14 @@ public static class BoardSvg
     }
 
     /// <summary>
-    /// The probes, parts and plates the drawing shows, each with its symbol as a small SVG (12 × 12) and its name: only
+    /// The probes, parts, outline and openings the drawing shows, each with its symbol as a small SVG (12 × 12) and its name: only
     /// the kinds the drawing has. The probes by type in the assembly drawing, wired and not wired in the wiring drawing.
     /// </summary>
-    public static IReadOnlyList<(string Symbol, string Label)> Legend(BoardDrawing drawing, IReadOnlyList<FixturePart>? parts = null,
-        IReadOnlyList<FixturePlate>? plates = null, bool withOpenings = false)
+    public static IReadOnlyList<(string Symbol, string Label)> Legend(BoardDrawing drawing)
     {
         static string Symbol(string body) =>
             $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 12 12\" width=\"12\" height=\"12\">{body}</svg>";
 
-        var side = drawing.Side;
         var items = new List<(string, string)>();
         if (drawing.Wiring)
         {
@@ -495,7 +476,6 @@ public static class BoardSvg
             }
         }
 
-        var sideParts = (parts ?? []).Where(p => p.PlateSide == side).ToList();
         foreach (var (kind, key) in new[]
                  {
                      (FixturePartKind.ToolingPin, "Board_LegendToolingPins"),
@@ -504,48 +484,21 @@ public static class BoardSvg
                      (FixturePartKind.PushRod, "Board_LegendPushRods")
                  })
         {
-            if (sideParts.All(p => p.Kind != kind))
+            if (drawing.Parts.All(p => p.Kind != kind))
                 continue;
 
             items.Add((Symbol(PartSymbol(kind, 6, 6, 4.5, PartColor(kind), 1.2, 0.8)), Localizer.Get(key)));
         }
 
-        foreach (var plate in plates ?? [])
-            items.Add((Symbol($"<line x1=\"0.5\" y1=\"6\" x2=\"11.5\" y2=\"6\" stroke=\"{PlateColor(plate)}\" stroke-width=\"1.2\" stroke-dasharray=\"3 2\"/>"),
-                Localizer.Format("Report_LegendPlateOutline", PlateRow.NameOf(plate))));
-
-        // Openings only where the drawing has them
-        if (withOpenings)
-        {
-            var plate = OpeningPlate(plates ?? []);
-            var any = plate == FixturePlate.MovingPlate
-                ? drawing.Markers.Any(m => m.Probe.HasOpening && m.Probe.Opening > 0)
-                : (parts ?? []).Any(p => p.Kind == FixturePartKind.PushRod && p.Opening > 0);
-            if (plate is not null && any)
-                items.Add((Symbol($"<circle cx=\"6\" cy=\"6\" r=\"4.5\" fill=\"none\" stroke=\"{PlateColor(plate.Value)}\" stroke-width=\"1\"/>"),
-                    Localizer.Format("Board_LegendOpenings", PlateRow.NameOf(plate.Value))));
-        }
+        var color = PlateColor(drawing.Plate);
+        var name = PlateRow.NameOf(drawing.Plate);
+        items.Add((Symbol($"<line x1=\"0.5\" y1=\"6\" x2=\"11.5\" y2=\"6\" stroke=\"{color}\" stroke-width=\"1.2\" stroke-dasharray=\"3 2\"/>"),
+            Localizer.Format("Report_LegendPlateOutline", name)));
+        if (drawing.Openings.Count > 0)
+            items.Add((Symbol($"<circle cx=\"6\" cy=\"6\" r=\"4.5\" fill=\"none\" stroke=\"{color}\" stroke-width=\"1\"/>"),
+                Localizer.Format("Board_LegendOpenings", name)));
 
         return items;
-    }
-
-    /// <summary>Cross at the origin of the coordinates with the directions of X and Y.</summary>
-    private static void AppendOrigin(StringBuilder svg, Board board, Func<Point2, (double X, double Y)> map, bool mirror, double font)
-    {
-        var o = map(board.Origin);
-        var length = font * 3;
-        var xEnd = (X: o.X + (mirror ? -length : length), o.Y);
-        var yEnd = (o.X, Y: o.Y - length);
-        var stroke = Invariant($"stroke=\"{OriginColor}\" stroke-width=\"{font * 0.12:0.###}\"");
-
-        svg.Append(Invariant($"<line x1=\"{o.X:0.###}\" y1=\"{o.Y:0.###}\" x2=\"{xEnd.Item1:0.###}\" y2=\"{xEnd.Item2:0.###}\" {stroke}/>"));
-        svg.Append(Invariant($"<line x1=\"{o.X:0.###}\" y1=\"{o.Y:0.###}\" x2=\"{yEnd.Item1:0.###}\" y2=\"{yEnd.Y:0.###}\" {stroke}/>"));
-        svg.Append(Invariant($"<circle cx=\"{o.X:0.###}\" cy=\"{o.Y:0.###}\" r=\"{font * 0.25:0.###}\" fill=\"{OriginColor}\"/>"));
-
-        var labelX = mirror ? xEnd.Item1 - font * 1.0 : xEnd.Item1 + font * 0.2;
-        svg.Append(Invariant($"<text x=\"{labelX:0.###}\" y=\"{o.Y + font * 0.35:0.###}\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"{font:0.###}\" fill=\"{OriginColor}\">X</text>"));
-        svg.Append(Invariant($"<text x=\"{o.X - font * 0.35:0.###}\" y=\"{yEnd.Y - font * 0.25:0.###}\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"{font:0.###}\" fill=\"{OriginColor}\">Y</text>"));
-        svg.Append(Invariant($"<text x=\"{o.X + (mirror ? -font * 2.2 : font * 0.4):0.###}\" y=\"{o.Y + font * 1.3:0.###}\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"{font * 0.8:0.###}\" fill=\"{OriginColor}\">0,0</text>"));
     }
 
     private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
@@ -553,11 +506,14 @@ public static class BoardSvg
     private static string Escape(string text) =>
         text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 
-    /// <summary>Caption of the drawing: the assembly of a side of the board, or the wiring of the probe plate of that side.</summary>
-    public static string Caption(BoardSide side, bool wiring, FixturePlate probePlate) => wiring
-        ? Localizer.Format("Report_WiringOf", PlateRow.NameOf(probePlate))
-        : Localizer.Get(side == BoardSide.Top ? "Report_AssemblyTop" : "Report_AssemblyBottom");
+    /// <summary>Caption of a plate's assembly or wiring.</summary>
+    public static string Caption(FixturePlate plate, bool wiring) =>
+        Localizer.Format(wiring ? "Report_WiringOf" : "Report_AssemblyOf", PlateRow.NameOf(plate));
 
-    public static string ViewHint(BoardSide view) =>
-        Localizer.Get(view == BoardSide.Top ? "Report_ViewFromTop" : "Report_ViewFromBottom");
+    /// <summary>
+    /// Where a drawing is seen from in the fixture: the assembly from the board, the wiring from the outside.
+    /// </summary>
+    public static string ViewHint(FixturePlate plate, bool wiring) =>
+        Localizer.Format(wiring ? "Report_ViewFarSide" : "Report_ViewBoardSide",
+            Localizer.Get(plate.IsBelowBoard() != wiring ? "Report_ViewFromTop" : "Report_ViewFromBottom"));
 }

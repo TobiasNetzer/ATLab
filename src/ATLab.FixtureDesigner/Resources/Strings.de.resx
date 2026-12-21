@@ -561,15 +561,6 @@ Platinendatei am neuen Ort auswählen.</value>
   <data name="Report_BoardSize" xml:space="preserve">
     <value>Platinengröße</value>
   </data>
-  <data name="Report_Origin" xml:space="preserve">
-    <value>Koordinaten</value>
-  </data>
-  <data name="Report_OriginFile" xml:space="preserve">
-    <value>mm vom Bohr-/Bestückungsursprung der Platine, Y nach oben, von oben gesehen</value>
-  </data>
-  <data name="Report_OriginCorner" xml:space="preserve">
-    <value>mm von der linken unteren Ecke der Platine, Y nach oben, von oben gesehen</value>
-  </data>
   <data name="Report_Wiring" xml:space="preserve">
     <value>Verdrahtung</value>
   </data>
@@ -988,9 +979,6 @@ Abstände, Nadeltypen oder Fangstifte korrigieren, siehe Prüfungen.</value>
   <data name="Check_PartNearComponent" xml:space="preserve">
     <value>{0} ist {1} mm von {2} entfernt, weniger als sein Freiraum von {3} mm.</value>
   </data>
-  <data name="Report_Parts" xml:space="preserve">
-    <value>Stifte und Niederhalter</value>
-  </data>
   <data name="Column_Plate" xml:space="preserve">
     <value>Platte</value>
   </data>
@@ -1049,7 +1037,7 @@ Abstände, Nadeltypen oder Fangstifte korrigieren, siehe Prüfungen.</value>
     <value>Ansicht von oben</value>
   </data>
   <data name="Report_ViewFromBottom" xml:space="preserve">
-    <value>Ansicht von unten (gespiegelt)</value>
+    <value>Ansicht von unten</value>
   </data>
   <data name="Label_BuildSheet" xml:space="preserve">
     <value>Aufbaublatt</value>
@@ -1251,13 +1239,37 @@ unten</value>
     <value>Um 90° im Uhrzeigersinn drehen</value>
   </data>
   <data name="Report_BoardRotated" xml:space="preserve">
-    <value>Gegenüber KiCad um {0}° gegen den Uhrzeigersinn gedreht, von oben gesehen</value>
+    <value>Um {0}° gegen den Uhrzeigersinn gedreht</value>
   </data>
   <data name="Report_Orientation" xml:space="preserve">
     <value>Lage der Platine</value>
   </data>
   <data name="Report_BoardFlipped" xml:space="preserve">
     <value>Kopfüber: Oberseite zu den unteren Platten</value>
+  </data>
+  <data name="Report_ViewBoardSide" xml:space="preserve">
+    <value>{0} auf die Seite zur Platine</value>
+  </data>
+  <data name="Report_ViewFarSide" xml:space="preserve">
+    <value>{0} auf die von der Platine abgewandte Seite</value>
+  </data>
+  <data name="Report_AssemblyOf" xml:space="preserve">
+    <value>{0} – Montage</value>
+  </data>
+  <data name="Report_BoardRotatedHalf" xml:space="preserve">
+    <value>Um {0}° gedreht</value>
+  </data>
+  <data name="Report_Pins" xml:space="preserve">
+    <value>Stifte</value>
+  </data>
+  <data name="Report_HoleDiameter" xml:space="preserve">
+    <value>Bohrung Ø (mm)</value>
+  </data>
+  <data name="Report_AbovePlate" xml:space="preserve">
+    <value>Überstand (mm)</value>
+  </data>
+  <data name="Report_OtherWires" xml:space="preserve">
+    <value>Weitere Verbindungen</value>
   </data>
   <data name="Report_WiringOf" xml:space="preserve">
     <value>{0} – Verdrahtung</value>

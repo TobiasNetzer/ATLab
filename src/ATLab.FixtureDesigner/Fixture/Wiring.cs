@@ -103,7 +103,9 @@ public partial class Wire : ObservableObject
     [NotifyPropertyChangedFor(nameof(Name))]
     private int _number;
 
-    public string Name => $"W{Number}";
+    public string Name => NameOf(Number);
+
+    public static string NameOf(int number) => $"W{number}";
 
     public string FromText => From?.Display ?? string.Empty;
     public string ToText => To?.Display ?? string.Empty;

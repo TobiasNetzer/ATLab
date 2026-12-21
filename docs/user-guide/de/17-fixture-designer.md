@@ -309,7 +309,7 @@ Die Liste zeigt jede Platte mit Größe und Inhalt (Nadelbohrungen, Durchbrüche
 
 **Platine kopfüber** gilt für eine Platine, die mit der Oberseite nach unten im Nadeladapter liegt. Dann kommen die Prüfnadeln der Oberseite in die Kontaktträgerplatte unten, die Stifte berühren die Oberseite und die Niederhalter die Unterseite.
 
-**Drehung der Platine** dreht die Platine im Nadeladapter, von oben gesehen gegen den Uhrzeigersinn. Möglich ist jeder Winkel, die Schaltflächen drehen um jeweils 90°, so wie es die aktuelle Ansicht zeigt. Prüfnadeln, Stifte und Niederhalter drehen sich mit. Platten mit fester Größe oder einem Umriss aus einer DXF- oder SVG-Datei behalten ihre Ausrichtung, **Platinenumriss + Rand** umschließt die gedrehte Platine, und ein Umriss auf einer Platinenlage dreht sich mit. Die Koordinaten in den Listen, im Aufbaublatt und in den Plattendateien gelten für die gedrehte Platine.
+**Drehung der Platine** dreht die Platine im Nadeladapter, von oben gesehen gegen den Uhrzeigersinn. Möglich ist jeder Winkel, die Schaltflächen drehen um jeweils 90°, so wie es die aktuelle Ansicht zeigt. Prüfnadeln, Stifte und Niederhalter drehen sich mit. Platten mit fester Größe oder einem Umriss aus einer DXF- oder SVG-Datei behalten ihre Ausrichtung, **Platinenumriss + Rand** umschließt die gedrehte Platine, und ein Umriss auf einer Platinenlage dreht sich mit. Die Koordinaten in den Listen und in den Plattendateien gelten für die gedrehte Platine.
 
 **Prüfnadeln oben und Niederhalter in einer Platte** gilt für einen Nadeladapter, dessen Niederhalterplatte auch die Prüfnadeln von oben trägt. Er hat dann keine Kontaktträgerplatte oben und keine Durchbrüche für die Niederhalter; die Prüfnadeln von oben bekommen ihre Hülsen in der Niederhalterplatte, und die Verdrahtungszeichnung des Aufbaublatts zeigt die Niederhalterplatte. Ohne Prüfnadeln von oben macht die Einstellung keinen Unterschied.
 
@@ -357,7 +357,7 @@ Die Tiefe gehört zum Umriss: Platten mit gemeinsamem Umriss haben auch dieselbe
 | **3D-Modell (STEP)** | Die Platte als Volumenkörper mit Dicke, Bohrungen, Ausschnitten und Taschen, die Seite zur Platine bei Z = 0 |
 | **3D-Druck (STEP)** | Die Platte als Volumenkörper mit den daran angeformten markierten Teilen, siehe [Export für den 3D-Druck](#export-für-den-3d-druck) |
 
-Die Dateien heißen `<Nadeladapter> - <Platte>`, z. B. `Netzteil - Andruckplatte.dxf`. Jede Datei zeigt ihre Platte **von der Seite zur Platine gesehen**: die Platten unter der Platine von oben, die Platten über der Platine von unten, also links-rechts gespiegelt. Die Koordinaten sind in Millimetern vom Ursprung des Aufbaublatts. Solange eine Platte Probleme hat, werden die Dateien nicht geschrieben; die Meldung nennt sie. Vorhandene Dateien werden erst nach Rückfrage ersetzt.
+Die Dateien heißen `<Nadeladapter> - <Platte>`, z. B. `Netzteil - Andruckplatte.dxf`. Jede Datei zeigt ihre Platte **von der Seite zur Platine gesehen**: die Platten unter der Platine von oben, die Platten über der Platine von unten, also links-rechts gespiegelt. Die Koordinaten sind in Millimetern vom Bohr-/Bestückungsursprung der Platine oder, wenn sie keinen hat, von ihrer linken unteren Ecke. Solange eine Platte Probleme hat, werden die Dateien nicht geschrieben; die Meldung nennt sie. Vorhandene Dateien werden erst nach Rückfrage ersetzt.
 
 ### Export für den 3D-Druck
 
@@ -381,19 +381,21 @@ Positionen und Netze kommen immer aus der aktuellen Platinendatei. Die Prüfunge
 
 **Aufbaublatt (PDF)…** (`Strg+P`) erstellt ein PDF (A4 quer) in der Reihenfolge der Arbeit:
 
-1. **Angaben** zu Nadeladapter und Platine: unter anderem die Prüfsumme der Platinendatei, die Lage der Platine (kopfüber, gedreht) und wie die Koordinaten zu lesen sind.
+1. **Angaben** zu Nadeladapter und Platine, unter anderem die Lage der Platine (kopfüber, gedreht).
 2. **Stückliste**: jeder Nadeltyp mit seiner Hülse in einer eigenen Zeile, jeder Teiletyp, die Platten mit Größe und Dicke sowie die Bauteile der Verdrahtung, nach Beschreibung zusammengefasst. Bei Prüfnadeln und Teilen stehen Anzahl, Hersteller und Teilenummer dabei.
-3. **Montage**, einmal für jede Seite mit Prüfnadeln oder Teilen:
-   - **Prüfnadeln**: Anzahl, Nummern und Platte der Prüfnadeln je Typ sowie die Bemerkungen einzelner Prüfnadeln,
-   - **Stifte und Niederhalter** dieser Seite: Anzahl, Namen, Art und Platte je Typ,
-   - die **Montagezeichnung**: die Platten dieser Seite mit Umrissen und Durchbrüchen sowie die Prüfnadeln und Teile. Gezeichnet wird von der Seite, an der sie die Platine berühren – die Platten oben also von oben, die Platten unten von unten (gespiegelt).
+3. **Montage**, einmal für jede Platte, in die Prüfnadeln oder Teile kommen:
+   - **Prüfnadeln**: Anzahl, Bohrungsdurchmesser, Überstand über der Platte und Nummern der Prüfnadeln je Typ sowie die Bemerkungen einzelner Prüfnadeln,
+   - **Stifte** oder **Niederhalter**: Anzahl, Bohrungsdurchmesser, Überstand über der Platte und Namen je Typ,
+   - die **Montagezeichnung**: die Platte mit Umriss und Durchbrüchen sowie ihre Prüfnadeln und Teile. Zu sehen ist die Seite zur Platine, von der Hülsen, Stifte und Niederhalter eingesetzt werden: die Platten unter der Platine von oben, die Platten über der Platine von unten. Von der Platine ist die Seite gezeichnet, die der Platte zugewandt ist.
 
-   Jeder Nadeltyp hat in der Zeichnung eine eigene Markerform: Kreis, Quadrat, Raute und Sechseck, danach dieselben Formen hohl. Das reicht für acht Typen je Seite; ab dem neunten Typ wiederholen sich die Formen. Die Teile haben dieselben Symbole wie in der Platinenansicht, mit ihrem Namen darüber. Die Platten sind in unterschiedlichen Farben und Linienarten gezeichnet, die eine Legende erklärt.
-4. **Verdrahtung**: jede herzustellende Verbindung mit beiden Enden und Bemerkung. Hat der Nadeladapter Prüfnadeln auf beiden Seiten, steht auch die Seite dabei. Zuerst kommt jede Prüfnadel mit ihrem Pin (nach Pin sortiert), dann die Verbindungen der [Registerkarte Verdrahtung](#registerkarte-verdrahtung) unter ihrem dortigen Namen (W1, W2 …). Darunter stehen die **nicht verdrahteten** Prüfnadeln, damit keine vergessen wird. Danach folgt für jede Kontaktträgerplatte eine **Verdrahtungszeichnung**, von der Außenseite gesehen, an der die Drähte angeschlossen werden; nicht verdrahtete Prüfnadeln sind hohl gezeichnet.
+   Kurze Tabellen stehen auf derselben Seite wie die Zeichnung, lange auf einer Seite davor.
+
+   Jeder Nadeltyp hat in der Zeichnung eine eigene Markerform: Kreis, Quadrat, Raute und Sechseck, danach dieselben Formen hohl. Das reicht für acht Typen je Platte; ab dem neunten Typ wiederholen sich die Formen. Die Teile haben dieselben Symbole wie in der Platinenansicht, mit ihrem Namen darüber. Jede Platte hat ihre eigene Farbe, die eine Legende erklärt.
+4. **Verdrahtung**: jede herzustellende Verbindung mit beiden Enden und Bemerkung. Hat der Nadeladapter Prüfnadeln auf beiden Seiten, sind die Verbindungen nach Platten aufgeteilt; solche ohne Prüfnadel oder zwischen zwei Platten stehen unter **Weitere Verbindungen**. Jede Verbindung hat eine Nummer: Die Verbindungen der [Registerkarte Verdrahtung](#registerkarte-verdrahtung) behalten ihren dortigen Namen (W1, W2 …), die Verbindungen von den Prüfnadeln zu ihren Pins (nach Platte und Pin sortiert) sind danach fortlaufend nummeriert. Darunter stehen die **nicht verdrahteten** Prüfnadeln, damit keine vergessen wird. Danach folgt für jede Kontaktträgerplatte eine **Verdrahtungszeichnung**, von der Außenseite gesehen, an der die Drähte angeschlossen werden; nicht verdrahtete Prüfnadeln sind hohl gezeichnet.
 
 In den Zeichnungen steht jede Prüfnadelnummer in ihrem Marker, sodass sich Nummern nie überlappen. Wo Prüfnadeln so eng stehen, dass ihre Nummern zu klein zum Lesen wären, lässt die Zeichnung sie weg und umrahmt den Bereich; jeder umrahmte Bereich folgt vergrößert auf einer eigenen Seite (**Detail A**, **Detail B** …).
 
-Stückliste, Prüfnadeln, Teileliste und Verdrahtung haben jeweils eine Spalte **Erl.** zum Abhaken beim Bau. Welche Platinenlagen die Zeichnungen zeigen, wird auf der [Registerkarte Allgemein](#registerkarte-allgemein) festgelegt. Haben die Prüfungen Fehler gefunden, fragt der Fixture Designer vor dem Erstellen nach.
+Stückliste, Prüfnadeln, Teileliste und Verdrahtung haben Kästchen zum Abhaken beim Bau. Welche Platinenlagen die Zeichnungen zeigen, wird auf der [Registerkarte Allgemein](#registerkarte-allgemein) festgelegt. Haben die Prüfungen Fehler gefunden, fragt der Fixture Designer vor dem Erstellen nach.
 
 ## Nadeladapter-Datei
 

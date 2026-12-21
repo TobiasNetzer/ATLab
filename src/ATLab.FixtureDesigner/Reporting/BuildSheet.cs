@@ -9,16 +9,17 @@ using ATLab.Pcb.Fixture;
 using ATLab.Pcb.Rendering;
 using ATLab.Pcb.Kicad;
 using ATLab.FixtureDesigner.Localization;
+using ATLab.FixtureDesigner.Plates;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace ATLab.FixtureDesigner.Reporting;
 
-/// <summary>Everything the build sheet shows, collected by the view model.</summary>
 /// <summary>A plate of the fixture with its outer size and thickness in mm, for the bill of materials.</summary>
 public sealed record BuildSheetPlate(FixturePlate Kind, double Width, double Height, double Thickness);
 
+/// <summary>Everything the build sheet shows, collected by the view model.</summary>
 public sealed class BuildSheetData
 {
     public string Name { get; init; } = string.Empty;
@@ -37,6 +38,12 @@ public sealed class BuildSheetData
 
     /// <summary>Wires besides the probes' own pins, with both ends.</summary>
     public IReadOnlyList<Wire> Wires { get; init; } = [];
+
+    /// <summary>
+    /// Number of the first wire from a probe to its pin: these have no number in the Wiring tab and are counted on after
+    /// all wires there, also the incomplete ones, so every wire has a number of its own.
+    /// </summary>
+    public int FirstProbeWireNumber { get; init; } = 1;
 
     /// <summary>Board layers of the drawings as the user chose them; null for the defaults.</summary>
     public ReportLayerSettings? Layers { get; init; }
@@ -57,20 +64,29 @@ public sealed class BuildSheetData
     /// <summary>The plate that holds the probes of a side, where the wires go.</summary>
     public FixturePlate ProbePlate(BoardSide side) => FixturePlates.ProbePlate(side, IsBoardFlipped, IsTopPlateCombined);
 
+    /// <summary>The probes in a plate.</summary>
+    public List<Probe> ProbesIn(FixturePlate plate) => Probes.Where(p => ProbePlate(p.Side) == plate).ToList();
+
+    /// <summary>The pins and push rods in a plate.</summary>
+    public List<FixturePart> PartsIn(FixturePlate plate) => Parts.Where(p => p.Plate == plate).ToList();
+
     /// <summary>
-    /// The plates a drawing shows: for the assembly the plates of the side (the probe plate, then the moving or the
-    /// pressure plate), for the wiring the probe plate, where the wires go.
+    /// The openings in a plate: in the moving plate for the bottom probes, in the top probe plate for the push rods.
     /// </summary>
-    public IReadOnlyList<PlateOutlineDrawing> PlatesOf(BoardSide side, bool wiring) =>
-        PlateOutlines.Where(p => p.Key.Side(IsBoardFlipped) == side && (!wiring || p.Key == ProbePlate(side)))
-            .OrderBy(p => p.Key)
-            .Select(p => new PlateOutlineDrawing(p.Key, p.Value))
-            .ToList();
+    public List<OpeningCircle> OpeningsIn(FixturePlate plate) => plate switch
+    {
+        FixturePlate.MovingPlate => ProbesIn(FixturePlate.BottomProbePlate)
+            .Where(p => p.Pad is not null && p.HasOpening && p.Opening > 0)
+            .Select(p => new OpeningCircle(p.Name, p.Pad!.Position.X, p.Pad.Position.Y, p.Opening)).ToList(),
+        FixturePlate.TopProbePlate => Parts.Where(p => p.Opening > 0)
+            .Select(p => new OpeningCircle(p.Name, p.BoardX, p.BoardY, p.Opening)).ToList(),
+        _ => []
+    };
 }
 
 /// <summary>
-/// PDF for whoever builds the fixture: bill of materials, the probes by type and the pins to fit with a drawing of every
-/// side, then the wiring table from probe to adapter pin with a drawing of every probe plate. A4 landscape, laid out like ATLab's test report.
+/// PDF for whoever builds the fixture: bill of materials, the probes and pins to fit with a drawing for every plate,
+/// then the wiring table from probe to adapter pin with a drawing of every probe plate. A4 landscape, laid out like ATLab's test report.
 /// </summary>
 public sealed class BuildSheet(BuildSheetData data) : IDocument
 {
@@ -149,7 +165,11 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
 
     private static string L(string key) => Localizer.Get(key);
 
-    private static string Mm(double value) => value.ToString("0.00", CultureInfo.CurrentCulture);
+    /// <summary>
+    /// A length, in the number format of the sheet's language: that of the operating system would differ from the sizes in
+    /// the type names, e.g. "92,5 mm" beside "Push rod 2.5 mm".
+    /// </summary>
+    private static string Mm(double value) => value.ToString("0.##", Localizer.Instance.Culture);
 
     private void ComposeHeader(IContainer container)
     {
@@ -181,7 +201,7 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
 
     /// <summary>
     /// In the order of the work: what the fixture is and what to get (bill of materials); the mechanical assembly of
-    /// every side, its probes by type, pins and push rods and its drawing; then the wiring, its table, the probes not
+    /// every plate, its probes by type, pins and push rods and its drawing; then the wiring, its table, the probes not
     /// wired and the drawing of every probe plate. A drawing whose probe numbers are too small gets detail pages.
     /// </summary>
     private void ComposeContent(IContainer container)
@@ -216,44 +236,37 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
                 });
             }
 
-            // Assembly: the plates of every side with probes or parts, seen from the side where they touch the board, so it
-            // shows what they meet there: the plates above from the top, the plates below from below (mirrored); a board
-            // without either gets both sides
-            var sides = data.Probes.Select(p => p.Side).Concat(data.Parts.Select(p => p.PlateSide)).Distinct().Order().ToList();
-            if (sides.Count == 0)
-                sides = [BoardSide.Top, BoardSide.Bottom];
-
-            foreach (var side in sides)
+            // Assembly: every plate something goes into, from the bottom up; a fixture without probes and parts yet gets
+            // the drawings of all its plates
+            var plates = data.PlateOutlines.Keys.Order().ToList();
+            var filled = plates.Where(p => data.ProbesIn(p).Count > 0 || data.PartsIn(p).Count > 0).ToList();
+            foreach (var plate in filled.Count > 0 ? filled : plates)
             {
-                var probes = data.Probes.Where(p => p.Side == side).ToList();
-                var parts = data.Parts.Where(p => p.PlateSide == side).ToList();
-                if (probes.Count > 0 || parts.Count > 0)
+                var probes = data.ProbesIn(plate);
+                var parts = data.PartsIn(plate);
+                if (probes.Count == 0 && parts.Count == 0)
                 {
-                    col.Item().PageBreak();
-                    col.Item().Column(c =>
-                    {
-                        c.Spacing(6);
-                        c.Item().Element(x => Section(x, BoardSvg.Caption(side, false, data.ProbePlate(side))));
-                        if (probes.Count > 0)
-                        {
-                            c.Item().Element(x => SubSection(x, L("Report_ProbesByType")));
-                            c.Item().Element(x => ComposeTypeTable(x, probes, data.ProbePlate(side)));
-                        }
-
-                        if (parts.Count > 0)
-                        {
-                            c.Item().PaddingTop(6).Element(x => SubSection(x, L("Report_Parts")));
-                            c.Item().Element(x => ComposePartTable(x, parts));
-                        }
-                    });
+                    ComposeDrawings(col, plate, wiring: false);
+                    continue;
                 }
 
-                ComposeDrawings(col, side, side, wiring: false);
+                // Short tables go on the page of the drawing, unless its probe numbers would then need more detail pages
+                var height = PlateTablesHeight(probes, parts);
+                var isShort = height <= MaxTablesOnDrawing &&
+                              Plan(plate, false, DrawingAreaHeight - height).Details.Count <= Plan(plate, false, DrawingAreaHeight).Details.Count;
+                if (!isShort)
+                {
+                    col.Item().PageBreak();
+                    col.Item().Element(c => Section(c, BoardSvg.Caption(plate, wiring: false)));
+                    col.Item().Element(c => ComposePlateTables(c, probes, parts));
+                }
+
+                ComposeDrawings(col, plate, wiring: false, isShort ? c => ComposePlateTables(c, probes, parts) : null, isShort ? height : 0);
             }
 
             // Wiring: the table of all wires and the probes not wired, then the probe plate of every side with probes,
             // seen from its outside where the wires go, the bottom one from below
-            var wiringSides = data.Probes.Where(p => p.Pad is not null).Select(p => p.Side).Distinct().Order().ToList();
+            var wiringPlates = data.Probes.Where(p => p.Pad is not null).Select(p => data.ProbePlate(p.Side)).Distinct().Order().ToList();
             var rows = WiringRows();
             if (rows.Count > 0 || data.Probes.Count > 0)
             {
@@ -262,47 +275,105 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
                 {
                     c.Spacing(6);
                     c.Item().Element(x => Section(x, L("Report_Wiring")));
-                    if (rows.Count > 0)
-                        c.Item().Element(x => ComposeWiringTable(x, rows));
+                    ComposeWiringTables(c, rows);
                     ComposeNotWired(c);
                 });
             }
 
-            foreach (var side in wiringSides)
-                ComposeDrawings(col, side, side, wiring: true);
+            foreach (var plate in wiringPlates)
+                ComposeDrawings(col, plate, wiring: true);
         });
     }
+
+    /// <summary>The tables of what goes into a plate: its probes, its pins or push rods.</summary>
+    private static void ComposePlateTables(IContainer container, IReadOnlyList<Probe> probes, IReadOnlyList<FixturePart> parts)
+    {
+        container.Column(c =>
+        {
+            c.Spacing(6);
+            if (probes.Count > 0)
+            {
+                c.Item().Element(x => SubSection(x, L("Report_ProbesByType")));
+                c.Item().Element(x => ComposeTypeTable(x, probes));
+            }
+
+            if (parts.Count > 0)
+            {
+                // The rods are in the pressure plate, the pins in the moving plate
+                c.Item().Element(x => SubSection(x, L(parts[0].Kind == FixturePartKind.PushRod ? "Board_LegendPushRods" : "Report_Pins")));
+                c.Item().Element(x => ComposePartTable(x, parts));
+            }
+        });
+    }
+
+    /// <summary>Tables up to this height (pt) are put on the page of the drawing: about five types.</summary>
+    private const float MaxTablesOnDrawing = 140;
+
+    /// <summary>
+    /// Height of the tables of a plate (pt), estimated from the lines their texts take; the drawing fills what is really left.
+    /// </summary>
+    private static float PlateTablesHeight(IReadOnlyList<Probe> probes, IReadOnlyList<FixturePart> parts)
+    {
+        const float heading = 45; // Name of the table, header row and spacing
+        static int Lines(string text, int charsPerLine) => Math.Max(1, (text.Length + charsPerLine - 1) / charsPerLine);
+        static float Row(int lines) => 7 + 11 * lines;
+
+        var height = 0f;
+        if (probes.Count > 0)
+            height += heading + probes.GroupBy(p => p.Type).Sum(g =>
+                Row(Math.Max(Lines(g.Key?.Name ?? "", 24), Math.Max(Lines(Ranges(g), 38), Lines(NotesOf(g), 38)))));
+        if (parts.Count > 0)
+            height += heading + parts.GroupBy(p => (p.Kind, p.Type)).Sum(g =>
+                Row(Math.Max(Lines(g.Key.Type?.Name ?? "", 24), Lines(Ranges(g.Select(p => p.Number), FixturePart.Prefix(g.Key.Kind)), 80))));
+        return height;
+    }
+
+    /// <summary>The notes of single probes, e.g. "P3: long stroke".</summary>
+    private static string NotesOf(IEnumerable<Probe> probes) => string.Join(", ",
+        probes.Where(p => !string.IsNullOrWhiteSpace(p.Note)).OrderBy(p => p.Number).Select(p => $"{p.Name}: {p.Note.Trim()}"));
+
+    /// <summary>Space between the right-aligned quantity and the hole diameter, so they don't read as one number.</summary>
+    private const float HoleIndent = 10;
+
+    /// <summary>A size of a type (mm); "-" if it has none.</summary>
+    private static string Size(double? value) => value is > 0 and var v ? Mm(v) : "-";
 
     /// <summary>Area of the page left to a drawing below its caption, hint and legend (pt), for its scale.</summary>
     private const float DrawingAreaWidth = 800;
 
     private const float DrawingAreaHeight = 380;
 
+    private BoardDrawing Plan(FixturePlate plate, bool wiring, float areaHeight) =>
+        BoardSvg.Plan(data.Board, plate, plate.Side(data.IsBoardFlipped), wiring, data.ProbesIn(plate), wiring ? [] : data.PartsIn(plate),
+            wiring ? [] : data.OpeningsIn(plate), data.PlateOutlines.GetValueOrDefault(plate) ?? [], DrawingAreaWidth, areaHeight);
+
     /// <summary>
-    /// The pages with the drawing of a side: for the assembly with its parts, the outlines of the plates of that side and
-    /// the openings, for the wiring with the probes and the probe plate only. The whole side first, its detail areas framed,
-    /// then a page for every detail.
+    /// The pages with the drawing of a plate: for the assembly with its parts and openings, seen from the side facing the
+    /// board, where the receptacles, pins and rods go in; for the wiring with the probes only, seen from the outside. The
+    /// whole plate first, its detail areas framed, then a page for every detail.
     /// </summary>
-    private void ComposeDrawings(ColumnDescriptor col, BoardSide side, BoardSide view, bool wiring)
+    /// <param name="tables">What to show above the whole drawing, with its height (pt).</param>
+    private void ComposeDrawings(ColumnDescriptor col, FixturePlate plate, bool wiring, Action<IContainer>? tables = null, float tablesHeight = 0)
     {
-        var parts = wiring ? [] : data.Parts;
-        var plates = data.PlatesOf(side, wiring);
-        var drawing = BoardSvg.Plan(data.Board, data.Probes, side, view, wiring, parts, plates, DrawingAreaWidth, DrawingAreaHeight);
+        var side = plate.Side(data.IsBoardFlipped);
+        var drawing = Plan(plate, wiring, DrawingAreaHeight - tablesHeight);
         var style = (data.Layers ?? new()).StyleFor(ViewKey(side, wiring), DefaultLayers(ViewKey(side, wiring)));
-        var caption = BoardSvg.Caption(side, wiring, data.ProbePlate(side));
+        var caption = BoardSvg.Caption(plate, wiring);
 
         foreach (var detail in new DrawingDetail?[] { null }.Concat(drawing.Details))
         {
-            var hint = BoardSvg.ViewHint(view);
+            var hint = BoardSvg.ViewHint(plate, wiring);
             if (detail is null && drawing.Details.Count > 0)
-                hint += " " + L("Report_DetailHint");
+                hint += ". " + L("Report_DetailHint");
 
             col.Item().PageBreak();
             col.Item().Element(c => Section(c, detail is null ? caption : Localizer.Format("Report_Detail", detail.Letter, caption)));
+            if (detail is null && tables is not null)
+                col.Item().Element(tables);
             col.Item().Text(hint).FontColor(Colors.Grey.Darken2);
-            col.Item().PaddingTop(4).Element(c => ComposeLegend(c, drawing, plates.Select(p => p.Plate).ToList(), withOpenings: !wiring, parts));
+            col.Item().PaddingTop(4).Element(c => ComposeLegend(c, drawing));
             col.Item().ExtendVertical().AlignCenter().AlignMiddle()
-                .Svg(BoardSvg.Render(drawing, data.Board, style, parts, plates, withOpenings: !wiring, detail)).FitArea();
+                .Svg(BoardSvg.Render(drawing, data.Board, style, detail)).FitArea();
         }
     }
 
@@ -332,10 +403,9 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
     }
 
     /// <summary>
-    /// The probe types of a side, in the order of the bill of materials, with how many and which probes get them and the
-    /// plate they go into.
+    /// The probe types of a plate, in the order of the bill of materials, with how many and which probes get them.
     /// </summary>
-    private static void ComposeTypeTable(IContainer container, IReadOnlyList<Probe> probes, FixturePlate plate)
+    private static void ComposeTypeTable(IContainer container, IReadOnlyList<Probe> probes)
     {
         container.Table(table =>
         {
@@ -343,16 +413,17 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
             {
                 c.ConstantColumn(130); // Type
                 c.ConstantColumn(50);  // Quantity
+                c.ConstantColumn(85);  // Hole
+                c.ConstantColumn(90);  // Height above the plate
                 c.RelativeColumn();    // Probes
                 c.RelativeColumn();    // Notes of single probes
-                c.ConstantColumn(120);  // Plate
                 c.ConstantColumn(30);  // Tick
             });
 
             table.Header(h =>
             {
-                foreach (var key in new[] { "Column_ProbeType", "Column_Quantity", "Column_Probes", "Column_Note", "Column_Plate" })
-                    h.Cell().Element(HeaderCell).Text(L(key)).SemiBold();
+                foreach (var key in new[] { "Column_ProbeType", "Column_Quantity", "Report_HoleDiameter", "Report_AbovePlate", "Column_Probes", "Column_Note" })
+                    h.Cell().Element(HeaderCell).PaddingLeft(key == "Report_HoleDiameter" ? HoleIndent : 0).Text(L(key)).SemiBold();
                 h.Cell().Element(HeaderCell).AlignCenter().Text(L("Column_Done")).SemiBold();
             });
 
@@ -360,28 +431,28 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
             {
                 table.Cell().Element(BodyCell).Text(group.Key?.Name ?? L("Report_NoType")).SemiBold();
                 table.Cell().Element(BodyCell).AlignRight().Text(group.Count().ToString(CultureInfo.CurrentCulture)).SemiBold();
+                table.Cell().Element(BodyCell).PaddingLeft(HoleIndent).Text(Size(group.Key?.DrillDiameter));
+                table.Cell().Element(BodyCell).Text(Size(group.Key?.Height));
                 table.Cell().Element(BodyCell).Text(Ranges(group));
-                table.Cell().Element(BodyCell).Text(string.Join(", ", group.Where(p => !string.IsNullOrWhiteSpace(p.Note))
-                    .OrderBy(p => p.Number).Select(p => $"{p.Name}: {p.Note.Trim()}")));
-                table.Cell().Element(BodyCell).Text(ViewModels.PlateRow.NameOf(plate));
+                table.Cell().Element(BodyCell).Text(NotesOf(group));
                 table.Cell().Element(TickBox);
             }
         });
     }
 
+    /// <summary>The fixture has probes in two plates: the wires are then listed by plate.</summary>
+    private bool HasTwoProbePlates => data.Probes.Select(p => p.Side).Distinct().Count() > 1;
+
     /// <summary>
-    /// The probes no wire goes to, as ranges, to check that none was forgotten; by side when there are probes on both.
+    /// The probes no wire goes to, as ranges, to check that none was forgotten; by plate when there are probes in two.
     /// </summary>
     private void ComposeNotWired(ColumnDescriptor col)
     {
-        var notWired = data.Probes.Where(p => p.Connections.Length == 0).ToList();
-        if (notWired.Count == 0)
-            return;
-
-        var bySide = data.Probes.Select(p => p.Side).Distinct().Count() > 1;
-        foreach (var group in notWired.GroupBy(p => p.Side).OrderBy(g => g.Key))
+        foreach (var group in data.Probes.Where(p => p.Connections.Length == 0).GroupBy(p => data.ProbePlate(p.Side)).OrderBy(g => g.Key))
         {
-            var label = bySide ? Localizer.Format("Report_NotWiredSide", Localizer.Enum(group.Key)) : L("Report_NotWired");
+            var label = HasTwoProbePlates
+                ? Localizer.Format("Report_NotWiredSide", ViewModels.PlateRow.NameOf(group.Key))
+                : L("Report_NotWired");
             col.Item().PaddingTop(4).Text(text =>
             {
                 text.Span(label + ": ").SemiBold();
@@ -424,12 +495,26 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
             if (data.IsBoardFlipped)
                 orientation.Add(L("Report_BoardFlipped"));
             if (data.Board.Rotation % 360 != 0)
-                orientation.Add(Localizer.Format("Report_BoardRotated", data.Board.Rotation.ToString("0.###", CultureInfo.CurrentCulture)));
+            {
+                // Half a turn is the same in both directions
+                var isHalfTurn = Math.Abs(data.Board.Rotation % 360) == 180;
+                orientation.Add(Localizer.Format(isHalfTurn ? "Report_BoardRotatedHalf" : "Report_BoardRotated",
+                    data.Board.Rotation.ToString("0.###", Localizer.Instance.Culture)));
+            }
+
             if (orientation.Count > 0)
                 Fact(col, L("Report_Orientation"), string.Join("\n", orientation));
             Fact(col, L("Report_Adapter"), $"{data.Pinout.TestHardware.Name} ({data.Pinout.TestHardware.DeviceId})");
-            Fact(col, L("Report_ProbeCount"), Localizer.Format("Text_ProbeCount", data.Probes.Count,
-                data.Probes.Count(p => p.Side == BoardSide.Top), data.Probes.Count(p => p.Side == BoardSide.Bottom)));
+
+            // Only the sides with probes
+            var sides = data.Probes.GroupBy(p => p.Side).OrderBy(g => g.Key).ToList();
+            string Name(BoardSide side) => Localizer.Enum(side).ToLower(Localizer.Instance.Culture);
+            Fact(col, L("Report_ProbeCount"), sides.Count switch
+            {
+                0 => "0",
+                1 => $"{data.Probes.Count} ({Name(sides[0].Key)})",
+                _ => $"{data.Probes.Count} ({string.Join(", ", sides.Select(g => $"{g.Count()} {Name(g.Key)}"))})"
+            });
         });
     }
 
@@ -444,19 +529,17 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
             Fact(col, L("Report_Revision"), data.DeviceRevision);
             Fact(col, L("Report_BoardFile"), Path.GetFileName(board.FilePath));
             Fact(col, L("Report_BoardSize"), $"{Mm(board.Bounds.Width)} × {Mm(board.Bounds.Height)} mm");
-            Fact(col, L("Report_Origin"), L(board.IsOriginFromFile ? "Report_OriginFile" : "Report_OriginCorner"));
         });
     }
 
-    /// <summary>The symbols of the drawing of one side with their names, in one or more lines.</summary>
-    private static void ComposeLegend(IContainer container, BoardDrawing drawing, IReadOnlyList<FixturePlate> plates, bool withOpenings,
-        IReadOnlyList<FixturePart> parts)
+    /// <summary>The symbols of the drawing of a plate with their names, in one or more lines.</summary>
+    private static void ComposeLegend(IContainer container, BoardDrawing drawing)
     {
         container.Inlined(inline =>
         {
             inline.HorizontalSpacing(14);
             inline.VerticalSpacing(4);
-            foreach (var (symbol, label) in BoardSvg.Legend(drawing, parts, plates, withOpenings))
+            foreach (var (symbol, label) in BoardSvg.Legend(drawing))
             {
                 inline.Item().Row(row =>
                 {
@@ -474,48 +557,59 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
     private static void TickBox(IContainer c) =>
         c.Element(BodyCell).AlignCenter().AlignMiddle().PaddingBottom(3).Width(9).Height(9).Border(0.8f).BorderColor(Colors.Grey.Darken2);
 
-    /// <summary>A wire to make: its name from the Wiring tab ("-" for a probe's pin) and both ends.</summary>
+    /// <summary>A wire to make: its number and both ends.</summary>
     private sealed record WiringRow(string Name, WireEndpoint From, WireEndpoint To, string Note);
 
     /// <summary>
-    /// Every wire of the fixture: first each probe to its pin, sorted by pin so the probes of a pin are together, then the
-    /// wires of the Wiring tab under their names there.
+    /// Every wire of the fixture: first the wires of the Wiring tab under their names there, then each probe to its pin,
+    /// numbered on by plate and pin, so the wires of a plate and the probes of a pin are together.
     /// </summary>
     private List<WiringRow> WiringRows()
     {
-        var rows = new List<WiringRow>();
-        foreach (var probe in data.Probes.Where(p => p.Pin is not null)
-                     .OrderBy(p => p.Pin!.SortKey.Row).ThenBy(p => p.Pin!.SortKey.Number).ThenBy(p => p.Number))
-            rows.Add(new WiringRow("-", WireEndpoint.Of(probe), WireEndpoint.Of(probe.Pin!), probe.WiringNote));
-
-        foreach (var wire in data.Wires.OrderBy(w => w.Number))
-            rows.Add(new WiringRow(wire.Name, wire.From!, wire.To!, wire.Note));
+        var rows = data.Wires.OrderBy(w => w.Number).Select(w => new WiringRow(w.Name, w.From!, w.To!, w.Note)).ToList();
+        var number = data.FirstProbeWireNumber;
+        foreach (var probe in data.Probes.Where(p => p.Pin is not null).OrderBy(p => data.ProbePlate(p.Side))
+                     .ThenBy(p => p.Pin!.SortKey.Row).ThenBy(p => p.Pin!.SortKey.Number).ThenBy(p => p.Number))
+            rows.Add(new WiringRow(Wire.NameOf(number++), WireEndpoint.Of(probe), WireEndpoint.Of(probe.Pin!), probe.WiringNote));
 
         return rows;
     }
 
-    /// <summary>Side of the probes of a wire, to find their probe plate; "-" for a wire without a probe.</summary>
-    private static string SideOf(WiringRow row)
+    /// <summary>The plate a wire is made at: that of its probes; null for a wire without a probe or between two plates.</summary>
+    private FixturePlate? PlateOf(WiringRow row)
     {
-        var sides = new[] { row.From.Probe, row.To.Probe }.OfType<Probe>().Select(p => p.Side).Distinct().Order().ToList();
-        return sides.Count == 0 ? "-" : string.Join(" / ", sides.Select(s => Localizer.Enum(s)));
+        var plates = new[] { row.From.Probe, row.To.Probe }.OfType<Probe>().Select(p => data.ProbePlate(p.Side)).Distinct().ToList();
+        return plates.Count == 1 ? plates[0] : null;
     }
 
-    private void ComposeWiringTable(IContainer container, IReadOnlyList<WiringRow> rows)
+    /// <summary>The wires in one table, or with probes in two plates in a table for each plate and one for the others.</summary>
+    private void ComposeWiringTables(ColumnDescriptor col, IReadOnlyList<WiringRow> rows)
     {
-        // The side only matters when there are probe plates on both sides, the wire names only with wires of the Wiring
-        // tab: a probe's wire to its pin has none
-        var withSide = data.Probes.Select(p => p.Side).Distinct().Count() > 1;
-        var withName = data.Wires.Count > 0;
+        if (!HasTwoProbePlates)
+        {
+            if (rows.Count > 0)
+                col.Item().Element(x => ComposeWiringTable(x, rows));
+            return;
+        }
 
+        foreach (var group in rows.GroupBy(PlateOf).OrderBy(g => g.Key is null).ThenBy(g => g.Key))
+        {
+            col.Item().EnsureSpace(70).Column(c =>
+            {
+                c.Spacing(6);
+                c.Item().Element(x => SubSection(x, group.Key is { } plate ? ViewModels.PlateRow.NameOf(plate) : L("Report_OtherWires")));
+                c.Item().Element(x => ComposeWiringTable(x, group.ToList()));
+            });
+        }
+    }
+
+    private static void ComposeWiringTable(IContainer container, IReadOnlyList<WiringRow> rows)
+    {
         container.Table(table =>
         {
             table.ColumnsDefinition(c =>
             {
-                if (withName)
-                    c.ConstantColumn(40);  // Wire
-                if (withSide)
-                    c.ConstantColumn(70);  // Side
+                c.ConstantColumn(40);  // Wire
                 c.RelativeColumn(3);   // From
                 c.RelativeColumn(3);   // To
                 c.RelativeColumn(2);   // Note
@@ -524,8 +618,7 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
 
             table.Header(h =>
             {
-                var keys = new[] { withName ? "Column_Wire" : null, withSide ? "Column_Side" : null, "Column_From", "Column_To", "Column_Note" };
-                foreach (var key in keys.OfType<string>())
+                foreach (var key in new[] { "Column_Wire", "Column_From", "Column_To", "Column_Note" })
                     h.Cell().Element(HeaderCell).Text(L(key)).SemiBold();
                 h.Cell().Element(HeaderCell).AlignCenter().Text(L("Column_Done")).SemiBold();
             });
@@ -538,10 +631,7 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
 
             foreach (var row in rows)
             {
-                if (withName)
-                    table.Cell().Element(BodyCell).Text(row.Name).SemiBold();
-                if (withSide)
-                    table.Cell().Element(BodyCell).Text(SideOf(row));
+                table.Cell().Element(BodyCell).Text(row.Name).SemiBold();
                 End(table.Cell().Element(BodyCell), row.From);
                 End(table.Cell().Element(BodyCell), row.To);
                 table.Cell().Element(BodyCell).Text(row.Note);
@@ -589,8 +679,7 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
         var plate = L("Report_KindPlate");
         foreach (var p in data.Plates)
         {
-            var culture = CultureInfo.CurrentCulture;
-            var size = $"{p.Width.ToString("0.0", culture)} × {p.Height.ToString("0.0", culture)} × {p.Thickness.ToString("0.#", culture)} mm";
+            var size = $"{Mm(p.Width)} × {Mm(p.Height)} × {Mm(p.Thickness)} mm";
             lines.Add(new BomLine(plate, Localizer.Get("Plate_" + p.Kind), 1, "", "", size));
         }
 
@@ -642,8 +731,8 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
     }
 
     /// <summary>
-    /// The types of the tooling, pre-centering and support pins and push rods of a side, in the order of the bill of
-    /// materials, with how many and which parts get them; same columns as the probe types, with the kind in place of the note.
+    /// The types of the tooling, pre-centering and support pins and push rods of a plate, in the order of the bill of
+    /// materials, with how many and which parts get them.
     /// </summary>
     private static void ComposePartTable(IContainer container, IReadOnlyList<FixturePart> parts)
     {
@@ -653,28 +742,28 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
             {
                 c.ConstantColumn(130); // Type
                 c.ConstantColumn(50);  // Quantity
+                c.ConstantColumn(85);  // Hole
+                c.ConstantColumn(90);  // Height above the plate
                 c.RelativeColumn();    // Parts
-                c.RelativeColumn();    // Kind
-                c.ConstantColumn(120);  // Plate
                 c.ConstantColumn(30);  // Tick
             });
 
             table.Header(h =>
             {
-                foreach (var key in new[] { "Column_PartType", "Column_Quantity", "Column_Parts", "Column_PartKind", "Column_Plate" })
-                    h.Cell().Element(HeaderCell).Text(L(key)).SemiBold();
+                foreach (var key in new[] { "Column_PartType", "Column_Quantity", "Report_HoleDiameter", "Report_AbovePlate", "Column_Parts" })
+                    h.Cell().Element(HeaderCell).PaddingLeft(key == "Report_HoleDiameter" ? HoleIndent : 0).Text(L(key)).SemiBold();
                 h.Cell().Element(HeaderCell).AlignCenter().Text(L("Column_Done")).SemiBold();
             });
 
             foreach (var group in parts.GroupBy(p => (p.Kind, p.Type)).OrderBy(g => g.Key.Kind).ThenBy(g => g.Key.Type is null)
                          .ThenBy(g => g.Key.Type?.Name, StringComparer.CurrentCulture))
             {
-                table.Cell().Element(BodyCell).Text(group.Key.Type?.Name ?? L("Report_NoType")).SemiBold();
+                table.Cell().Element(BodyCell).Text(group.Key.Type?.Name ??
+                    $"{L(FixturePart.KindKey(group.Key.Kind))} ({L("Report_NoType")})").SemiBold();
                 table.Cell().Element(BodyCell).AlignRight().Text(group.Count().ToString(CultureInfo.CurrentCulture)).SemiBold();
+                table.Cell().Element(BodyCell).PaddingLeft(HoleIndent).Text(Size(group.Key.Type?.DrillDiameter));
+                table.Cell().Element(BodyCell).Text(Size(group.Key.Type?.Height));
                 table.Cell().Element(BodyCell).Text(Ranges(group.Select(p => p.Number), FixturePart.Prefix(group.Key.Kind)));
-                table.Cell().Element(BodyCell).Text(Localizer.Get(FixturePart.KindKey(group.Key.Kind)));
-                // The plate follows from the kind, so it is the same for the whole group
-                table.Cell().Element(BodyCell).Text(ViewModels.PlateRow.NameOf(group.First().Plate));
                 table.Cell().Element(TickBox);
             }
         });

@@ -1054,6 +1054,7 @@ public partial class MainWindowViewModel : ObservableObject
             Parts = Parts.ToList(),
             Components = Components.ToList(),
             Wires = Wires.Where(w => w.IsComplete).ToList(),
+            FirstProbeWireNumber = Wires.Count + 1,
             PlateOutlines = Plate.PlatesOf(Probes, IsBoardFlipped, IsTopPlateCombined).ToDictionary(p => p, p => PlateOverlay(p)!),
             IsBoardFlipped = IsBoardFlipped,
             IsTopPlateCombined = IsTopPlateCombined,
