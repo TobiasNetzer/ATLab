@@ -700,7 +700,7 @@ Select the board file at its new location.</value>
     <value>Plate margin</value>
   </data>
   <data name="ToolTip_PlateThickness" xml:space="preserve">
-    <value>Thickness of the plate in the STEP file</value>
+    <value>Thickness of the plate, for the STEP file and the heights</value>
   </data>
   <data name="Header_Plates" xml:space="preserve">
     <value>Plates</value>
@@ -1630,5 +1630,113 @@ bottom</value>
   </data>
   <data name="Status_Disconnected" xml:space="preserve">
     <value>{0} – {1}: disconnected</value>
+  </data>
+  <data name="Column_FullTravel" xml:space="preserve">
+    <value>Full travel</value>
+  </data>
+  <data name="Column_RecommendedTravel" xml:space="preserve">
+    <value>Recommended travel</value>
+  </data>
+  <data name="Header_Heights" xml:space="preserve">
+    <value>Heights</value>
+  </data>
+  <data name="Text_HeightsHint" xml:space="preserve">
+    <value>Distances between the facing sides of the plates, in mm. The checks use them for the travel of the probes.</value>
+  </data>
+  <data name="Text_HeightsNoSketch" xml:space="preserve">
+    <value>The side view needs both distances of the moving plate and a support pin or tooling pin with a shoulder.</value>
+  </data>
+  <data name="Column_PlateDistance" xml:space="preserve">
+    <value>Between</value>
+  </data>
+  <data name="Column_DistanceOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Column_DistanceClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Distance_BottomToMoving" xml:space="preserve">
+    <value>Bottom probe plate – moving plate</value>
+  </data>
+  <data name="Distance_MovingToTopProbe" xml:space="preserve">
+    <value>Moving plate – top probe plate</value>
+  </data>
+  <data name="Distance_TopProbeToPressure" xml:space="preserve">
+    <value>Top probe plate – pressure plate</value>
+  </data>
+  <data name="Distance_MovingToPressure" xml:space="preserve">
+    <value>Moving plate – pressure plate</value>
+  </data>
+  <data name="Label_TallestComponentBelow" xml:space="preserve">
+    <value>Tallest component facing the moving plate</value>
+  </data>
+  <data name="ToolTip_TallestComponentBelow" xml:space="preserve">
+    <value>In mm; 0 = unknown</value>
+  </data>
+  <data name="Height_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Height_Closed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Height_BoardRest" xml:space="preserve">
+    <value>The board rests {0} mm above the moving plate.</value>
+  </data>
+  <data name="Height_TravelBelow" xml:space="preserve">
+    <value>{0}, from below: {1} mm travel when closed</value>
+  </data>
+  <data name="Height_TravelAbove" xml:space="preserve">
+    <value>{0}, from above: {1} mm travel when closed</value>
+  </data>
+  <data name="Height_Recommended" xml:space="preserve">
+    <value>(recommended: {0} mm)</value>
+  </data>
+  <data name="Height_ClearOpen" xml:space="preserve">
+    <value>{0} mm clear of the board when open</value>
+  </data>
+  <data name="Check_DistanceOpen" xml:space="preserve">
+    <value>The moving plate is {0} mm from the bottom probe plate when open and {1} mm when closed; the open distance must be larger.</value>
+  </data>
+  <data name="Check_ComponentsBelow" xml:space="preserve">
+    <value>The tallest component facing the moving plate is {0} mm high, but the board rests only {1} mm above the plate.</value>
+  </data>
+  <data name="Check_ComponentsAbove" xml:space="preserve">
+    <value>The tallest component on the push rod side is {0} mm high, but the closed fixture leaves only {1} mm between board and {2}.</value>
+  </data>
+  <data name="Check_NoRoomForBoard" xml:space="preserve">
+    <value>The closed fixture leaves no room for the board between the moving plate and the plate above it ({0}).</value>
+  </data>
+  <data name="Check_TravelOrder" xml:space="preserve">
+    <value>Probe type {0}: the recommended travel ({1} mm) is larger than the full travel ({2} mm).</value>
+  </data>
+  <data name="Check_ProbeNoContact" xml:space="preserve">
+    <value>{0} ({1}): no contact, the closed fixture leaves {2} mm between tip and board.</value>
+  </data>
+  <data name="Check_ProbeOverTravel" xml:space="preserve">
+    <value>{0} ({1}): the closed fixture compresses the probe by {2} mm, more than its full travel of {3} mm.</value>
+  </data>
+  <data name="Check_ProbeTravel" xml:space="preserve">
+    <value>{0} ({1}): the closed fixture compresses the probe by {2} mm; {3} mm are recommended.</value>
+  </data>
+  <data name="Check_ProbeTouchesOpen" xml:space="preserve">
+    <value>{0} ({1}): the probe already touches the board in the open fixture; it is {2} mm too high.</value>
+  </data>
+  <data name="Check_RodTooShort" xml:space="preserve">
+    <value>{0} ({1}): the push rod is {2} mm high but the board is {3} mm away from the pressure plate, so it does not press on it.</value>
+  </data>
+  <data name="Check_RodTooLong" xml:space="preserve">
+    <value>{0} ({1}): the push rod is {2} mm high but the board is only {3} mm away from the pressure plate, so the fixture does not close to the entered distances.</value>
+  </data>
+  <data name="Check_HeightsMissing" xml:space="preserve">
+    <value>The heights are not fully checked. Missing: {0}.</value>
+  </data>
+  <data name="Missing_BoardRest" xml:space="preserve">
+    <value>a support pin or tooling pin with a shoulder that carries the board</value>
+  </data>
+  <data name="Missing_PlateDistances" xml:space="preserve">
+    <value>distances between the plates (Manufacturing tab)</value>
+  </data>
+  <data name="Missing_ProbeTypes" xml:space="preserve">
+    <value>height or travel of the probe types {0}</value>
   </data>
 </root>

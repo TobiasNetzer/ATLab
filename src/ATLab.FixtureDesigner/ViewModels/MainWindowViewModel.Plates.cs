@@ -207,6 +207,8 @@ public partial class MainWindowViewModel
             existing.DrillDiameter = libraryType.DrillDiameter;
             existing.OpeningDiameter = libraryType.OpeningDiameter;
             existing.Height = libraryType.Height;
+            existing.FullTravel = libraryType.FullTravel;
+            existing.RecommendedTravel = libraryType.RecommendedTravel;
             existing.MinSpacing = libraryType.MinSpacing;
             existing.ComponentClearance = libraryType.ComponentClearance;
             existing.Manufacturer = libraryType.Manufacturer;
@@ -341,7 +343,7 @@ public partial class MainWindowViewModel
                 OnOwnOutlineChanged(row);
                 break;
             case nameof(PlateRow.Thickness) when !_isApplyingOutline:
-                MarkDirty();
+                OnHeightChanged();
                 break;
             case nameof(PlateRow.IsExported) or nameof(PlateRow.IsPresent):
                 ExportPlatesCommand.NotifyCanExecuteChanged();
@@ -488,7 +490,7 @@ public partial class MainWindowViewModel
 
         try
         {
-            var thickness = PlateRows.ToDictionary(r => r.Plate, r => r.Thickness > 0 ? r.Thickness : FixtureFile.DefaultPlateThickness);
+            var thickness = PlateThicknesses;
             await Task.Run(() =>
             {
                 foreach (var (plate, name, path) in files)
@@ -525,6 +527,7 @@ public partial class MainWindowViewModel
         TallestComponent = 0;
         IsTopPlateCombined = false;
         LoadThicknesses(null);
+        LoadHeights(null, 0);
         ResetOutline();
         ResetParts();
         _buildSheetLayerSettings = new();
@@ -548,6 +551,7 @@ public partial class MainWindowViewModel
         TallestComponent = file.TallestComponent;
         IsTopPlateCombined = file.IsTopPlateCombined;
         LoadThicknesses(file.PlateThicknesses);
+        LoadHeights(file.PlateDistances, file.TallestComponentBelow);
         LoadOutline(file.PlateOutline, file.OwnPlateOutlines, fixturePath);
         LoadParts(file);
         _buildSheetLayerSettings = file.BuildSheetLayers?.Copy() ?? new();
@@ -580,6 +584,7 @@ public partial class MainWindowViewModel
         file.BoardRotation = BoardRotation;
         file.TallestComponent = TallestComponent;
         file.IsTopPlateCombined = IsTopPlateCombined;
+        SaveHeights(file);
         file.PlateThicknesses = PlateRows.ToDictionary(r => r.Plate, r => r.Thickness);
         (file.PlateOutline, file.OwnPlateOutlines) = SaveOutline(fixturePath);
         file.BuildSheetLayers = BuildSheetLayers.Settings.Copy();

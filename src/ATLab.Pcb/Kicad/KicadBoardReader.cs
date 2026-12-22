@@ -45,6 +45,7 @@ public static class KicadBoardReader
             Title = titleBlock?.Child("title")?.Arg(0) ?? string.Empty,
             Revision = titleBlock?.Child("rev")?.Arg(0) ?? string.Empty,
             Company = titleBlock?.Child("company")?.Arg(0) ?? string.Empty,
+            Thickness = root.Child("general")?.Child("thickness")?.ArgDouble(0) is > 0 and var thickness ? thickness : Board.DefaultThickness,
             Hash = hash
         };
 

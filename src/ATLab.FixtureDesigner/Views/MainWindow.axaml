@@ -801,6 +801,16 @@
                                                     <TextBlock Grid.Column="1" Text="{loc:Localize Column_Clearance}" Classes="FormLabel" TextWrapping="Wrap"/>
                                                     <TextBox Grid.Column="2" Classes="Numeric" Text="{Binding ComponentClearance, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:NumberConverter.Instance}}"/>
                                                 </Grid>
+                                                <Grid ColumnDefinitions="24,*,112">
+                                                    <Border Classes="DimLetter"><TextBlock Text="H"/></Border>
+                                                    <TextBlock Grid.Column="1" Text="{loc:Localize Column_FullTravel}" Classes="FormLabel" TextWrapping="Wrap"/>
+                                                    <TextBox Grid.Column="2" Classes="Numeric" Text="{Binding FullTravel, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:NumberConverter.Instance}}"/>
+                                                </Grid>
+                                                <Grid ColumnDefinitions="24,*,112">
+                                                    <Border Classes="DimLetter"><TextBlock Text="I"/></Border>
+                                                    <TextBlock Grid.Column="1" Text="{loc:Localize Column_RecommendedTravel}" Classes="FormLabel" TextWrapping="Wrap"/>
+                                                    <TextBox Grid.Column="2" Classes="Numeric" Text="{Binding RecommendedTravel, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:NumberConverter.Instance}}"/>
+                                                </Grid>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ContentControl.ContentTemplate>
@@ -1412,6 +1422,55 @@
                                                 <TextBox Grid.Column="2" Classes="Number Numeric" Text="{Binding Thickness, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:NumberConverter.Instance}}" ToolTip.Tip="{loc:Localize ToolTip_PlateThickness}"/>
                                                 <TextBlock Grid.Column="3" Text="{Binding Summary}" Classes="Label" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                             </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- Heights: distances between the plates, a side view of them and the travel of the probes -->
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{loc:Localize Header_Heights}" Classes="h4"/>
+                                <TextBlock Text="{loc:Localize Text_HeightsHint}" Classes="Label" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                <Grid ColumnDefinitions="330,110,110" ColumnSpacing="8">
+                                    <TextBlock Text="{loc:Localize Column_PlateDistance}" Classes="FormLabel"/>
+                                    <TextBlock Grid.Column="1" Text="{loc:Localize Column_DistanceOpen}" Classes="FormLabel"/>
+                                    <TextBlock Grid.Column="2" Text="{loc:Localize Column_DistanceClosed}" Classes="FormLabel"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="330,110,110" ColumnSpacing="8">
+                                    <TextBlock Text="{loc:Localize Distance_BottomToMoving}" Classes="FormLabel" TextWrapping="Wrap"/>
+                                    <TextBox Grid.Column="1" Classes="Number OptionalNumeric" Text="{Binding DistanceBottomOpen, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:OptionalNumberConverter.Instance}}"
+                                         AutomationProperties.Name="{loc:Localize Column_DistanceOpen}"/>
+                                    <TextBox Grid.Column="2" Classes="Number OptionalNumeric" Text="{Binding DistanceBottomClosed, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:OptionalNumberConverter.Instance}}"
+                                         AutomationProperties.Name="{loc:Localize Column_DistanceClosed}"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="330,110,110" ColumnSpacing="8" IsVisible="{Binding HasTopProbePlate}">
+                                    <TextBlock Text="{loc:Localize Distance_MovingToTopProbe}" Classes="FormLabel" TextWrapping="Wrap"/>
+                                    <TextBox Grid.Column="2" Classes="Number OptionalNumeric" Text="{Binding DistanceMovingToTopProbe, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:OptionalNumberConverter.Instance}}"
+                                         AutomationProperties.Name="{loc:Localize Distance_MovingToTopProbe}"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="330,110,110" ColumnSpacing="8" IsVisible="{Binding HasTopProbePlate}">
+                                    <TextBlock Text="{loc:Localize Distance_TopProbeToPressure}" Classes="FormLabel" TextWrapping="Wrap"/>
+                                    <TextBox Grid.Column="2" Classes="Number OptionalNumeric" Text="{Binding DistanceTopProbeToPressure, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:OptionalNumberConverter.Instance}}"
+                                         AutomationProperties.Name="{loc:Localize Distance_TopProbeToPressure}"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="330,110,110" ColumnSpacing="8" IsVisible="{Binding !HasTopProbePlate}">
+                                    <TextBlock Text="{loc:Localize Distance_MovingToPressure}" Classes="FormLabel" TextWrapping="Wrap"/>
+                                    <TextBox Grid.Column="2" Classes="Number OptionalNumeric" Text="{Binding DistanceMovingToPressure, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:OptionalNumberConverter.Instance}}"
+                                         AutomationProperties.Name="{loc:Localize Distance_MovingToPressure}"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="330,110,110" ColumnSpacing="8">
+                                    <TextBlock Text="{loc:Localize Label_TallestComponentBelow}" Classes="FormLabel" TextWrapping="Wrap"/>
+                                    <TextBox Grid.Column="2" Classes="Number Numeric" Text="{Binding TallestComponentBelow, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:NumberConverter.Instance}}"
+                                             ToolTip.Tip="{loc:Localize ToolTip_TallestComponentBelow}"/>
+                                </Grid>
+                                <controls:StackUpDrawing Stack="{Binding Heights}" IsVisible="{Binding CanDrawHeights}"
+                                                         Height="330" MaxWidth="600" HorizontalAlignment="Stretch" Margin="0,8,0,4"/>
+                                <TextBlock Text="{loc:Localize Text_HeightsNoSketch}" Classes="Label" TextWrapping="Wrap" Margin="0,6,0,0"
+                                           IsVisible="{Binding !CanDrawHeights}"/>
+                                <ItemsControl ItemsSource="{Binding HeightResults}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2"/>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

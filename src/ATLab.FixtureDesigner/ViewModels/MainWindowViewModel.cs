@@ -648,8 +648,9 @@ public partial class MainWindowViewModel : ObservableObject
     {
         var plates = Board is null ? null : BuildPlates();
         var printPlates = plates is not null && Parts.Any(p => p.Type is { IsPrinted: true }) ? BuildPlates(forPrinting: true) : null;
+        var stackUp = Board is null ? null : BuildStackUp(Board);
         var results = FixtureChecks.Run(Probes, Pinout, Board, Parts, Components, Wires, IsTopPlateCombined, plates, printPlates,
-            TallestComponent);
+            TallestComponent, stackUp, TallestComponentBelow);
         _wiring = FixtureWiringModel.Build(Probes, Wires);
         if (Board is not null && _savedBoardHash.Length > 0 && Board.Hash.Length > 0 && _savedBoardHash != Board.Hash)
             results.Add(new CheckResult(CheckSeverity.Info, Localizer.Get("Check_BoardChanged"), []));
@@ -664,6 +665,7 @@ public partial class MainWindowViewModel : ObservableObject
         UpdateConnectionTexts();
         UpdateUsage();
         UpdatePlateSummary(plates);
+        UpdateHeights(stackUp);
     }
 
     /// <summary>Which probes are on which pad and pin, for the pad list, the adapter list and the pin selection.</summary>

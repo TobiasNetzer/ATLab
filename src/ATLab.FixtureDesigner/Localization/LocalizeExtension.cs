@@ -35,6 +35,24 @@ public sealed class EnumTextConverter : IValueConverter
 }
 
 /// <summary>
+/// A number that may be left out: empty, negative or anything that is no number is null. For text boxes of the class
+/// OptionalNumeric, which the window empties when they hold no such number.
+/// </summary>
+public sealed class OptionalNumberConverter : IValueConverter
+{
+    public static OptionalNumberConverter Instance { get; } = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is IFormattable number ? number.ToString(null, culture) : string.Empty;
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Parse(value?.ToString(), culture);
+
+    public static double? Parse(string? text, CultureInfo culture) =>
+        NumberConverter.Parse(text, culture) is >= 0 and < double.PositiveInfinity and var number ? number : null;
+}
+
+/// <summary>
 /// A number in a text box: empty or anything that is no number is 0. Parsed in the current culture, else invariant, so
 /// both 1,5 and 1.5 work. The text boxes take their value when they lose focus (class Numeric), so a number being typed
 /// (e.g. "-") is not taken before it is complete; the window then shows 0 in a box that holds no number.

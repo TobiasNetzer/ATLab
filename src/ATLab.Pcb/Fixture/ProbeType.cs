@@ -27,8 +27,14 @@ public partial class ProbeType : ObservableObject
     /// </summary>
     [ObservableProperty] private double _openingDiameter;
 
-    /// <summary>How far the probe stands out of the plate towards the board, in mm.</summary>
+    /// <summary>How far the probe stands out of the plate towards the board when it is not compressed, in mm.</summary>
     [ObservableProperty] private double _height;
+
+    /// <summary>How far the probe can be compressed at most, in mm.</summary>
+    [ObservableProperty] private double _fullTravel;
+
+    /// <summary>How far the closed fixture should compress it, in mm: the working travel of the data sheet.</summary>
+    [ObservableProperty] private double _recommendedTravel;
 
     /// <summary>Smallest distance between the centers of two probes, in mm.</summary>
     [ObservableProperty] private double _minSpacing;
@@ -61,6 +67,8 @@ public partial class ProbeType : ObservableObject
         DrillDiameter = DrillDiameter,
         OpeningDiameter = OpeningDiameter,
         Height = Height,
+        FullTravel = FullTravel,
+        RecommendedTravel = RecommendedTravel,
         MinSpacing = MinSpacing,
         ComponentClearance = ComponentClearance,
         Manufacturer = Manufacturer,

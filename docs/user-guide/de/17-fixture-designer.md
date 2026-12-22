@@ -41,7 +41,7 @@ Die Registerkarten rechts folgen der Reihenfolge der Arbeit:
 | [Test-Hardware](#registerkarte-test-hardware) | Die Pins von J101 mit ihren Prüfnadeln und Netzen |
 | [Mechanik](#registerkarte-mechanik) | Fangstifte, Vorzentrierungsstifte, Stützstifte und Niederhalter |
 | [Prüfungen](#prüfungen) | Die im Entwurf gefundenen Probleme |
-| [Fertigung](#registerkarte-fertigung) | Platten und Plattenumrisse. Die Fertigungsdateien schreibt der [Export](#export) in der oberen Leiste. |
+| [Fertigung](#registerkarte-fertigung) | Platten, Höhen und Plattenumrisse. Die Fertigungsdateien schreibt der [Export](#export) in der oberen Leiste. |
 
 ## Die Platinenansicht
 
@@ -121,10 +121,12 @@ Ein Nadeltyp beschreibt eine bestimmte Prüfnadel (Federkontaktstift) samt Hüls
 | A | **Ø Prüfnadel** | Durchmesser der Prüfnadel. Nur zur Information. |
 | B | **Bohrung Ø** | Loch für die Hülse in der Kontaktträgerplatte |
 | C | **Durchbruch Ø** | Loch in der Andruckplatte, durch das die Prüfnadel kommt; 0 = Bohrungsdurchmesser |
-| D | **Höhe** | Wie weit die Prüfnadel aus der Platte zur Platine hin herausragt. Nur zur Information. |
+| D | **Höhe** | Wie weit die nicht eingedrückte Prüfnadel aus der Platte zur Platine hin herausragt, für die [Höhen](#höhen) |
 | E | **Min. Pad** | Kleinstes Pad, das die Spitze sicher trifft |
 | F | **Abstand** | Kleinster Abstand zwischen den Mitten zweier Prüfnadeln einer Platte |
 | G | **Freiraum** | Kleinster Abstand von der Mitte der Prüfnadel zur Bauteilfläche eines anderen Bauteils ihrer Seite |
+| H | **Hub maximal** | Wie weit sich die Prüfnadel höchstens eindrücken lässt |
+| I | **Hub empfohlen** | Wie weit sie im geschlossenen Nadeladapter eingedrückt sein soll: der Arbeitshub aus dem Datenblatt |
 | | **Bemerkung** | Freier Text |
 
 | Schaltfläche | Wirkung |
@@ -288,6 +290,13 @@ Die Prüfungen laufen nach jeder Änderung. Die Registerkarte **Prüfungen** lis
 | Warnung | Eine **Schnittstelle** ist nur teilweise verdrahtet: Eine isolierte Schnittstelle braucht alle ihre Leitungen vom Prüfling, auch VREF und GND. |
 | Warnung | Bei einer **externen Stimulation** ist nur die H- oder nur die L-Leitung verdrahtet. |
 | Warnung | **Netz** oder **Position** eines Pads haben sich seit dem Speichern des Nadeladapters geändert. |
+| Fehler | Geschlossen hat eine Prüfnadel **keinen Kontakt** oder wird weiter als ihr **maximaler Hub** eingedrückt. |
+| Fehler | Die Andruckplatte ist offen **nicht weiter** von der unteren Kontaktträgerplatte entfernt als geschlossen, oder geschlossen bleibt **kein Platz für die Platine**. |
+| Warnung | Geschlossen wird eine Prüfnadel um über 20 % mehr oder weniger als ihr **empfohlener Hub** eingedrückt, oder der empfohlene Hub eines Typs ist größer als sein maximaler. |
+| Warnung | Eine Prüfnadel von unten **berührt die Platine schon im offenen Zustand**. |
+| Warnung | Ein Niederhalter ist für den Abstand zwischen Niederhalterplatte und Platine um mehr als 0,1 mm **zu kurz oder zu lang**. |
+| Warnung | Das **höchste Bauteil** einer Seite hat zwischen der Platine und der Platte auf dieser Seite keinen Platz. |
+| Hinweis | Die **Höhen** sind nicht vollständig geprüft, weil Angaben fehlen. Der Hinweis nennt sie. |
 | Hinweis | Bei einem **Stimulationskanal** ist nur einer seiner Kontakte verdrahtet: Der andere muss im Nadeladapter verdrahtet werden, z. B. mit einer Versorgung. |
 | Hinweis | Die Platinendatei hat sich seit dem Speichern des Nadeladapters geändert. |
 
@@ -304,7 +313,7 @@ Ein Nadeladapter besteht aus mehreren Platten. Von unten nach oben:
 | **Kontaktträgerplatte oben** | Die Hülsen der Prüfnadeln von oben und Durchbrüche, durch die die Niederhalter kommen. Nur mit Prüfnadeln von oben nötig. |
 | **Niederhalterplatte** | Die Niederhalter, und die Hülsen der Prüfnadeln von oben, wenn beide in einer Platte sitzen |
 
-Die Liste zeigt jede Platte mit Größe und Inhalt (Nadelbohrungen, Durchbrüche, Stift- und Niederhalterbohrungen, Rahmenbohrungen, Ausschnitte, Taschen). Die **Dicke** jeder Platte wird für die STEP-Dateien eingegeben. Durchbrüche, die sich überschneiden oder weniger als 0,2 mm Material zwischen sich lassen, werden zu einem Durchbruch zusammengefasst; die Liste zeigt, wie viele.
+Die Liste zeigt jede Platte mit Größe und Inhalt (Nadelbohrungen, Durchbrüche, Stift- und Niederhalterbohrungen, Rahmenbohrungen, Ausschnitte, Taschen). Die **Dicke** jeder Platte wird für die STEP-Dateien und die [Höhen](#höhen) eingegeben. Durchbrüche, die sich überschneiden oder weniger als 0,2 mm Material zwischen sich lassen, werden zu einem Durchbruch zusammengefasst; die Liste zeigt, wie viele.
 
 **Platine kopfüber** gilt für eine Platine, die mit der Oberseite nach unten im Nadeladapter liegt. Dann kommen die Prüfnadeln der Oberseite in die Kontaktträgerplatte unten, die Stifte berühren die Oberseite und die Niederhalter die Unterseite.
 
@@ -313,6 +322,29 @@ Die Liste zeigt jede Platte mit Größe und Inhalt (Nadelbohrungen, Durchbrüche
 **Prüfnadeln oben und Niederhalter in einer Platte** gilt für einen Nadeladapter, dessen Niederhalterplatte auch die Prüfnadeln von oben trägt. Er hat dann keine Kontaktträgerplatte oben und keine Durchbrüche für die Niederhalter; die Prüfnadeln von oben bekommen ihre Hülsen in der Niederhalterplatte, und die Verdrahtungszeichnung des Aufbaublatts zeigt die Niederhalterplatte. Ohne Prüfnadeln von oben macht die Einstellung keinen Unterschied.
 
 Probleme, die die Fertigung einer Platte verhindern, stehen auf der Registerkarte [Prüfungen](#prüfungen). Solange sie bestehen, werden die Plattendateien nicht geschrieben.
+
+### Höhen
+
+Von den Höhen hängt ab, ob die Prüfnadeln Kontakt haben: Geschlossen muss der Nadeladapter sie richtig weit eindrücken, und offen dürfen sie die Platine noch nicht berühren, damit sie sich zuerst auf die Fangstifte setzen lässt. Tragen Sie die Abstände zwischen den zugewandten Seiten der Platten in Millimetern ein:
+
+| Zwischen | Offen | Geschlossen |
+|----------|-------|-------------|
+| **Kontaktträgerplatte unten – Andruckplatte** | ✓ | ✓ |
+| **Andruckplatte – Kontaktträgerplatte oben** | | Mit Kontaktträgerplatte oben |
+| **Kontaktträgerplatte oben – Niederhalterplatte** | | Mit Kontaktträgerplatte oben |
+| **Andruckplatte – Niederhalterplatte** | | Ohne Kontaktträgerplatte oben |
+
+Für die Platten über der Platine gibt es keinen offenen Abstand, denn sie werden beim Öffnen abgehoben. Ein leeres Feld bedeutet, dass der Abstand nicht bekannt ist; 0 ist ein gültiger Abstand.
+
+Alles andere ergibt sich aus Angaben, die es schon gibt:
+
+- die **Dicke** der Platten und die Dicke der Platine aus der KiCad-Datei,
+- die Höhe, in der die **Platine** über der Andruckplatte **aufliegt**: die Höhe der Stützstifte oder der Schultern der Fangstifte. Mindestens ein solcher Stift muss gesetzt sein.
+- **Höhe**, **Hub maximal** und **Hub empfohlen** der [Nadeltypen](#nadeltypen) sowie die **Höhe** der Niederhalter.
+
+**Höchstes Bauteil zur Andruckplatte hin** ist optional. Damit können die Prüfungen feststellen, ob die Bauteile dieser Seite zwischen Platine und Andruckplatte Platz haben.
+
+Die Seitenansicht zeigt Platten, Platine, einen Niederhalter und je Nadeltyp eine Prüfnadel (bis zu drei von jeder Seite), offen und geschlossen. Die Höhen sind maßstäblich, die Breiten nicht. Darunter stehen die Auflagehöhe der Platine und der Hub jedes Nadeltyps. Die [Prüfungen](#prüfungen) melden, was nicht passt; ein Hinweis nennt, was noch fehlt. Ausschnitte und Taschen der Platten werden dabei nicht berücksichtigt.
 
 ### Umriss
 
@@ -406,7 +438,7 @@ Ein Nadeladapter wird als `.atlabfix`-Datei gespeichert (`Strg+S`, **Speichern u
 - jede Prüfnadel mit Nummer, Pad, Seite, Nadeltyp, Verbindungen, Bemerkung und Verdrahtungsbemerkung sowie dem Netz und der Position, die das Pad beim Speichern hatte,
 - die Bauteile der Verdrahtung und die zusätzlichen Verbindungen,
 - jedes Teil mit Art, Typ und Position,
-- die Plattenumrisse (mit einer Kopie importierter Zeichnungen, damit der Nadeladapter vollständig bleibt, wenn die Zeichnung verschoben wird), die Plattendicken und die Lage der Platine,
+- die Plattenumrisse (mit einer Kopie importierter Zeichnungen, damit der Nadeladapter vollständig bleibt, wenn die Zeichnung verschoben wird), die Plattendicken, die Abstände zwischen den Platten und die Lage der Platine,
 - die Lagen der Zeichnungen im Aufbaublatt.
 
 Wird die Platinendatei beim Öffnen eines Nadeladapters nicht gefunden, fragt der Fixture Designer nach ihrem neuen Ort. Beim Schließen oder Öffnen eines anderen Nadeladapters mit ungespeicherten Änderungen fragt er, ob sie gespeichert werden sollen.

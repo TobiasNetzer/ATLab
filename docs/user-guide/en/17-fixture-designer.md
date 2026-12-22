@@ -37,7 +37,7 @@ The tabs on the right follow the order of the work:
 | [Test Hardware](#test-hardware-tab) | The pins of J101 with their probes and nets |
 | [Mechanics](#mechanics-tab) | Tooling pins, pre-centering pins, support pins and push rods |
 | [Checks](#checks) | The problems found in the design |
-| [Manufacturing](#manufacturing-tab) | Plates and plate outlines. The manufacturing files are written with [Export](#export) in the top bar. |
+| [Manufacturing](#manufacturing-tab) | Plates, heights and plate outlines. The manufacturing files are written with [Export](#export) in the top bar. |
 
 ## The board view
 
@@ -117,10 +117,12 @@ A probe type describes a kind of spring probe with its receptacle; take its dime
 | A | **Probe Ø** | Diameter of the probe. For reference only. |
 | B | **Drill Ø** | Hole for the receptacle in the probe plate |
 | C | **Opening Ø** | Hole the probe comes through in the moving plate; 0 = the drill diameter |
-| D | **Height** | How far the probe stands out of the plate towards the board. For reference only. |
+| D | **Height** | How far the uncompressed probe stands out of the plate towards the board, for the [heights](#heights) |
 | E | **Min. pad** | Smallest pad the tip hits reliably |
 | F | **Spacing** | Smallest distance between the centers of two probes of one plate |
 | G | **Clearance** | Smallest distance from the center of the probe to the courtyard of another component of its side |
+| H | **Full travel** | How far the probe can be compressed at most |
+| I | **Recommended travel** | How far the closed fixture should compress it: the working travel in the data sheet |
 | | **Note** | Free text |
 
 | Button | Effect |
@@ -284,6 +286,13 @@ The checks run after every change. The **Checks** tab lists the results, the sta
 | Warning | An **interface** is only partly wired: an isolated interface needs all its lines from the device, including VREF and GND. |
 | Warning | An **external stimulus** has only its H or only its L line wired. |
 | Warning | The **net** or the **position** of a pad changed since the fixture was saved. |
+| Error | The closed fixture leaves a probe **without contact**, or compresses it by more than its **full travel**. |
+| Error | The moving plate is **not farther** from the bottom probe plate when open than when closed, or the closed fixture leaves **no room for the board**. |
+| Warning | The closed fixture compresses a probe by over 20 % more or less than its **recommended travel**, or the recommended travel of a type is larger than its full travel. |
+| Warning | A probe from below **touches the board in the open fixture**. |
+| Warning | A push rod is more than 0.1 mm **too short or too long** for the distance between pressure plate and board. |
+| Warning | The **tallest component** of a side does not fit between the board and the plate it faces. |
+| Note | The **heights** are not fully checked because something is not entered. The note names it. |
 | Note | A **stimulation channel** has only one of its contacts wired: the other must be wired inside the fixture, e.g. to a supply. |
 | Note | The board file changed since the fixture was saved. |
 
@@ -300,7 +309,7 @@ A bed-of-nails fixture consists of several plates. From the bottom up:
 | **Top probe plate** | The receptacles of the probes from above, and openings the push rods come through. Only needed with probes from above. |
 | **Pressure plate** | The push rods, and the receptacles of the probes from above when both share one plate |
 
-The list shows every plate with its size and contents (probe holes, openings, pin and rod holes, frame holes, cut-outs, pockets). Enter the **Thickness** of every plate for the STEP files. Openings that overlap or leave less than 0.2 mm of material between them are merged into one opening; the list shows how many.
+The list shows every plate with its size and contents (probe holes, openings, pin and rod holes, frame holes, cut-outs, pockets). Enter the **Thickness** of every plate for the STEP files and the [heights](#heights). Openings that overlap or leave less than 0.2 mm of material between them are merged into one opening; the list shows how many.
 
 **Board upside down** is for a board that lies in the fixture with its top side down. Then the probes on the top side go into the bottom probe plate, the pins touch the top side and the push rods the bottom side.
 
@@ -309,6 +318,29 @@ The list shows every plate with its size and contents (probe holes, openings, pi
 **Top probes and push rods in one plate** is for a fixture whose pressure plate also holds the probes from above. It then has no top probe plate and no openings for the push rods; the probes from above get their receptacles in the pressure plate, and the wiring drawing of the build sheet shows the pressure plate. Without probes from above the setting makes no difference.
 
 Problems that prevent making a plate are listed on the [Checks](#checks) tab. The plate files are not written until they are fixed.
+
+### Heights
+
+The heights decide whether the probes make contact: the closed fixture has to compress them by the right amount, and the open fixture has to keep them clear of the board, so that it can be put onto the tooling pins first. Enter the distances between the facing sides of the plates, in millimeters:
+
+| Between | Open | Closed |
+|---------|------|--------|
+| **Bottom probe plate – moving plate** | ✓ | ✓ |
+| **Moving plate – top probe plate** | | With a top probe plate |
+| **Top probe plate – pressure plate** | | With a top probe plate |
+| **Moving plate – pressure plate** | | Without a top probe plate |
+
+The plates above the board have no open distance, as they are lifted off the board. An empty field means that the distance is not known; 0 is a valid distance.
+
+The rest comes from what is already entered:
+
+- The **thickness** of the plates, and the thickness of the board from the KiCad file.
+- The height at which the **board rests** on the moving plate: the height of the support pins or of the shoulders of the tooling pins. At least one of them must be placed.
+- The **Height**, **Full travel** and **Recommended travel** of the [probe types](#probe-types), and the **Height** of the push rods.
+
+**Tallest component facing the moving plate** is optional. With it, the checks know whether the components on that side fit between board and moving plate.
+
+The side view shows the plates, the board, a push rod and one probe per type (up to three from each side), open and closed. The heights are to scale, the widths are not. Below it are the height of the board and the travel of every probe type. The [checks](#checks) report what does not fit, and a note names what is still missing. Cut-outs and pockets of the plates are not taken into account.
 
 ### Outline
 
@@ -402,7 +434,7 @@ A fixture is saved as an `.atlabfix` file (`Ctrl+S`, **Save as…** `Ctrl+Shift+
 - every probe with its number, pad, side, probe type, connections, note and wiring note, and the net and position the pad had when saved,
 - every part with its kind, type and position,
 - the components of the wiring and the additional wires,
-- the plate outlines (with a copy of imported drawings, so the fixture stays complete when the drawing is moved), the plate thicknesses and the board position,
+- the plate outlines (with a copy of imported drawings, so the fixture stays complete when the drawing is moved), the plate thicknesses, the distances between the plates and the board position,
 - the layers of the build sheet drawings.
 
 If the board file is not found when opening a fixture, the Fixture Designer asks for its new location. When closing or opening another fixture with unsaved changes, it asks whether to save them.

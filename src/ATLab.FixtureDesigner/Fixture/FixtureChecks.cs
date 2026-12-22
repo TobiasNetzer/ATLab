@@ -38,7 +38,7 @@ public static class FixtureChecks
     public static List<CheckResult> Run(IReadOnlyList<Probe> probes, AdapterPinout pinout, Board? board = null,
         IReadOnlyList<FixturePart>? parts = null, IReadOnlyList<FixtureComponent>? components = null, IReadOnlyList<Wire>? wires = null,
         bool isTopPlateCombined = false, IReadOnlyList<Plate>? plates = null, IReadOnlyList<Plate>? printPlates = null,
-        double tallestComponent = 0)
+        double tallestComponent = 0, StackUp? stackUp = null, double tallestComponentBelow = 0)
     {
         var results = new List<CheckResult>();
         parts ??= [];
@@ -62,6 +62,8 @@ public static class FixtureChecks
             CheckComponents(probes, board, results);
         CheckParts(parts, probes, board, isTopPlateCombined, tallestComponent, results);
         CheckPlates(plates, printPlates, probes, parts, results);
+        if (stackUp is not null)
+            HeightChecks.Run(stackUp, tallestComponent, tallestComponentBelow, results);
 
         // Errors first, then by the first probe concerned
         return results

@@ -81,6 +81,12 @@ public sealed class FixtureFile
     /// </summary>
     public double TallestComponent { get; set; }
 
+    /// <summary>Height of the tallest component on the side facing the moving plate, in mm; 0 if not entered.</summary>
+    public double TallestComponentBelow { get; set; }
+
+    /// <summary>Distances between the plates in the open and closed fixture; null if none is entered.</summary>
+    public PlateDistances? PlateDistances { get; set; }
+
     /// <summary>Thickness of each plate in the STEP files, in mm; a plate not listed has the default.</summary>
     public Dictionary<FixturePlate, double>? PlateThicknesses { get; set; }
 
@@ -154,6 +160,28 @@ public sealed class FixtureFile
         var folder = Path.GetDirectoryName(Path.GetFullPath(fixturePath)) ?? string.Empty;
         return Path.GetFullPath(Path.Combine(folder, storedPath));
     }
+}
+
+/// <summary>
+/// Distances between the facing sides of neighboring plates, in mm; null if not entered. Only the moving plate has an open
+/// position: the plates above the board are lifted off it when the fixture is open.
+/// </summary>
+public sealed record PlateDistances
+{
+    /// <summary>Bottom probe plate to moving plate, open.</summary>
+    public double? BottomOpen { get; init; }
+
+    /// <summary>Bottom probe plate to moving plate, closed.</summary>
+    public double? BottomClosed { get; init; }
+
+    /// <summary>Moving plate to top probe plate, closed; in a fixture with a top probe plate.</summary>
+    public double? MovingToTopProbe { get; init; }
+
+    /// <summary>Top probe plate to pressure plate, closed; in a fixture with a top probe plate.</summary>
+    public double? TopProbeToPressure { get; init; }
+
+    /// <summary>Moving plate to pressure plate, closed; in a fixture without a top probe plate.</summary>
+    public double? MovingToPressure { get; init; }
 }
 
 /// <summary>A probe of the fixture: the pad it touches, from which side, and what it is wired to.</summary>

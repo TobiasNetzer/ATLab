@@ -700,7 +700,7 @@ Platinendatei am neuen Ort auswählen.</value>
     <value>Plattenrand</value>
   </data>
   <data name="ToolTip_PlateThickness" xml:space="preserve">
-    <value>Dicke der Platte in der STEP-Datei</value>
+    <value>Dicke der Platte, für die STEP-Datei und die Höhen</value>
   </data>
   <data name="Header_Plates" xml:space="preserve">
     <value>Platten</value>
@@ -1630,5 +1630,113 @@ unten</value>
   </data>
   <data name="Status_Disconnected" xml:space="preserve">
     <value>{0} – {1}: getrennt</value>
+  </data>
+  <data name="Column_FullTravel" xml:space="preserve">
+    <value>Hub maximal</value>
+  </data>
+  <data name="Column_RecommendedTravel" xml:space="preserve">
+    <value>Hub empfohlen</value>
+  </data>
+  <data name="Header_Heights" xml:space="preserve">
+    <value>Höhen</value>
+  </data>
+  <data name="Text_HeightsHint" xml:space="preserve">
+    <value>Abstände zwischen den zugewandten Seiten der Platten in mm. Daraus ergibt sich in den Prüfungen der Hub der Prüfnadeln.</value>
+  </data>
+  <data name="Text_HeightsNoSketch" xml:space="preserve">
+    <value>Die Seitenansicht braucht beide Abstände der Andruckplatte und einen Stützstift oder einen Fangstift mit Schulter.</value>
+  </data>
+  <data name="Column_PlateDistance" xml:space="preserve">
+    <value>Zwischen</value>
+  </data>
+  <data name="Column_DistanceOpen" xml:space="preserve">
+    <value>Offen</value>
+  </data>
+  <data name="Column_DistanceClosed" xml:space="preserve">
+    <value>Geschlossen</value>
+  </data>
+  <data name="Distance_BottomToMoving" xml:space="preserve">
+    <value>Kontaktträgerplatte unten – Andruckplatte</value>
+  </data>
+  <data name="Distance_MovingToTopProbe" xml:space="preserve">
+    <value>Andruckplatte – Kontaktträgerplatte oben</value>
+  </data>
+  <data name="Distance_TopProbeToPressure" xml:space="preserve">
+    <value>Kontaktträgerplatte oben – Niederhalterplatte</value>
+  </data>
+  <data name="Distance_MovingToPressure" xml:space="preserve">
+    <value>Andruckplatte – Niederhalterplatte</value>
+  </data>
+  <data name="Label_TallestComponentBelow" xml:space="preserve">
+    <value>Höchstes Bauteil zur Andruckplatte hin</value>
+  </data>
+  <data name="ToolTip_TallestComponentBelow" xml:space="preserve">
+    <value>In mm; 0 = unbekannt</value>
+  </data>
+  <data name="Height_Open" xml:space="preserve">
+    <value>Offen</value>
+  </data>
+  <data name="Height_Closed" xml:space="preserve">
+    <value>Geschlossen</value>
+  </data>
+  <data name="Height_BoardRest" xml:space="preserve">
+    <value>Die Platine liegt {0} mm über der Andruckplatte.</value>
+  </data>
+  <data name="Height_TravelBelow" xml:space="preserve">
+    <value>{0}, von unten: {1} mm Hub im geschlossenen Zustand</value>
+  </data>
+  <data name="Height_TravelAbove" xml:space="preserve">
+    <value>{0}, von oben: {1} mm Hub im geschlossenen Zustand</value>
+  </data>
+  <data name="Height_Recommended" xml:space="preserve">
+    <value>(empfohlen: {0} mm)</value>
+  </data>
+  <data name="Height_ClearOpen" xml:space="preserve">
+    <value>im offenen Zustand {0} mm Abstand zur Platine</value>
+  </data>
+  <data name="Check_DistanceOpen" xml:space="preserve">
+    <value>Die Andruckplatte ist offen {0} mm und geschlossen {1} mm von der unteren Kontaktträgerplatte entfernt; der offene Abstand muss größer sein.</value>
+  </data>
+  <data name="Check_ComponentsBelow" xml:space="preserve">
+    <value>Das höchste Bauteil zur Andruckplatte hin ist {0} mm hoch, die Platine liegt aber nur {1} mm über der Platte.</value>
+  </data>
+  <data name="Check_ComponentsAbove" xml:space="preserve">
+    <value>Das höchste Bauteil auf der Seite der Niederhalter ist {0} mm hoch, geschlossen bleiben zwischen Platine und {2} aber nur {1} mm.</value>
+  </data>
+  <data name="Check_NoRoomForBoard" xml:space="preserve">
+    <value>Geschlossen bleibt zwischen der Andruckplatte und der Platte darüber ({0}) kein Platz für die Platine.</value>
+  </data>
+  <data name="Check_TravelOrder" xml:space="preserve">
+    <value>Nadeltyp {0}: Der empfohlene Hub ({1} mm) ist größer als der maximale Hub ({2} mm).</value>
+  </data>
+  <data name="Check_ProbeNoContact" xml:space="preserve">
+    <value>{0} ({1}): kein Kontakt, geschlossen bleiben {2} mm zwischen Spitze und Platine.</value>
+  </data>
+  <data name="Check_ProbeOverTravel" xml:space="preserve">
+    <value>{0} ({1}): Geschlossen wird die Prüfnadel um {2} mm eingedrückt, mehr als ihr maximaler Hub von {3} mm.</value>
+  </data>
+  <data name="Check_ProbeTravel" xml:space="preserve">
+    <value>{0} ({1}): Geschlossen wird die Prüfnadel um {2} mm eingedrückt; empfohlen sind {3} mm.</value>
+  </data>
+  <data name="Check_ProbeTouchesOpen" xml:space="preserve">
+    <value>{0} ({1}): Die Prüfnadel berührt die Platine schon im offenen Zustand; sie ist {2} mm zu hoch.</value>
+  </data>
+  <data name="Check_RodTooShort" xml:space="preserve">
+    <value>{0} ({1}): Der Niederhalter ist {2} mm hoch, die Platine aber {3} mm von der Niederhalterplatte entfernt; er drückt also nicht auf sie.</value>
+  </data>
+  <data name="Check_RodTooLong" xml:space="preserve">
+    <value>{0} ({1}): Der Niederhalter ist {2} mm hoch, die Platine aber nur {3} mm von der Niederhalterplatte entfernt; der Nadeladapter schließt also nicht bis zu den eingetragenen Abständen.</value>
+  </data>
+  <data name="Check_HeightsMissing" xml:space="preserve">
+    <value>Die Höhen sind nicht vollständig geprüft. Es fehlen: {0}.</value>
+  </data>
+  <data name="Missing_BoardRest" xml:space="preserve">
+    <value>ein Stützstift oder ein Fangstift mit Schulter, der die Platine trägt</value>
+  </data>
+  <data name="Missing_PlateDistances" xml:space="preserve">
+    <value>Abstände zwischen den Platten (Registerkarte Fertigung)</value>
+  </data>
+  <data name="Missing_ProbeTypes" xml:space="preserve">
+    <value>Höhe oder Hub der Nadeltypen {0}</value>
   </data>
 </root>

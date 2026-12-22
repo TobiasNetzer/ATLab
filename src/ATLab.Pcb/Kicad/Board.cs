@@ -259,6 +259,12 @@ public sealed class Board
     public string Revision { get; init; } = string.Empty;
     public string Company { get; init; } = string.Empty;
 
+    /// <summary>Thickness of the finished board, in mm.</summary>
+    public double Thickness { get; init; } = DefaultThickness;
+
+    /// <summary>KiCad's thickness of a new board, for a file without one.</summary>
+    public const double DefaultThickness = 1.6;
+
     /// <summary>SHA-256 of the file, to notice a changed board.</summary>
     public string Hash { get; init; } = string.Empty;
 
@@ -368,6 +374,7 @@ public sealed class Board
             Title = source.Title,
             Revision = source.Revision,
             Company = source.Company,
+            Thickness = source.Thickness,
             Hash = source.Hash,
             Rotation = degrees,
             _unrotated = source

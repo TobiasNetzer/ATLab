@@ -34,6 +34,9 @@ public partial class MainWindow : ShadUI.Window
             if (e.Source is TextBox box && box.Classes.Contains("Numeric") &&
                 Localization.NumberConverter.Parse(box.Text, System.Globalization.CultureInfo.CurrentCulture) is null)
                 box.Text = "0";
+            else if (e.Source is TextBox optional && optional.Classes.Contains("OptionalNumeric") &&
+                     Localization.OptionalNumberConverter.Parse(optional.Text, System.Globalization.CultureInfo.CurrentCulture) is null)
+                optional.Text = string.Empty;
         }, RoutingStrategies.Bubble, handledEventsToo: true);
 
         WiringTab.PropertyChanged += (_, e) =>

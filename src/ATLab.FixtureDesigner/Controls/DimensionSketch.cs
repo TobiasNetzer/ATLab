@@ -10,13 +10,14 @@ using Avalonia.Media;
 namespace ATLab.FixtureDesigner.Controls;
 
 /// <summary>
-/// Base of the sketches of the part and probe types: drawn in a fixed area that is scaled to fit, in the colors of the
-/// theme, with a letter at every dimension. The letters are the ones beside the fields of the type.
+/// Base of the sketches of the part and probe types and of the plates: drawn in a fixed area that is scaled to fit, in the colors of the
+/// theme. The sketches of the types have a letter at every dimension, the one beside its field.
 /// </summary>
 public abstract class DimensionSketch : Control
 {
-    private const double DesignWidth = 300;
-    private const double DesignHeight = 270;
+    /// <summary>Size of the area the sketch is drawn in.</summary>
+    protected virtual double DesignWidth => 300;
+    protected virtual double DesignHeight => 270;
 
     static DimensionSketch() => AffectsRender<DimensionSketch>(TextElement.ForegroundProperty);
 

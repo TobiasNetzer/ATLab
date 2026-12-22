@@ -14,7 +14,7 @@ public sealed class ProbeTypeDrawing : DimensionSketch
         const double x1 = 90, x2 = 165, left = 20, right = 280;
         const double boardTop = 60, boardBottom = 70, tipY = 73;
         const double movingTop = 125, movingBottom = 143, plateTop = 205, plateBottom = 227;
-        const double receptacleTop = 185, receptacleEnd = plateBottom + 16;
+        const double receptacleTop = 185, barrelTop = 118, receptacleEnd = plateBottom + 16;
         const double opening = 14, drill = 9, barrel = 6, plunger = 3, pad = 15;
         const double courtyard = 224;
 
@@ -59,8 +59,8 @@ public sealed class ProbeTypeDrawing : DimensionSketch
 
             context.DrawGeometry(probeBrush, linePen, Polygon(
             [
-                new(x + barrel, receptacleTop), new(x + barrel, 100), new(x + plunger, 100), new(x + plunger, 82), new(x, tipY),
-                new(x - plunger, 82), new(x - plunger, 100), new(x - barrel, 100), new(x - barrel, receptacleTop)
+                new(x + barrel, receptacleTop), new(x + barrel, barrelTop), new(x + plunger, barrelTop), new(x + plunger, 82), new(x, tipY),
+                new(x - plunger, 82), new(x - plunger, barrelTop), new(x - barrel, barrelTop), new(x - barrel, receptacleTop)
             ], true));
         }
 
@@ -91,6 +91,16 @@ public sealed class ProbeTypeDrawing : DimensionSketch
         Letter(48, 170, "D");
 
         Across(boardTop - 14, boardBottom, x1, pad, "E");
+
+        // Full travel, until the tip is at the barrel, and the recommended part of it
+        const double fullLane = 116, recommendedLane = 138, recommendedEnd = 105;
+        Line(extensionPen, x1, tipY, recommendedLane, tipY);
+        Line(extensionPen, x1 + barrel, barrelTop, fullLane, barrelTop);
+        Line(dimensionPen, fullLane, tipY, fullLane, barrelTop);
+        Letter(fullLane, (tipY + barrelTop) / 2, "H");
+        Line(extensionPen, recommendedLane - 6, recommendedEnd, recommendedLane + 6, recommendedEnd);
+        Line(dimensionPen, recommendedLane, tipY, recommendedLane, recommendedEnd);
+        Letter(recommendedLane, (tipY + recommendedEnd) / 2, "I");
 
         // Spacing, center to center
         Line(extensionPen, x1, boardTop, x1, 24);
