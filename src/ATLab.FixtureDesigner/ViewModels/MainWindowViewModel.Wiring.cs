@@ -106,7 +106,8 @@ public partial class MainWindowViewModel
                 BuildPickerPoints();
                 AfterWiringChanged();
                 break;
-            case nameof(FixtureComponent.Description) or nameof(FixtureComponent.Note):
+            case nameof(FixtureComponent.Description) or nameof(FixtureComponent.Manufacturer)
+                or nameof(FixtureComponent.PartNumber) or nameof(FixtureComponent.Note):
                 MarkDirty();
                 break;
         }
@@ -251,6 +252,8 @@ public partial class MainWindowViewModel
             {
                 Designator = entry.Designator,
                 Description = entry.Description,
+                Manufacturer = entry.Manufacturer,
+                PartNumber = entry.PartNumber,
                 Terminals = entry.Terminals.ToList(),
                 Note = entry.Note
             });
@@ -293,6 +296,8 @@ public partial class MainWindowViewModel
         {
             Designator = c.Designator,
             Description = c.Description,
+            Manufacturer = c.Manufacturer,
+            PartNumber = c.PartNumber,
             Terminals = c.Terminals.ToList(),
             Note = c.Note
         }).ToList();

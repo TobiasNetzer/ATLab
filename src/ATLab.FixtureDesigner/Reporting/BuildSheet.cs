@@ -691,13 +691,17 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
             lines.Add(new BomLine(plate, Localizer.Get("Plate_" + p.Kind), 1, "", "", size));
         }
 
-        // Components of the wiring, one line per description and note; the designators belong to the wiring tables
+        // Components of the wiring, one line for those that agree in all columns; the
+        // designators belong to the wiring tables
         var component = L("Report_KindComponent");
-        foreach (var group in data.Components.GroupBy(c => (Description: c.Description.Trim(), Note: c.Note.Trim()))
-                     .OrderBy(g => g.Key.Description, StringComparer.CurrentCulture))
+        foreach (var group in data.Components.GroupBy(c => (Description: c.Description.Trim(), Manufacturer: c.Manufacturer.Trim(),
+                         PartNumber: c.PartNumber.Trim(), Note: c.Note.Trim()))
+                     .OrderBy(g => g.Key.Description, StringComparer.CurrentCulture)
+                     .ThenBy(g => g.Key.PartNumber, StringComparer.CurrentCulture))
         {
             var type = group.Key.Description;
-            lines.Add(new BomLine(component, type.Length > 0 ? type : "-", group.Count(), "", "", group.Key.Note));
+            lines.Add(new BomLine(component, type.Length > 0 ? type : "-", group.Count(), group.Key.Manufacturer,
+                group.Key.PartNumber, group.Key.Note));
         }
 
         return lines;

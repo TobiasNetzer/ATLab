@@ -170,7 +170,7 @@ Soll eine Prüfnadel mehrere Verbindungen bekommen, z. B. GND zu fünf Pins, hal
 
 Manchmal sitzt zwischen Platine und Test-Hardware noch etwas, z. B. ein Vorwiderstand, ein Relais oder ein Steckverbinder zu einem anderen Gerät. Solche Bauteile werden auf der Registerkarte **Verdrahtung** beschrieben. Sie gehören nur zur Verdrahtung und haben keinen Platz auf einer Platte.
 
-**Bauteile**: **Bauteil hinzufügen** fügt eine Zeile mit dem Bezeichner `?` und den Anschlüssen `1, 2` hinzu. Tragen Sie den Bezeichner (R1, K1, U1 …), eine Beschreibung (Wert oder Teilenummer, für die Stückliste) und die Anschlüsse ein, mit Komma getrennt. Anschlüsse können beliebig heißen, z. B. `A1, A2, COM, NC, NO` für ein Relais oder `VIN, VOUT, GND` für ein Modul. **Offen** zeigt die Anschlüsse ohne Verbindung.
+**Bauteile**: **Bauteil hinzufügen** fügt eine Zeile mit dem Bezeichner `?` und den Anschlüssen `1, 2` hinzu. Tragen Sie den Bezeichner (R1, K1, U1 …), eine Beschreibung (z. B. den Wert) und die Anschlüsse ein, mit Komma getrennt. **Hersteller** und **Teilenummer** sind optional und erscheinen in der Stückliste. Anschlüsse können beliebig heißen, z. B. `A1, A2, COM, NC, NO` für ein Relais oder `VIN, VOUT, GND` für ein Modul. **Offen** zeigt die Anschlüsse ohne Verbindung.
 
 **Weitere Verbindungen**: alle Drähte, die nicht schon als Verbindung einer Prüfnadel angelegt sind, z. B. von einem Bauteil zu einem Pin. Jedes Ende ist ein Pin von J101, ein Bauteilanschluss oder eine Prüfnadel. **Verbindung hinzufügen** legt eine neue Verbindung an; ihre beiden Enden wählen Sie nacheinander in der Verbindungsauswahl. Um ein Ende zu ändern, klicken Sie es in der Liste an und danach die neue Kachel; **Esc** bricht ab. Beispiele:
 
@@ -381,7 +381,7 @@ Positionen und Netze kommen immer aus der aktuellen Platinendatei. Die Prüfunge
 **Aufbaublatt (PDF)…** (`Strg+P`) erstellt ein PDF (A4 quer) in der Reihenfolge der Arbeit:
 
 1. **Angaben** zu Nadeladapter und Platine, unter anderem die Lage der Platine (kopfüber, gedreht).
-2. **Stückliste**: jeder Nadeltyp mit seiner Hülse in einer eigenen Zeile, jeder Teiletyp, die Platten mit Größe und Dicke sowie die Bauteile der Verdrahtung, nach Beschreibung zusammengefasst. Bei Prüfnadeln und Teilen stehen Anzahl, Hersteller und Teilenummer dabei.
+2. **Stückliste**: jeder Nadeltyp mit seiner Hülse in einer eigenen Zeile, jeder Teiletyp, die Platten mit Größe und Dicke sowie die Bauteile der Verdrahtung, wobei gleiche Bauteile in einer Zeile stehen. Bei Prüfnadeln, Teilen und Bauteilen stehen Anzahl, Hersteller und Teilenummer dabei.
 3. **Montage**, einmal für jede Platte, in die Prüfnadeln oder Teile kommen:
    - **Prüfnadeln**: Anzahl, Bohrungsdurchmesser, Überstand über der Platte und Nummern der Prüfnadeln je Typ sowie die Bemerkungen einzelner Prüfnadeln,
    - **Stifte** oder **Niederhalter**: Anzahl, Bohrungsdurchmesser, Überstand über der Platte und Namen je Typ,

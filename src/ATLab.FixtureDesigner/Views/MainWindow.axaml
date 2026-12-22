@@ -959,6 +959,8 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="{loc:Localize Column_Manufacturer}" Binding="{Binding Manufacturer}" Width="110" MinWidth="110"/>
+                                    <DataGridTextColumn Header="{loc:Localize Column_PartNumber}" Binding="{Binding PartNumber}" Width="120" MinWidth="120"/>
                                     <DataGridTextColumn Header="{loc:Localize Column_Note}" Binding="{Binding Note}" Width="*" MinWidth="100"/>
                                 </DataGrid.Columns>
                             </DataGrid>

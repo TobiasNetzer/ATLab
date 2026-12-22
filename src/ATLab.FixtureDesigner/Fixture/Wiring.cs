@@ -14,6 +14,8 @@ public partial class FixtureComponent : ObservableObject
 
     [ObservableProperty] private string _designator = Unnamed;
     [ObservableProperty] private string _description = string.Empty;
+    [ObservableProperty] private string _manufacturer = string.Empty;
+    [ObservableProperty] private string _partNumber = string.Empty;
     [ObservableProperty] private string _note = string.Empty;
 
     /// <summary>Terminals wires can go to, e.g. 1 and 2 or A1, A2, COM, NC, NO.</summary>

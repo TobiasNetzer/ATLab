@@ -12,8 +12,14 @@ public sealed class ComponentEntry
 {
     public string Designator { get; set; } = string.Empty;
 
-    /// <summary>What it is, e.g. "1k 0.25 W" or a part number, for the bill of materials.</summary>
+    /// <summary>What it is, e.g. "1k 0.25 W", for the bill of materials.</summary>
     public string Description { get; set; } = string.Empty;
+
+    /// <summary>Manufacturer, for the bill of materials; can be empty.</summary>
+    public string Manufacturer { get; set; } = string.Empty;
+
+    /// <summary>Part number, for the bill of materials; can be empty.</summary>
+    public string PartNumber { get; set; } = string.Empty;
 
     public List<string> Terminals { get; set; } = [];
     public string Note { get; set; } = string.Empty;

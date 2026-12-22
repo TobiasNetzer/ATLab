@@ -166,7 +166,7 @@ To connect a probe to several points, e.g. GND to five pins, hold **Ctrl** while
 
 Sometimes something sits between the board and the test hardware, e.g. a series resistor, a relay or a connector to another device. The **Wiring** tab describes it. The components only belong to the wiring and get no place on a plate.
 
-**Components**: **Add component** adds a line with the designator `?` and the terminals `1, 2`. Enter the designator (R1, K1, U1 …), a description (value or part number, for the bill of materials) and the terminals, separated by commas. Terminals can have any name, e.g. `A1, A2, COM, NC, NO` for a relay or `VIN, VOUT, GND` for a module. **Not wired** shows the terminals without a wire.
+**Components**: **Add component** adds a line with the designator `?` and the terminals `1, 2`. Enter the designator (R1, K1, U1 …), a description (e.g. the value) and the terminals, separated by commas. **Manufacturer** and **Part number** are optional and appear in the bill of materials. Terminals can have any name, e.g. `A1, A2, COM, NC, NO` for a relay or `VIN, VOUT, GND` for a module. **Not wired** shows the terminals without a wire.
 
 **Wires**: wires that are not a connection of a probe, e.g. from a component to a pin. Each end is a pin of J101, a component terminal or a probe. **Add wire** adds a wire; pick both ends one after the other in the connection picker. To change an end, click it in the list and then the new tile; **Esc** cancels. Examples:
 
@@ -377,7 +377,7 @@ Positions and nets always come from the current board file. The checks compare t
 **Build sheet (PDF)…** (`Ctrl+P`) creates a PDF (A4 landscape) in the order of the work:
 
 1. **Information** about fixture and board, including the board position (upside down, rotated).
-2. **Bill of materials**: every probe type with its receptacle on a line of its own, every part type, the plates with their size and thickness, and the components of the wiring, grouped by description. Probes and parts show quantity, manufacturer and part number.
+2. **Bill of materials**: every probe type with its receptacle on a line of its own, every part type, the plates with their size and thickness, and the components of the wiring, where identical ones share a line. Probes, parts and components show quantity, manufacturer and part number.
 3. **Assembly**, once for every plate that probes or parts go into:
    - **Probes**: quantity, hole diameter, height above the plate and probe numbers per type, and the notes of individual probes,
    - **Pins** or **push rods**: quantity, hole diameter, height above the plate and part names per type,
