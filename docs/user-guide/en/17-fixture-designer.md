@@ -289,8 +289,11 @@ The checks run after every change. The **Checks** tab lists the results, the sta
 | Error | The closed fixture leaves a probe **without contact**, or compresses it by more than its **full travel**. |
 | Error | The moving plate is **not farther** from the bottom probe plate when open than when closed, or the closed fixture leaves **no room for the board**. |
 | Warning | The closed fixture compresses a probe by over 20 % more or less than its **recommended travel**, or the recommended travel of a type is larger than its full travel. |
+| Error | A push rod **hits a pre-centering pin or tooling pin** when the fixture closes: they overlap seen from above, and the pin stands out above the board. The body of a rod only hits pins that stand at least as high above the board as the thin end is long. |
 | Warning | A probe from below **touches the board in the open fixture**. |
 | Warning | A push rod is more than 0.1 mm **too short or too long** for the distance between pressure plate and board. |
+| Warning | A push rod and a pre-centering pin or tooling pin **overlap seen from above**, but the height of the pin or of the board is not known. |
+| Warning | A pre-centering pin or tooling pin is **too high** for the distance between the moving plate and the plate above it. |
 | Warning | The **tallest component** of a side does not fit between the board and the plate it faces. |
 | Note | The **heights** are not fully checked because something is not entered. The note names it. |
 | Note | A **stimulation channel** has only one of its contacts wired: the other must be wired inside the fixture, e.g. to a supply. |
@@ -336,7 +339,7 @@ The rest comes from what is already entered:
 
 - The **thickness** of the plates, and the thickness of the board from the KiCad file.
 - The height at which the **board rests** on the moving plate: the height of the support pins or of the shoulders of the tooling pins. At least one of them must be placed.
-- The **Height**, **Full travel** and **Recommended travel** of the [probe types](#probe-types), and the **Height** of the push rods.
+- The **Height**, **Full travel** and **Recommended travel** of the [probe types](#probe-types), and the **Height** of the push rods, pre-centering pins and tooling pins.
 
 **Tallest component facing the moving plate** is optional. With it, the checks know whether the components on that side fit between board and moving plate.
 

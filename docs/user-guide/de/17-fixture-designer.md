@@ -293,8 +293,11 @@ Die Prüfungen laufen nach jeder Änderung. Die Registerkarte **Prüfungen** lis
 | Fehler | Geschlossen hat eine Prüfnadel **keinen Kontakt** oder wird weiter als ihr **maximaler Hub** eingedrückt. |
 | Fehler | Die Andruckplatte ist offen **nicht weiter** von der unteren Kontaktträgerplatte entfernt als geschlossen, oder geschlossen bleibt **kein Platz für die Platine**. |
 | Warnung | Geschlossen wird eine Prüfnadel um über 20 % mehr oder weniger als ihr **empfohlener Hub** eingedrückt, oder der empfohlene Hub eines Typs ist größer als sein maximaler. |
+| Fehler | Ein Niederhalter **stößt** beim Schließen **auf einen Vorzentrierungs- oder Fangstift**: Beide überschneiden sich von oben gesehen, und der Stift ragt über die Platine hinaus. Der Schaft eines Niederhalters stößt nur auf Stifte, die mindestens so weit über die Platine hinausragen, wie das dünne Ende lang ist. |
 | Warnung | Eine Prüfnadel von unten **berührt die Platine schon im offenen Zustand**. |
 | Warnung | Ein Niederhalter ist für den Abstand zwischen Niederhalterplatte und Platine um mehr als 0,1 mm **zu kurz oder zu lang**. |
+| Warnung | Ein Niederhalter und ein Vorzentrierungs- oder Fangstift **überschneiden sich von oben gesehen**, aber die Höhe des Stifts oder der Platine ist nicht bekannt. |
+| Warnung | Ein Vorzentrierungs- oder Fangstift ist **zu hoch** für den Abstand zwischen der Andruckplatte und der Platte darüber. |
 | Warnung | Das **höchste Bauteil** einer Seite hat zwischen der Platine und der Platte auf dieser Seite keinen Platz. |
 | Hinweis | Die **Höhen** sind nicht vollständig geprüft, weil Angaben fehlen. Der Hinweis nennt sie. |
 | Hinweis | Bei einem **Stimulationskanal** ist nur einer seiner Kontakte verdrahtet: Der andere muss im Nadeladapter verdrahtet werden, z. B. mit einer Versorgung. |
@@ -340,7 +343,7 @@ Alles andere ergibt sich aus Angaben, die es schon gibt:
 
 - die **Dicke** der Platten und die Dicke der Platine aus der KiCad-Datei,
 - die Höhe, in der die **Platine** über der Andruckplatte **aufliegt**: die Höhe der Stützstifte oder der Schultern der Fangstifte. Mindestens ein solcher Stift muss gesetzt sein.
-- **Höhe**, **Hub maximal** und **Hub empfohlen** der [Nadeltypen](#nadeltypen) sowie die **Höhe** der Niederhalter.
+- **Höhe**, **Hub maximal** und **Hub empfohlen** der [Nadeltypen](#nadeltypen) sowie die **Höhe** der Niederhalter, Vorzentrierungs- und Fangstifte.
 
 **Höchstes Bauteil zur Andruckplatte hin** ist optional. Damit können die Prüfungen feststellen, ob die Bauteile dieser Seite zwischen Platine und Andruckplatte Platz haben.
 

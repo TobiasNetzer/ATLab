@@ -63,7 +63,7 @@ public static class FixtureChecks
         CheckParts(parts, probes, board, isTopPlateCombined, tallestComponent, results);
         CheckPlates(plates, printPlates, probes, parts, results);
         if (stackUp is not null)
-            HeightChecks.Run(stackUp, tallestComponent, tallestComponentBelow, results);
+            HeightChecks.Run(stackUp, parts, tallestComponent, tallestComponentBelow, results);
 
         // Errors first, then by the first probe concerned
         return results

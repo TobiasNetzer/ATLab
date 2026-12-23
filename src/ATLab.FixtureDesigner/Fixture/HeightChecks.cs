@@ -5,13 +5,14 @@ using System.Linq;
 using ATLab.FixtureDesigner.Localization;
 using ATLab.Pcb.Controls;
 using ATLab.Pcb.Fixture;
+using ATLab.Pcb.Kicad;
 
 namespace ATLab.FixtureDesigner.Fixture;
 
 /// <summary>
 /// Checks the heights of the fixture: that the closed fixture compresses the probes as it should, that the open one keeps
-/// them clear of the board, that the push rods reach the board and that the components have room. What cannot be checked
-/// for lack of an entry is named in one note.
+/// them clear of the board, that the push rods reach the board and stay clear of the pins, and that the components and pins
+/// have room. What cannot be checked for lack of an entry is named in one note.
 /// </summary>
 public static class HeightChecks
 {
@@ -23,7 +24,8 @@ public static class HeightChecks
 
     private const double Epsilon = 1e-6;
 
-    public static void Run(StackUp stack, double tallestAbove, double tallestBelow, List<CheckResult> results)
+    public static void Run(StackUp stack, IReadOnlyList<FixturePart> parts, double tallestAbove, double tallestBelow,
+        List<CheckResult> results)
     {
         void Add(CheckSeverity severity, string message, IReadOnlyList<Probe>? probes = null) => results.Add(new(severity, message, probes ?? []));
 
@@ -71,16 +73,81 @@ public static class HeightChecks
                 if (Math.Abs(difference) <= RodTolerance + Epsilon)
                     continue;
 
-                results.Add(new(CheckSeverity.Warning, Localizer.Format(difference < 0 ? "Check_RodTooShort" : "Check_RodTooLong",
-                    string.Join(", ", rods.Select(r => r.Name)), type.Name, Mm(type.Height), Mm(distance)), [], rods));
-                foreach (var rod in rods.Where(r => r.State == BoardMarkerState.Normal))
-                    rod.State = BoardMarkerState.Warning;
+                Report(results, CheckSeverity.Warning, Localizer.Format(difference < 0 ? "Check_RodTooShort" : "Check_RodTooLong",
+                    string.Join(", ", rods.Select(r => r.Name)), type.Name, Mm(type.Height), Mm(distance)), rods);
             }
         }
+
+        CheckRodsAgainstPins(stack, parts, results);
+        if (hasRoom)
+            CheckPinsAgainstPlate(stack, parts, upper, results);
 
         var missing = Missing(stack);
         if (missing.Count > 0)
             Add(CheckSeverity.Info, Localizer.Format("Check_HeightsMissing", string.Join(", ", missing)));
+    }
+
+    /// <summary>The pins that can stand up beside or through the board, where the push rods and the plate above come down.</summary>
+    private static IEnumerable<FixturePart> UprightPins(IReadOnlyList<FixturePart> parts) =>
+        parts.Where(p => p.Kind is FixturePartKind.PreCenteringPin or FixturePartKind.ToolingPin && p.Type is { Diameter: > 0 });
+
+    /// <summary>
+    /// A push rod must not come down on a pin that stands higher than the board: its thin end hits every such pin it
+    /// overlaps seen from above, its body only one that is as high above the board as the thin end is long. Tips count
+    /// with their full diameter.
+    /// </summary>
+    private static void CheckRodsAgainstPins(StackUp stack, IReadOnlyList<FixturePart> parts, List<CheckResult> results)
+    {
+        var pins = UprightPins(parts).ToList();
+        foreach (var rod in parts.Where(p => p is { Kind: FixturePartKind.PushRod, Type.Diameter: > 0 }))
+        {
+            var rodType = rod.Type!;
+            foreach (var pin in pins)
+            {
+                var pinType = pin.Type!;
+                var distance = new Point2(rod.BoardX, rod.BoardY).DistanceTo(new Point2(pin.BoardX, pin.BoardY));
+                bool Overlaps(double diameter) => distance < (diameter + pinType.Diameter) / 2 - Epsilon;
+
+                var hitsThinEnd = Overlaps(rodType.Diameter);
+                var hitsBody = rodType.HasBody && Overlaps(rodType.BodyDiameter);
+                if (!hitsThinEnd && !hitsBody)
+                    continue;
+
+                // How far the pin stands out above the board
+                var above = pinType.Height > 0 ? pinType.Height - stack.BoardRest - stack.BoardThickness : null;
+                if (above is not { } reach)
+                    Report(results, CheckSeverity.Warning, Localizer.Format("Check_RodPinHeightUnknown", rod.Name, pin.Name), [rod, pin]);
+                else if (hitsThinEnd && reach > Epsilon)
+                    Report(results, CheckSeverity.Error, Localizer.Format("Check_RodHitsPin", rod.Name, pin.Name, Mm(reach)), [rod, pin]);
+                else if (hitsBody && reach >= rodType.ThinLength - Epsilon)
+                    Report(results, CheckSeverity.Error, Localizer.Format("Check_RodBodyHitsPin", rod.Name, Mm(rodType.BodyDiameter),
+                        pin.Name, Mm(rodType.ThinLength), Mm(reach)), [rod, pin]);
+            }
+        }
+    }
+
+    /// <summary>The plate above the board must not come down on the pins; a warning, as it may have a cut-out there.</summary>
+    private static void CheckPinsAgainstPlate(StackUp stack, IReadOnlyList<FixturePart> parts, string upper, List<CheckResult> results)
+    {
+        if (stack.MovingToUpper is not { } room)
+            return;
+
+        foreach (var group in UprightPins(parts).Where(p => p.Type!.Height >= room - Epsilon).GroupBy(p => p.Type!))
+            Report(results, CheckSeverity.Warning, Localizer.Format("Check_PinHitsPlate", string.Join(", ", group.Select(p => p.Name)),
+                group.Key.Name, Mm(group.Key.Height), upper, Mm(room)), group.ToList());
+    }
+
+    /// <summary>Adds a result about parts and colors them on the board, unless they have a worse state already.</summary>
+    private static void Report(List<CheckResult> results, CheckSeverity severity, string message, IReadOnlyList<FixturePart> parts)
+    {
+        results.Add(new(severity, message, [], parts));
+        foreach (var part in parts)
+        {
+            if (severity == CheckSeverity.Error)
+                part.State = BoardMarkerState.Error;
+            else if (part.State == BoardMarkerState.Normal)
+                part.State = BoardMarkerState.Warning;
+        }
     }
 
     /// <summary>What has to be entered before all heights can be checked, as far as the fixture has probes and rods to check.</summary>

@@ -1727,6 +1727,18 @@ bottom</value>
   <data name="Check_RodTooLong" xml:space="preserve">
     <value>{0} ({1}): the push rod is {2} mm high but the board is only {3} mm away from the pressure plate, so the fixture does not close to the entered distances.</value>
   </data>
+  <data name="Check_RodHitsPin" xml:space="preserve">
+    <value>{0} hits {1} when the fixture closes: they overlap, and the pin stands {2} mm above the board.</value>
+  </data>
+  <data name="Check_RodBodyHitsPin" xml:space="preserve">
+    <value>{0}: the body (Ø {1} mm) hits {2} when the fixture closes. It starts {3} mm above the board, but the pin stands {4} mm above it.</value>
+  </data>
+  <data name="Check_RodPinHeightUnknown" xml:space="preserve">
+    <value>{0} and {1} overlap seen from above. To check whether they collide, the height of the pin and a support pin or tooling pin with a shoulder that carries the board are needed.</value>
+  </data>
+  <data name="Check_PinHitsPlate" xml:space="preserve">
+    <value>{0} ({1}): the pin is {2} mm high, but the closed fixture leaves only {4} mm between the moving plate and the plate above it ({3}).</value>
+  </data>
   <data name="Check_HeightsMissing" xml:space="preserve">
     <value>The heights are not fully checked. Missing: {0}.</value>
   </data>

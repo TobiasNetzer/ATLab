@@ -1727,6 +1727,18 @@ unten</value>
   <data name="Check_RodTooLong" xml:space="preserve">
     <value>{0} ({1}): Der Niederhalter ist {2} mm hoch, die Platine aber nur {3} mm von der Niederhalterplatte entfernt; der Nadeladapter schließt also nicht bis zu den eingetragenen Abständen.</value>
   </data>
+  <data name="Check_RodHitsPin" xml:space="preserve">
+    <value>{0} stößt beim Schließen auf {1}: Beide überschneiden sich, und der Stift ragt {2} mm über die Platine hinaus.</value>
+  </data>
+  <data name="Check_RodBodyHitsPin" xml:space="preserve">
+    <value>{0}: Der Schaft (Ø {1} mm) stößt beim Schließen auf {2}. Er beginnt {3} mm über der Platine, der Stift ragt aber {4} mm über sie hinaus.</value>
+  </data>
+  <data name="Check_RodPinHeightUnknown" xml:space="preserve">
+    <value>{0} und {1} überschneiden sich von oben gesehen. Um zu prüfen, ob sie zusammenstoßen, werden die Höhe des Stifts und ein Stützstift oder ein Fangstift mit Schulter benötigt, der die Platine trägt.</value>
+  </data>
+  <data name="Check_PinHitsPlate" xml:space="preserve">
+    <value>{0} ({1}): Der Stift ist {2} mm hoch, geschlossen bleiben zwischen der Andruckplatte und der Platte darüber ({3}) aber nur {4} mm.</value>
+  </data>
   <data name="Check_HeightsMissing" xml:space="preserve">
     <value>Die Höhen sind nicht vollständig geprüft. Es fehlen: {0}.</value>
   </data>
