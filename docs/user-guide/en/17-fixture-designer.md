@@ -137,6 +137,8 @@ The fixture file contains its own copy of the types, so it is complete on its ow
 
 ## Wiring tab
 
+![ATLab Fixture Designer, Wiring tab](images/Designer_Wiring_en.png)
+
 The list at the top wires every probe to the test hardware; selecting a probe here also selects it on the board and on the Probes tab.
 
 - **Connections**: everything the probe is wired to directly, e.g. `c7 · MEAS 7, R1.1`: pins of J101 with the resource behind them, component terminals and other probes. A probe can have any number of connections; they are set with the [connection picker](#connection-picker).

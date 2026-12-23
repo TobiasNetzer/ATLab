@@ -141,6 +141,8 @@ Die Nadeladapter-Datei enthält eine eigene Kopie der Typen; sie ist also für s
 
 ## Registerkarte Verdrahtung
 
+![ATLab Fixture Designer, Registerkarte Verdrahtung](images/Designer_Wiring_de.png)
+
 In der Liste oben wird jede Prüfnadel mit der Test-Hardware verdrahtet. Eine hier ausgewählte Prüfnadel ist auch auf der Platine und auf der Registerkarte Prüfnadeln ausgewählt.
 
 - **Verbindungen**: alles, womit die Prüfnadel direkt verdrahtet ist, z. B. `c7 · MEAS 7, R1.1`: Pins von J101 mit der Ressource dahinter, Bauteilanschlüsse und andere Prüfnadeln. Eine Prüfnadel kann beliebig viele Verbindungen haben; gewählt werden sie in der [Verbindungsauswahl](#verbindungsauswahl).
