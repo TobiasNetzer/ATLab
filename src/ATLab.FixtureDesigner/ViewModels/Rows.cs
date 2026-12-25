@@ -76,7 +76,7 @@ public partial class AdapterRow(AdapterPin pin) : ObservableObject
 
 /// <summary>
 /// A plate of the fixture in the Manufacturing tab: whether the fixture has it, whether it has an outline of its own,
-/// its thickness, whether it is exported, and what it contains.
+/// its thickness, part number and note, whether it is exported, and what it contains.
 /// </summary>
 public partial class PlateRow(FixturePlate plate) : ObservableObject
 {
@@ -93,6 +93,12 @@ public partial class PlateRow(FixturePlate plate) : ObservableObject
 
     /// <summary>Thickness in the STEP file, mm.</summary>
     [ObservableProperty] private double _thickness = FixtureFile.DefaultPlateThickness;
+
+    /// <summary>Part number, e.g. from an ERP system, for the bill of materials.</summary>
+    [ObservableProperty] private string _partNumber = string.Empty;
+
+    /// <summary>Note for the bill of materials, e.g. the material.</summary>
+    [ObservableProperty] private string _note = string.Empty;
 
     [ObservableProperty] private bool _isExported = true;
 

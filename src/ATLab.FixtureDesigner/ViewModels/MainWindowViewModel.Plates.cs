@@ -397,6 +397,9 @@ public partial class MainWindowViewModel
             case nameof(PlateRow.Thickness) when !_isApplyingOutline:
                 OnHeightChanged();
                 break;
+            case nameof(PlateRow.PartNumber) or nameof(PlateRow.Note):
+                MarkDirty();
+                break;
             case nameof(PlateRow.IsExported) or nameof(PlateRow.IsPresent):
                 ExportPlatesCommand.NotifyCanExecuteChanged();
                 break;
@@ -578,6 +581,7 @@ public partial class MainWindowViewModel
         TallestComponent = 0;
         IsTopPlateCombined = false;
         LoadThicknesses(null);
+        LoadPlateDetails(null);
         LoadHeights(null, 0);
         ResetOutline();
         ResetParts();
@@ -602,6 +606,7 @@ public partial class MainWindowViewModel
         TallestComponent = file.TallestComponent;
         IsTopPlateCombined = file.IsTopPlateCombined;
         LoadThicknesses(file.PlateThicknesses);
+        LoadPlateDetails(file.PlateDetails);
         LoadHeights(file.PlateDistances, file.TallestComponentBelow);
         LoadOutline(file.PlateOutline, file.OwnPlateOutlines, fixturePath);
         LoadParts(file);
@@ -627,6 +632,26 @@ public partial class MainWindowViewModel
         }
     }
 
+    private void LoadPlateDetails(IReadOnlyDictionary<FixturePlate, PlateDetails>? details)
+    {
+        foreach (var row in PlateRows)
+        {
+            var entry = details?.GetValueOrDefault(row.Plate);
+            row.PartNumber = entry?.PartNumber ?? string.Empty;
+            row.Note = entry?.Note ?? string.Empty;
+        }
+    }
+
+    /// <summary>The part numbers and notes, only of plates that have one; null if none has.</summary>
+    private Dictionary<FixturePlate, PlateDetails>? SavePlateDetails()
+    {
+        var details = PlateRows
+            .Select(r => (r.Plate, Details: new PlateDetails { PartNumber = r.PartNumber?.Trim() ?? "", Note = r.Note?.Trim() ?? "" }))
+            .Where(d => d.Details.PartNumber.Length > 0 || d.Details.Note.Length > 0)
+            .ToDictionary(d => d.Plate, d => d.Details);
+        return details.Count > 0 ? details : null;
+    }
+
     private void SavePlates(FixtureFile file, string fixturePath)
     {
         file.ProbeTypes = ProbeTypes.ToList();
@@ -638,6 +663,7 @@ public partial class MainWindowViewModel
         file.IsTopPlateCombined = IsTopPlateCombined;
         SaveHeights(file);
         file.PlateThicknesses = PlateRows.ToDictionary(r => r.Plate, r => r.Thickness);
+        file.PlateDetails = SavePlateDetails();
         (file.PlateOutline, file.OwnPlateOutlines) = SaveOutline(fixturePath);
         file.BuildSheetLayers = BuildSheetLayers.Settings.Copy();
         SaveParts(file);

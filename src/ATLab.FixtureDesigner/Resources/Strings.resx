@@ -1169,9 +1169,6 @@ bottom</value>
   <data name="Column_Thickness" xml:space="preserve">
     <value>Thickness (mm)</value>
   </data>
-  <data name="Column_Contents" xml:space="preserve">
-    <value>Contents</value>
-  </data>
   <data name="Label_OwnOutline" xml:space="preserve">
     <value>Own outline</value>
   </data>

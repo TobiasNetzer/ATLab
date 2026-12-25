@@ -1404,7 +1404,7 @@
                 <!-- ========== Plates ========== -->
                 <TabItem Header="{loc:Localize Tab_Plates}" AutomationProperties.Name="{loc:Localize Tab_Plates}">
                     <ScrollViewer Margin="0,8,0,0">
-                        <StackPanel Spacing="12" Margin="2,0,8,0">
+                        <StackPanel Spacing="12" Margin="2,0,18,0">
                             <!-- The plates of the fixture from the bottom up: own outline or the shared one, thickness, contents -->
                             <StackPanel Spacing="4">
                                 <TextBlock Text="{loc:Localize Header_Plates}" Classes="h4"/>
@@ -1428,16 +1428,17 @@
                                 </StackPanel>
                                 <CheckBox Content="{loc:Localize Label_TopPlateCombined}" IsChecked="{Binding IsTopPlateCombined}"
                                           ToolTip.Tip="{loc:Localize ToolTip_TopPlateCombined}" Margin="0,0,0,6"/>
-                                <Grid ColumnDefinitions="180,130,110,*" ColumnSpacing="8">
+                                <Grid ColumnDefinitions="180,130,110,*,*" ColumnSpacing="8">
                                     <TextBlock Text="{loc:Localize Column_Plate}" Classes="FormLabel"/>
                                     <TextBlock Grid.Column="1" Text="{loc:Localize Column_Outline}" Classes="FormLabel"/>
                                     <TextBlock Grid.Column="2" Text="{loc:Localize Column_Thickness}" Classes="FormLabel"/>
-                                    <TextBlock Grid.Column="3" Text="{loc:Localize Column_Contents}" Classes="FormLabel"/>
+                                    <TextBlock Grid.Column="3" Text="{loc:Localize Column_PartNumber}" Classes="FormLabel"/>
+                                    <TextBlock Grid.Column="4" Text="{loc:Localize Column_Note}" Classes="FormLabel"/>
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding PlateRows}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="vm:PlateRow">
-                                            <Grid ColumnDefinitions="180,130,110,*" ColumnSpacing="8" Margin="0,3" Classes.Absent="{Binding !IsPresent}">
+                                            <Grid ColumnDefinitions="180,130,110,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="2" Margin="0,3" Classes.Absent="{Binding !IsPresent}">
                                                 <Grid.Styles>
                                                     <Style Selector="Grid.Absent">
                                                         <Setter Property="Opacity" Value="0.5"/>
@@ -1447,7 +1448,9 @@
                                                 <CheckBox Grid.Column="1" Content="{loc:Localize Label_OwnOutline}" IsChecked="{Binding HasOwnOutline}"
                                                           ToolTip.Tip="{loc:Localize ToolTip_OwnOutline}"/>
                                                 <TextBox Grid.Column="2" Classes="Number Numeric" Text="{Binding Thickness, UpdateSourceTrigger=LostFocus, Converter={x:Static loc:NumberConverter.Instance}}" ToolTip.Tip="{loc:Localize ToolTip_PlateThickness}"/>
-                                                <TextBlock Grid.Column="3" Text="{Binding Summary}" Classes="Label" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                <TextBox Grid.Column="3" Text="{Binding PartNumber}" AutomationProperties.Name="{loc:Localize Column_PartNumber}"/>
+                                                <TextBox Grid.Column="4" Text="{Binding Note}" AutomationProperties.Name="{loc:Localize Column_Note}"/>
+                                                <TextBlock Grid.Row="1" Grid.ColumnSpan="5" Text="{Binding Summary}" Classes="Label" TextWrapping="Wrap"/>
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

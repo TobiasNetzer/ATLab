@@ -320,7 +320,7 @@ Ein Nadeladapter besteht aus mehreren Platten. Von unten nach oben:
 | **Kontaktträgerplatte oben** | Die Hülsen der Prüfnadeln von oben und Durchbrüche, durch die die Niederhalter kommen. Nur mit Prüfnadeln von oben nötig. |
 | **Niederhalterplatte** | Die Niederhalter, und die Hülsen der Prüfnadeln von oben, wenn beide in einer Platte sitzen |
 
-Die Liste zeigt jede Platte mit Größe und Inhalt (Nadelbohrungen, Durchbrüche, Stift- und Niederhalterbohrungen, Rahmenbohrungen, Ausschnitte, Taschen). Die **Dicke** jeder Platte wird für die STEP-Dateien und die [Höhen](#höhen) eingegeben. Durchbrüche, die sich überschneiden oder weniger als 0,2 mm Material zwischen sich lassen, werden zu einem Durchbruch zusammengefasst; die Liste zeigt, wie viele.
+Die Liste zeigt jede Platte mit Größe und Inhalt (Nadelbohrungen, Durchbrüche, Stift- und Niederhalterbohrungen, Rahmenbohrungen, Ausschnitte, Taschen). Die **Dicke** jeder Platte wird für die STEP-Dateien und die [Höhen](#höhen) eingegeben. **Teilenummer** und **Bemerkung** (z. B. das Material) sind optional und erscheinen in der Stückliste. Durchbrüche, die sich überschneiden oder weniger als 0,2 mm Material zwischen sich lassen, werden zu einem Durchbruch zusammengefasst; die Liste zeigt, wie viele.
 
 **Platine kopfüber** gilt für eine Platine, die mit der Oberseite nach unten im Nadeladapter liegt. Dann kommen die Prüfnadeln der Oberseite in die Kontaktträgerplatte unten, die Stifte berühren die Oberseite und die Niederhalter die Unterseite.
 
@@ -420,7 +420,7 @@ Positionen und Netze kommen immer aus der aktuellen Platinendatei. Die Prüfunge
 **Aufbaublatt (PDF)…** (`Strg+P`) erstellt ein PDF (A4 quer) in der Reihenfolge der Arbeit:
 
 1. **Angaben** zu Nadeladapter und Platine, unter anderem die Lage der Platine (kopfüber, gedreht).
-2. **Stückliste**: jeder Nadeltyp mit seiner Hülse in einer eigenen Zeile, jeder Teiletyp, die Platten mit Größe und Dicke sowie die Bauteile der Verdrahtung, wobei gleiche Bauteile in einer Zeile stehen. Bei Prüfnadeln, Teilen und Bauteilen stehen Anzahl, Hersteller und Teilenummer dabei.
+2. **Stückliste**: jeder Nadeltyp mit seiner Hülse in einer eigenen Zeile, jeder Teiletyp, die Platten mit Größe, Dicke, Teilenummer und Bemerkung sowie die Bauteile der Verdrahtung, wobei gleiche Bauteile in einer Zeile stehen. Bei Prüfnadeln, Teilen und Bauteilen stehen Anzahl, Hersteller und Teilenummer dabei.
 3. **Montage**, einmal für jede Platte, in die Prüfnadeln oder Teile kommen:
    - **Prüfnadeln**: Anzahl, Bohrungsdurchmesser, Überstand über der Platte und Nummern der Prüfnadeln je Typ sowie die Bemerkungen einzelner Prüfnadeln,
    - **Stifte** oder **Niederhalter**: Anzahl, Bohrungsdurchmesser, Überstand über der Platte und Namen je Typ,
@@ -445,7 +445,7 @@ Ein Nadeladapter wird als `.atlabfix`-Datei gespeichert (`Strg+S`, **Speichern u
 - jede Prüfnadel mit Nummer, Pad, Seite, Nadeltyp, Verbindungen, Bemerkung und Verdrahtungsbemerkung sowie dem Netz und der Position, die das Pad beim Speichern hatte,
 - die Bauteile der Verdrahtung und die zusätzlichen Verbindungen,
 - jedes Teil mit Art, Typ und Position,
-- die Plattenumrisse (mit einer Kopie importierter Zeichnungen, damit der Nadeladapter vollständig bleibt, wenn die Zeichnung verschoben wird), die Plattendicken, die Abstände zwischen den Platten und die Lage der Platine,
+- die Plattenumrisse (mit einer Kopie importierter Zeichnungen, damit der Nadeladapter vollständig bleibt, wenn die Zeichnung verschoben wird), Dicke, Teilenummer und Bemerkung der Platten, die Abstände zwischen den Platten und die Lage der Platine,
 - die Lagen der Zeichnungen im Aufbaublatt.
 
 Wird die Platinendatei beim Öffnen eines Nadeladapters nicht gefunden, fragt der Fixture Designer nach ihrem neuen Ort. Beim Schließen oder Öffnen eines anderen Nadeladapters mit ungespeicherten Änderungen fragt er, ob sie gespeichert werden sollen.

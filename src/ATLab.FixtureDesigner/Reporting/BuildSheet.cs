@@ -17,7 +17,7 @@ using QuestPDF.Infrastructure;
 namespace ATLab.FixtureDesigner.Reporting;
 
 /// <summary>A plate of the fixture with its outer size and thickness in mm, for the bill of materials.</summary>
-public sealed record BuildSheetPlate(FixturePlate Kind, double Width, double Height, double Thickness);
+public sealed record BuildSheetPlate(FixturePlate Kind, double Width, double Height, double Thickness, string PartNumber, string Note);
 
 /// <summary>Everything the build sheet shows, collected by the view model.</summary>
 public sealed class BuildSheetData
@@ -683,12 +683,13 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
                 : new BomLine(kind, L("Report_NoType"), group.Count(), "", "", string.Empty));
         }
 
-        // The plates, with their size where the other lines have their note
+        // The plates, with their size before the note; made to the drawing, so without a manufacturer
         var plate = L("Report_KindPlate");
         foreach (var p in data.Plates)
         {
             var size = $"{Mm(p.Width)} × {Mm(p.Height)} × {Mm(p.Thickness)} mm";
-            lines.Add(new BomLine(plate, Localizer.Get("Plate_" + p.Kind), 1, "", "", size));
+            lines.Add(new BomLine(plate, Localizer.Get("Plate_" + p.Kind), 1, "", p.PartNumber,
+                p.Note.Length > 0 ? $"{size}, {p.Note}" : size));
         }
 
         // Components of the wiring, one line for those that agree in all columns; the

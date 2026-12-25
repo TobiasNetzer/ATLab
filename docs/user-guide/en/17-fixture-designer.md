@@ -316,7 +316,7 @@ A bed-of-nails fixture consists of several plates. From the bottom up:
 | **Top probe plate** | The receptacles of the probes from above, and openings the push rods come through. Only needed with probes from above. |
 | **Pressure plate** | The push rods, and the receptacles of the probes from above when both share one plate |
 
-The list shows every plate with its size and contents (probe holes, openings, pin and rod holes, frame holes, cut-outs, pockets). Enter the **Thickness** of every plate for the STEP files and the [heights](#heights). Openings that overlap or leave less than 0.2 mm of material between them are merged into one opening; the list shows how many.
+The list shows every plate with its size and contents (probe holes, openings, pin and rod holes, frame holes, cut-outs, pockets). Enter the **Thickness** of every plate for the STEP files and the [heights](#heights). **Part number** and **Note** (e.g. the material) are optional and appear in the bill of materials. Openings that overlap or leave less than 0.2 mm of material between them are merged into one opening; the list shows how many.
 
 **Board upside down** is for a board that lies in the fixture with its top side down. Then the probes on the top side go into the bottom probe plate, the pins touch the top side and the push rods the bottom side.
 
@@ -416,7 +416,7 @@ Positions and nets always come from the current board file. The checks compare t
 **Build sheet (PDF)…** (`Ctrl+P`) creates a PDF (A4 landscape) in the order of the work:
 
 1. **Information** about fixture and board, including the board position (upside down, rotated).
-2. **Bill of materials**: every probe type with its receptacle on a line of its own, every part type, the plates with their size and thickness, and the components of the wiring, where identical ones share a line. Probes, parts and components show quantity, manufacturer and part number.
+2. **Bill of materials**: every probe type with its receptacle on a line of its own, every part type, the plates with their size, thickness, part number and note, and the components of the wiring, where identical ones share a line. Probes, parts and components show quantity, manufacturer and part number.
 3. **Assembly**, once for every plate that probes or parts go into:
    - **Probes**: quantity, hole diameter, height above the plate and probe numbers per type, and the notes of individual probes,
    - **Pins** or **push rods**: quantity, hole diameter, height above the plate and part names per type,
@@ -441,7 +441,7 @@ A fixture is saved as an `.atlabfix` file (`Ctrl+S`, **Save as…** `Ctrl+Shift+
 - every probe with its number, pad, side, probe type, connections, note and wiring note, and the net and position the pad had when saved,
 - every part with its kind, type and position,
 - the components of the wiring and the additional wires,
-- the plate outlines (with a copy of imported drawings, so the fixture stays complete when the drawing is moved), the plate thicknesses, the distances between the plates and the board position,
+- the plate outlines (with a copy of imported drawings, so the fixture stays complete when the drawing is moved), the thicknesses, part numbers and notes of the plates, the distances between the plates and the board position,
 - the layers of the build sheet drawings.
 
 If the board file is not found when opening a fixture, the Fixture Designer asks for its new location. When closing or opening another fixture with unsaved changes, it asks whether to save them.

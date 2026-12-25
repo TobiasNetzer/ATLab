@@ -1056,7 +1056,9 @@ public partial class MainWindowViewModel : ObservableObject
             PlateOutlines = Plate.PlatesOf(Probes, IsBoardFlipped, IsTopPlateCombined).ToDictionary(p => p, p => PlateOverlay(p)!),
             IsBoardFlipped = IsBoardFlipped,
             IsTopPlateCombined = IsTopPlateCombined,
-            Plates = BuildPlates().Select(p => new BuildSheetPlate(p.Kind, p.Width, p.Height, RowOf(p.Kind).Thickness)).ToList(),
+            Plates = BuildPlates().Select(p => (Plate: p, Row: RowOf(p.Kind)))
+                .Select(p => new BuildSheetPlate(p.Plate.Kind, p.Plate.Width, p.Plate.Height, p.Row.Thickness,
+                    p.Row.PartNumber?.Trim() ?? "", p.Row.Note?.Trim() ?? "")).ToList(),
             Layers = BuildSheetLayers.Effective
         };
 

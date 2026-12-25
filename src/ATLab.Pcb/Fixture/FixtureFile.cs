@@ -93,6 +93,9 @@ public sealed class FixtureFile
     /// <summary>Thickness of each plate in the STEP files, in mm; a plate not listed has the default.</summary>
     public Dictionary<FixturePlate, double>? PlateThicknesses { get; set; }
 
+    /// <summary>Part number and note of the plates that have one; null if none has.</summary>
+    public Dictionary<FixturePlate, PlateDetails>? PlateDetails { get; set; }
+
     /// <summary>Board layers of the build sheet drawings per side, their order, colors and opacity; null for the defaults.</summary>
     public ATLab.Pcb.Rendering.ReportLayerSettings? BuildSheetLayers { get; set; }
 
@@ -187,6 +190,15 @@ public sealed record PlateDistances
 
     /// <summary>Moving plate to pressure plate, closed; in a fixture without a top probe plate.</summary>
     public double? MovingToPressure { get; init; }
+}
+
+/// <summary>What the bill of materials shows about a plate besides its size.</summary>
+public sealed record PlateDetails
+{
+    public string PartNumber { get; init; } = string.Empty;
+
+    /// <summary>E.g. the material.</summary>
+    public string Note { get; init; } = string.Empty;
 }
 
 /// <summary>A probe of the fixture: the pad it touches, from which side, and what it is wired to.</summary>
