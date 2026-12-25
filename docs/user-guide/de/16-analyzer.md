@@ -151,4 +151,4 @@ Sprache (Deutsch, Englisch) und helles oder dunkles Farbschema werden in der Wer
 
 ## Beispieldaten
 
-Der Quellcode enthält einen Testdatengenerator, der synthetische Ergebnisdateien einer Fertigungslinie schreibt, z. B. um den Analyzer ohne echte Testdaten auszuprobieren. Siehe die [README](https://github.com/TobiasNetzer/ATLab#atlab-analyzer) des Repositorys.
+Der Quellcode enthält einen Testdatengenerator, der synthetische Ergebnisdateien einer Fertigungslinie schreibt, z. B. um den Analyzer ohne echte Testdaten auszuprobieren. Siehe die [README](https://github.com/TobiasNetzer/ATLab#test-data-for-the-analyzer) des Repositorys.

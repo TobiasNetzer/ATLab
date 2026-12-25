@@ -24,6 +24,6 @@ jobs:
         dotnet-version: 11.0.x
         
     - name: Restore dependencies
-      run: dotnet restore ATLab.sln
+      run: dotnet restore ATLab.slnx
     - name: Build
-      run: dotnet build ATLab.sln --configuration Release --no-restore
+      run: dotnet build ATLab.slnx --configuration Release --no-restore

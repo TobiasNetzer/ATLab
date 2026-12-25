@@ -1,0 +1,18 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/ATLab.Analyzer/ATLab.Analyzer.csproj" />
+    <Project Path="src/ATLab.FixtureDesigner/ATLab.FixtureDesigner.csproj" />
+    <Project Path="src/ATLab.Pcb/ATLab.Pcb.csproj" />
+    <Project Path="src/ATLab.Results.Database/ATLab.Results.Database.csproj" />
+    <Project Path="src/ATLab.Results/ATLab.Results.csproj" />
+    <Project Path="src/ATLab/ATLab.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ATLab.TestDataGenerator/ATLab.TestDataGenerator.csproj" />
+  </Folder>
+</Solution>

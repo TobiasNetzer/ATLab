@@ -151,4 +151,4 @@ The language (English, German) and the light or dark theme are switched in the t
 
 ## Example data
 
-The source code contains a test data generator that writes synthetic result files of a production line, e.g. to try out the Analyzer without real test data. See the [README](https://github.com/TobiasNetzer/ATLab#atlab-analyzer) of the repository.
+The source code contains a test data generator that writes synthetic result files of a production line, e.g. to try out the Analyzer without real test data. See the [README](https://github.com/TobiasNetzer/ATLab#test-data-for-the-analyzer) of the repository.

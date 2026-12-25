@@ -88,4 +88,4 @@ dotnet run --project src/ATLab.Analyzer/ATLab.Analyzer.csproj   # ATLab Analyzer
 dotnet run --project src/ATLab.FixtureDesigner/ATLab.FixtureDesigner.csproj   # ATLab Fixture Designer
 ```
 
-You can also open `ATLab.sln` in JetBrains Rider, Visual Studio 2022 or VS Code with the C# Dev Kit.
+You can also open `ATLab.slnx` in JetBrains Rider, Visual Studio 2026 or VS Code with the C# Dev Kit.

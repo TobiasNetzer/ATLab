@@ -58,6 +58,7 @@ nunit-*.xml
 # IDE files
 .idea/
 *.sln.DotSettings.user
+*.slnx.DotSettings.user
 
 # Locally built user guide PDFs (scripts/build_user_guide_pdf.py)
 /ATLab-User-Guide-*.pdf
