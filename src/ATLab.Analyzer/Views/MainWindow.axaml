@@ -149,7 +149,7 @@
                 <TextBlock Text="ATLab Analyzer" Classes="h2" HorizontalAlignment="Center"/>
                 <TextBlock TextWrapping="Wrap" TextAlignment="Center" Classes="Label" FontSize="14"
                            Text="{loc:Localize Welcome_Text}"/>
-                <TextBlock TextAlignment="Center" Classes="Label"
+                <TextBlock TextAlignment="Center" Classes="Label" TextWrapping="Wrap"
                            Text="{loc:Localize Welcome_Hint}"/>
                 <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
                     <Button Classes="Primary" Command="{Binding OpenFolderCommand}" Content="{loc:Localize Button_OpenFolder}"/>

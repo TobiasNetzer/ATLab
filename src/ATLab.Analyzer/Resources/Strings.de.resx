@@ -91,10 +91,10 @@
     <value>Alle Projekte</value>
   </data>
   <data name="Welcome_Text" xml:space="preserve">
-    <value>Auswertung der Testergebnisse, die ATLab als JSON-Dateien oder in einer Datenbank speichert: Ausbeute, fehlgeschlagene Schritte, Histogramme, Trends und Prozessfähigkeit jedes gemessenen Schritts.</value>
+    <value>ATLab-Testergebnisse auswerten: Ausbeute, fehlgeschlagene Schritte, Histogramme, Trends und Prozessfähigkeit.</value>
   </data>
   <data name="Welcome_Hint" xml:space="preserve">
-    <value>Öffnen Sie Dateien oder einen Ordner oder ziehen Sie sie auf dieses Fenster.</value>
+    <value>Ergebnisdateien (.json, .db) oder einen Ordner öffnen oder hierher ziehen.</value>
   </data>
   <data name="Tab_Overview" xml:space="preserve">
     <value>Übersicht</value>

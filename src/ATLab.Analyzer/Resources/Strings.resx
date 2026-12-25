@@ -91,10 +91,10 @@
     <value>All projects</value>
   </data>
   <data name="Welcome_Text" xml:space="preserve">
-    <value>Evaluate the test results written by ATLab as JSON files or database: yield, failing steps, histograms, trends and process capability of every measured step.</value>
+    <value>Analyze ATLab test results: yield, failing steps, histograms, trends and process capability.</value>
   </data>
   <data name="Welcome_Hint" xml:space="preserve">
-    <value>Open files or a folder, or drop them onto this window.</value>
+    <value>Open or drop result files (.json, .db) or a folder.</value>
   </data>
   <data name="Tab_Overview" xml:space="preserve">
     <value>Overview</value>
