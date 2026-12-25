@@ -973,13 +973,6 @@
                                     <DataGridTextColumn Header="{loc:Localize Column_Designator}" Binding="{Binding Designator}" Width="90" MinWidth="80"/>
                                     <DataGridTextColumn Header="{loc:Localize Column_Description}" Binding="{Binding Description}" Width="140" MinWidth="100"/>
                                     <DataGridTextColumn Header="{loc:Localize Column_Terminals}" Binding="{Binding TerminalsText}" Width="110" MinWidth="90"/>
-                                    <DataGridTemplateColumn Header="{loc:Localize Column_OpenTerminals}" Width="90" MinWidth="80" IsReadOnly="True">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate DataType="fixture:FixtureComponent">
-                                                <TextBlock Text="{Binding OpenTerminals}" Classes="Cell TrimmedCell" Foreground="{StaticResource MarginalBrush}"/>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="{loc:Localize Column_Manufacturer}" Binding="{Binding Manufacturer}" Width="110" MinWidth="110"/>
                                     <DataGridTextColumn Header="{loc:Localize Column_PartNumber}" Binding="{Binding PartNumber}" Width="120" MinWidth="120"/>
                                     <DataGridTextColumn Header="{loc:Localize Column_Note}" Binding="{Binding Note}" Width="*" MinWidth="100"/>

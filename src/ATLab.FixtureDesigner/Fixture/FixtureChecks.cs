@@ -238,7 +238,6 @@ public static class FixtureChecks
                 results.Add(new(CheckSeverity.Warning, Localizer.Format("Check_ComponentNoTerminals", component.Label), []));
 
             var open = component.Terminals.Where(t => !wiring.IsWired(new TerminalRef(component, t))).ToList();
-            component.OpenTerminals = string.Join(", ", open);
             if (open.Count > 0 && open.Count == component.Terminals.Count)
                 results.Add(new(CheckSeverity.Warning, Localizer.Format("Check_ComponentNotWired", component.Label), []));
             else if (open.Count > 0)

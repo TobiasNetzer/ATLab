@@ -39,9 +39,6 @@ public partial class FixtureComponent : ObservableObject
         (text ?? string.Empty).Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-    /// <summary>Terminals no wire goes to, set by the checks.</summary>
-    [ObservableProperty] private string _openTerminals = string.Empty;
-
     public string Label => Designator.Length > 0 ? Designator : Unnamed;
 
     public bool IsNamed => Designator.Length > 0 && Designator != Unnamed;

@@ -170,7 +170,7 @@ To connect a probe to several points, e.g. GND to five pins, hold **Ctrl** while
 
 Sometimes something sits between the board and the test hardware, e.g. a series resistor, a relay or a connector to another device. The **Wiring** tab describes it. The components only belong to the wiring and get no place on a plate.
 
-**Components**: **Add component** adds a line with the designator `?` and the terminals `1, 2`. Enter the designator (R1, K1, U1 …), a description (e.g. the value) and the terminals, separated by commas. **Manufacturer** and **Part number** are optional and appear in the bill of materials. Terminals can have any name, e.g. `A1, A2, COM, NC, NO` for a relay or `VIN, VOUT, GND` for a module. **Not wired** shows the terminals without a wire.
+**Components**: **Add component** adds a line with the designator `?` and the terminals `1, 2`. Enter the designator (R1, K1, U1 …), a description (e.g. the value) and the terminals, separated by commas. **Manufacturer** and **Part number** are optional and appear in the bill of materials. Terminals can have any name, e.g. `A1, A2, COM, NC, NO` for a relay or `VIN, VOUT, GND` for a module.
 
 **Wires**: wires that are not a connection of a probe, e.g. from a component to a pin. Each end is a pin of J101, a component terminal or a probe. **Add wire** adds a wire; pick both ends one after the other in the connection picker. To change an end, click it in the list and then the new tile; **Esc** cancels. Examples:
 

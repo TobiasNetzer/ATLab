@@ -1322,9 +1322,6 @@ bottom</value>
   <data name="Column_Terminals" xml:space="preserve">
     <value>Terminals</value>
   </data>
-  <data name="Column_OpenTerminals" xml:space="preserve">
-    <value>Not wired</value>
-  </data>
   <data name="Column_Wire" xml:space="preserve">
     <value>Wire</value>
   </data>

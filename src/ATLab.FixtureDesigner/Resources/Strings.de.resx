@@ -1322,9 +1322,6 @@ unten</value>
   <data name="Column_Terminals" xml:space="preserve">
     <value>Anschlüsse</value>
   </data>
-  <data name="Column_OpenTerminals" xml:space="preserve">
-    <value>Offen</value>
-  </data>
   <data name="Column_Wire" xml:space="preserve">
     <value>Verb.</value>
   </data>
