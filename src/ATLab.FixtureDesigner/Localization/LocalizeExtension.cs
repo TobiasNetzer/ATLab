@@ -77,3 +77,14 @@ public sealed class NumberConverter : IValueConverter
             : null;
     }
 }
+
+/// <summary>What is left of a height after the pixels given as the parameter, but at least half of it; limits a part of a panel so the rest keeps its space.</summary>
+public sealed class RemainingHeightConverter : IValueConverter
+{
+    public static RemainingHeightConverter Instance { get; } = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is double height ? Math.Max(height / 2, height - System.Convert.ToDouble(parameter, CultureInfo.InvariantCulture)) : double.PositiveInfinity;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

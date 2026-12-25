@@ -49,6 +49,8 @@ public partial class MainWindow : ShadUI.Window
         ProbesGrid.AttachedToVisualTree += (_, _) => Resync(ProbesGrid, () => _viewModel?.SelectedProbeItem);
         WiringProbesGrid.AttachedToVisualTree += (_, _) => Resync(WiringProbesGrid, () => _viewModel?.SelectedProbeItem);
         PadsGrid.AttachedToVisualTree += (_, _) => Resync(PadsGrid, () => _viewModel?.SelectedPadRow);
+        ProbeTypesGrid.AttachedToVisualTree += (_, _) => Resync(ProbeTypesGrid, () => _viewModel?.SelectedProbeType);
+        PartTypesGrid.AttachedToVisualTree += (_, _) => Resync(PartTypesGrid, () => _viewModel?.SelectedPartType);
     }
 
     /// <summary>Width of the connection picker, kept while another tab is shown.</summary>
@@ -81,6 +83,33 @@ public partial class MainWindow : ShadUI.Window
     {
         if (_viewModel is { } viewModel && sender is DataGrid { IsEffectivelyVisible: true } grid && TopLevel.GetTopLevel(grid) is not null)
             viewModel.SelectedPart = grid.SelectedItem as FixturePart;
+    }
+
+    /// <summary>
+    /// The type chosen in its list. One is always selected, so its sketch is shown: when the list has no selection, e.g. after
+    /// another fixture was opened while its tab was closed, it gets that of the view model back.
+    /// </summary>
+    private void OnProbeTypeGridSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_viewModel is not { } viewModel || sender is not DataGrid { IsEffectivelyVisible: true } grid || TopLevel.GetTopLevel(grid) is null)
+            return;
+
+        if (grid.SelectedItem is ProbeType type && viewModel.ProbeTypes.Contains(type))
+            viewModel.SelectedProbeType = type;
+        else
+            Resync(grid, () => viewModel.SelectedProbeType);
+    }
+
+    /// <summary>The part type chosen in its list, likewise.</summary>
+    private void OnPartTypeGridSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_viewModel is not { } viewModel || sender is not DataGrid { IsEffectivelyVisible: true } grid || TopLevel.GetTopLevel(grid) is null)
+            return;
+
+        if (grid.SelectedItem is PartType type && viewModel.PartTypes.Contains(type))
+            viewModel.SelectedPartType = type;
+        else
+            Resync(grid, () => viewModel.SelectedPartType);
     }
 
     private static void Resync(DataGrid grid, System.Func<object?> selected)

@@ -598,7 +598,7 @@ public partial class MainWindowViewModel
         foreach (var type in file.ProbeTypes)
             ProbeTypes.Add(type);
         DefaultProbeType = ProbeTypes.FirstOrDefault(t => t.Id == file.DefaultProbeType) ?? ProbeTypes.FirstOrDefault();
-        SelectedProbeType = null;
+        SelectedProbeType = ProbeTypes.FirstOrDefault();
 
         IsBoardFlipped = file.IsBoardFlipped;
         BoardRotation = file.BoardRotation;

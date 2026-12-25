@@ -552,7 +552,7 @@ public partial class MainWindowViewModel
         LibraryPartTypes = PartLibrary.Load();
         foreach (var type in file.PartTypes)
             PartTypes.Add(type);
-        SelectedPartType = null;
+        SelectedPartType = PartTypes.FirstOrDefault();
 
         foreach (var entry in file.Parts.OrderBy(p => p.Kind).ThenBy(p => p.Number))
         {
