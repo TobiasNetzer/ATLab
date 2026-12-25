@@ -24,6 +24,24 @@ public sealed class PinProfile
     /// <summary>Ø of the pin where it stands on the plate.</summary>
     public double BaseDiameter => 2 * Stations[0].Radius;
 
+    /// <summary>Length of the step chamfer along the rod; without one of its own it is 45°.</summary>
+    private static double StepLength(PartType type) => type.StepChamferLength > 0 ? type.StepChamferLength : type.StepChamfer;
+
+    /// <summary>Length of the tip chamfer along the pin; without one of its own it is 45°.</summary>
+    private static double TipLength(PartType type) => type.TipLength > 0 ? type.TipLength : type.TipSize;
+
+    /// <summary>
+    /// How much room a push rod with a body leaves above the board at a distance from its axis outside the thin end, in
+    /// mm: the thin end's length, less where the step chamfer comes closer to the board.
+    /// </summary>
+    public static double RoomBesideThinEnd(PartType type, double distance)
+    {
+        var beyond = Math.Max(distance - type.Diameter / 2, 0);
+        return type.HasStepChamfer && beyond < type.StepChamfer
+            ? type.ThinLength - StepLength(type) * (1 - beyond / type.StepChamfer)
+            : type.ThinLength;
+    }
+
     /// <summary>The shape of a type <see cref="Problems"/> has nothing to report on.</summary>
     public static PinProfile Of(PartType type)
     {
@@ -43,7 +61,7 @@ public sealed class PinProfile
             if (type.IsPushRod)
             {
                 Add(r + type.StepChamfer, step);
-                Add(r, step + type.StepChamfer);
+                Add(r, step + StepLength(type));
             }
             else
             {
@@ -58,7 +76,7 @@ public sealed class PinProfile
         switch (type.TipStyle)
         {
             case PartTipStyle.Chamfer:
-                Add(r, h - type.TipSize);
+                Add(r, h - TipLength(type));
                 Add(r - type.TipSize, h);
                 break;
             case PartTipStyle.Round:
@@ -100,20 +118,22 @@ public sealed class PinProfile
                 straightFrom = h - type.ThinLength;
                 if (type.IsPushRod && type.BodyDiameter > d + Tolerance)
                 {
-                    var most = Math.Min((type.BodyDiameter - d) / 2, type.ThinLength);
+                    var most = (type.BodyDiameter - d) / 2;
                     if (type.StepChamfer <= 0)
                         problems.Add(Localizer.Format("Check_StepChamferMissing", type.Name));
                     else if (type.StepChamfer > most + Tolerance)
                         problems.Add(Localizer.Format("Check_StepChamferTooBig", type.Name, Mm(most)));
+                    else if (StepLength(type) > type.ThinLength + Tolerance)
+                        problems.Add(Localizer.Format("Check_StepChamferTooLong", type.Name, Mm(type.ThinLength)));
                     else
-                        straightFrom += type.StepChamfer;
+                        straightFrom += StepLength(type);
                 }
             }
         }
 
         var tip = type.TipStyle switch
         {
-            PartTipStyle.Chamfer => type.TipSize,
+            PartTipStyle.Chamfer => TipLength(type),
             PartTipStyle.Round => r,
             _ => 0
         };

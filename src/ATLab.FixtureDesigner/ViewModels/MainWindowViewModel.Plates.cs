@@ -44,9 +44,6 @@ public partial class MainWindowViewModel
         ProbeTypes.CollectionChanged += (_, _) => Sync(ProbeTypes, _observedTypes, OnProbeTypeChanged);
 
         LibraryTypes = ProbeLibrary.Load();
-        foreach (var type in LibraryTypes)
-            ProbeTypes.Add(type.Copy());
-        DefaultProbeType = ProbeTypes.FirstOrDefault();
 
         foreach (var row in PlateRows)
             row.PropertyChanged += OnPlateRowChanged;
@@ -114,15 +111,36 @@ public partial class MainWindowViewModel
         type.Name = Localizer.Get("Text_NewProbeType");
         type.Note = string.Empty;
         ProbeTypes.Add(type);
-        DefaultProbeType ??= type;
+        UseForUntypedProbes(type);
         SelectedProbeType = type;
         MarkDirty();
+        RunChecks();
     }
 
-    private bool CanRemoveProbeType() => SelectedProbeType is not null && ProbeTypes.Count > 1;
+    /// <summary>
+    /// The first type of a fixture becomes the type for new probes; probes set before there was a type get it too.
+    /// </summary>
+    private void UseForUntypedProbes(ProbeType type)
+    {
+        DefaultProbeType ??= type;
 
-    /// <summary>Removes the type; its probes get the default type (another one if the default is removed).</summary>
-    [RelayCommand(CanExecute = nameof(CanRemoveProbeType))]
+        _isBatchChange = true;
+        try
+        {
+            foreach (var probe in Probes.Where(p => p.Type is null))
+                probe.Type = DefaultProbeType;
+        }
+        finally
+        {
+            _isBatchChange = false;
+        }
+    }
+
+    /// <summary>
+    /// Removes the type; its probes get the default type (another one if the default is removed), or none if it was the
+    /// last type.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(HasSelectedProbeType))]
     private void RemoveProbeType()
     {
         if (SelectedProbeType is not { } type)
@@ -222,12 +240,37 @@ public partial class MainWindowViewModel
         {
             var copy = libraryType.Copy();
             ProbeTypes.Add(copy);
+            UseForUntypedProbes(copy);
             SelectedProbeType = copy;
         }
 
         MarkDirty();
         RunChecks();
     }
+
+    /// <summary>Deletes a type from the user's library after asking; the fixture keeps its copy.</summary>
+    [RelayCommand]
+    private async Task DeleteLibraryType(ProbeType? libraryType)
+    {
+        if (libraryType is null || !await ConfirmLibraryDeleteAsync(libraryType.Name))
+            return;
+
+        try
+        {
+            ProbeLibrary.Remove(libraryType.Id);
+            LibraryTypes = ProbeLibrary.Load();
+            SetStatus(() => Localizer.Format("Status_LibraryTypeDeleted", libraryType.Name));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await ShowErrorAsync(Localizer.Get("Error_Library"), ex.Message);
+        }
+    }
+
+    private async Task<bool> ConfirmLibraryDeleteAsync(string name) =>
+        await AskAsync(Localizer.Get("Dialog_DeleteLibraryTypeTitle"), Localizer.Format("Dialog_DeleteLibraryType", name),
+            [new(Localizer.Get("Button_Delete"), DialogResult.Yes, true), new(Localizer.Get("Button_Cancel"), DialogResult.Cancel)])
+        == DialogResult.Yes;
 
     // ----- Plates -----
 
@@ -513,14 +556,12 @@ public partial class MainWindowViewModel
 
     // ----- File -----
 
-    /// <summary>A new fixture: the types of the library, the default plate settings.</summary>
+    /// <summary>A new fixture: no types yet, the default plate settings.</summary>
     private void ResetPlates()
     {
         ProbeTypes.Clear();
         LibraryTypes = ProbeLibrary.Load();
-        foreach (var type in LibraryTypes)
-            ProbeTypes.Add(type.Copy());
-        DefaultProbeType = ProbeTypes.FirstOrDefault();
+        DefaultProbeType = null;
         SelectedProbeType = null;
         IsBoardFlipped = false;
         BoardRotation = 0;
@@ -534,14 +575,13 @@ public partial class MainWindowViewModel
         LoadBuildSheetLayers();
     }
 
-    /// <summary>Types, parts and plate settings of a file; a file without probe types gets the types of the library.</summary>
+    /// <summary>Types, parts and plate settings of a file; the library is only offered, never added by itself.</summary>
     private void LoadPlates(FixtureFile file, string fixturePath)
     {
         ProbeTypes.Clear();
         LibraryTypes = ProbeLibrary.Load();
 
-        var types = file.ProbeTypes.Count > 0 ? file.ProbeTypes : LibraryTypes.Select(t => t.Copy()).ToList();
-        foreach (var type in types)
+        foreach (var type in file.ProbeTypes)
             ProbeTypes.Add(type);
         DefaultProbeType = ProbeTypes.FirstOrDefault(t => t.Id == file.DefaultProbeType) ?? ProbeTypes.FirstOrDefault();
         SelectedProbeType = null;

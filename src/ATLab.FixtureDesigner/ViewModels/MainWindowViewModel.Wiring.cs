@@ -274,7 +274,7 @@ public partial class MainWindowViewModel
 
         foreach (var entry in file.Probes)
             if (probes.TryGetValue(entry.Number, out var probe))
-                probe.Connections = entry.AllConnections().Select(End).OfType<WireEndpoint>().Distinct().ToList();
+                probe.Connections = entry.Connections.Select(End).OfType<WireEndpoint>().Distinct().ToList();
 
         foreach (var entry in file.Wires)
             Wires.Add(new Wire { From = End(entry.From), To = End(entry.To), Note = entry.Note });

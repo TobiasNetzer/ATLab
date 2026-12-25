@@ -444,6 +444,9 @@ Select the board file at its new location.</value>
   <data name="Error_FixtureInvalid" xml:space="preserve">
     <value>{0} is not an ATLab fixture file or is damaged.</value>
   </data>
+  <data name="Error_FixtureOlder" xml:space="preserve">
+    <value>{0} was saved by an older version of the Fixture Designer and can no longer be opened.</value>
+  </data>
   <data name="Error_FixtureNewer" xml:space="preserve">
     <value>{0} was saved by a newer version of the Fixture Designer. Update the Fixture Designer to open it.</value>
   </data>
@@ -1494,13 +1497,13 @@ bottom</value>
     <value>Pin length above shoulder</value>
   </data>
   <data name="Field_StepChamfer" xml:space="preserve">
-    <value>Step chamfer</value>
+    <value>Step chamfer width</value>
   </data>
   <data name="Field_Tip" xml:space="preserve">
     <value>Tip</value>
   </data>
   <data name="Field_TipSize" xml:space="preserve">
-    <value>Tip chamfer</value>
+    <value>Tip chamfer width</value>
   </data>
   <data name="Field_IsPrinted" xml:space="preserve">
     <value>Include in 3D printing</value>
@@ -1542,10 +1545,10 @@ bottom</value>
     <value>{0}: the step between thin end and body needs a chamfer.</value>
   </data>
   <data name="Check_StepChamferTooBig" xml:space="preserve">
-    <value>{0}: the step chamfer can be at most {1} mm.</value>
+    <value>{0}: the step chamfer can be at most {1} mm wide.</value>
   </data>
   <data name="Check_TipChamfer" xml:space="preserve">
-    <value>{0}: the tip chamfer must be larger than 0 and smaller than {1} mm.</value>
+    <value>{0}: the width of the tip chamfer must be larger than 0 and smaller than {1} mm.</value>
   </data>
   <data name="Check_TipTooLong" xml:space="preserve">
     <value>{0}: the tip is longer than the straight part it sits on.</value>
@@ -1560,7 +1563,7 @@ bottom</value>
     <value>{0}: the body (Ø {1} mm) reaches over {2}. Enter the height of the tallest component in the Mechanics tab to check it.</value>
   </data>
   <data name="Check_BodyOverComponent" xml:space="preserve">
-    <value>{0}: the body (Ø {1} mm) reaches over {2} and starts {3} mm above the board, but the tallest component is {4} mm high.</value>
+    <value>{0}: the body (Ø {1} mm) with its chamfer reaches over {2} and starts {3} mm above the board, but the tallest component is {4} mm high.</value>
   </data>
   <data name="Check_ShoulderOnComponent" xml:space="preserve">
     <value>{0}: the shoulder (Ø {1} mm) reaches into {2}, so the board may not lie flat on it.</value>
@@ -1731,7 +1734,7 @@ bottom</value>
     <value>{0} hits {1} when the fixture closes: they overlap, and the pin stands {2} mm above the board.</value>
   </data>
   <data name="Check_RodBodyHitsPin" xml:space="preserve">
-    <value>{0}: the body (Ø {1} mm) hits {2} when the fixture closes. It starts {3} mm above the board, but the pin stands {4} mm above it.</value>
+    <value>{0}: the body (Ø {1} mm) with its chamfer hits {2} when the fixture closes. There it starts {3} mm above the board, but the pin stands {4} mm above it.</value>
   </data>
   <data name="Check_RodPinHeightUnknown" xml:space="preserve">
     <value>{0} and {1} overlap seen from above. To check whether they collide, the height of the pin and a support pin or tooling pin with a shoulder that carries the board are needed.</value>
@@ -1750,5 +1753,32 @@ bottom</value>
   </data>
   <data name="Missing_ProbeTypes" xml:space="preserve">
     <value>height or travel of the probe types {0}</value>
+  </data>
+  <data name="Button_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="ToolTip_DeleteFromLibrary" xml:space="preserve">
+    <value>Delete from library</value>
+  </data>
+  <data name="Text_LibraryEmpty" xml:space="preserve">
+    <value>The library is empty.</value>
+  </data>
+  <data name="Dialog_DeleteLibraryTypeTitle" xml:space="preserve">
+    <value>Delete from library</value>
+  </data>
+  <data name="Dialog_DeleteLibraryType" xml:space="preserve">
+    <value>Delete {0} from the library? Fixtures that contain this type keep it.</value>
+  </data>
+  <data name="Status_LibraryTypeDeleted" xml:space="preserve">
+    <value>{0} deleted from the library.</value>
+  </data>
+  <data name="Field_StepChamferLength" xml:space="preserve">
+    <value>Step chamfer length (0 = 45°)</value>
+  </data>
+  <data name="Field_TipLength" xml:space="preserve">
+    <value>Tip chamfer length (0 = 45°)</value>
+  </data>
+  <data name="Check_StepChamferTooLong" xml:space="preserve">
+    <value>{0}: the step chamfer can be at most {1} mm long, the length of the thin end.</value>
   </data>
 </root>

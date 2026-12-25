@@ -13,8 +13,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace ATLab.FixtureDesigner.Fixture;
 
 /// <summary>
-/// The user's probe types, saved as probe-library.json next to ATLab's settings. A new fixture starts with a copy of
-/// them; every fixture keeps its own copy, so it stays complete when the library changes.
+/// The user's probe types, saved as probe-library.json next to ATLab's settings. A fixture starts without
+/// types; the user adds them from here. Every fixture keeps its own copy, so it stays complete when the library changes.
 /// </summary>
 public static class ProbeLibrary
 {
@@ -28,13 +28,13 @@ public static class ProbeLibrary
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    /// <summary>The saved library, or example types if none is saved yet.</summary>
+    /// <summary>The saved library, also if the user emptied it, or example types if none is saved yet.</summary>
     public static List<ProbeType> Load()
     {
         try
         {
             if (File.Exists(FilePath) &&
-                JsonSerializer.Deserialize<List<ProbeType>>(File.ReadAllText(FilePath), JsonOptions) is { Count: > 0 } types)
+                JsonSerializer.Deserialize<List<ProbeType>>(File.ReadAllText(FilePath), JsonOptions) is { } types)
                 return types;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -62,14 +62,22 @@ public static class ProbeLibrary
         Save(library);
     }
 
+    /// <summary>Deletes a type from the saved library. Fixtures keep their copies.</summary>
+    public static void Remove(string id)
+    {
+        var library = Load();
+        library.RemoveAll(t => t.Id == id);
+        Save(library);
+    }
+
     /// <summary>
     /// Starting points for the usual pitches. The dimensions differ between manufacturers, so they are marked as
     /// examples to check against the data sheet.
     /// </summary>
     public static List<ProbeType> Examples() =>
     [
-        new() { Id = "example100", Name = "100 mil", MinPadSize = 1.0, DrillDiameter = 1.67, OpeningDiameter = 2.0, MinSpacing = 2.54, ComponentClearance = 1.0 },
-        new() { Id = "example75", Name = "75 mil", MinPadSize = 0.8, DrillDiameter = 1.37, OpeningDiameter = 1.6, MinSpacing = 1.91, ComponentClearance = 0.8 },
-        new() { Id = "example50", Name = "50 mil", MinPadSize = 0.6, DrillDiameter = 0.91, OpeningDiameter = 1.0, MinSpacing = 1.27, ComponentClearance = 0.6 }
+        new() { Id = "probe100", Name = "100 mil", MinPadSize = 1.0, DrillDiameter = 1.67, OpeningDiameter = 2.0, MinSpacing = 2.54, ComponentClearance = 1.0 },
+        new() { Id = "probe75", Name = "75 mil", MinPadSize = 0.8, DrillDiameter = 1.37, OpeningDiameter = 1.6, MinSpacing = 1.91, ComponentClearance = 0.8 },
+        new() { Id = "probe50", Name = "50 mil", MinPadSize = 0.6, DrillDiameter = 0.91, OpeningDiameter = 1.0, MinSpacing = 1.27, ComponentClearance = 0.6 }
     ];
 }

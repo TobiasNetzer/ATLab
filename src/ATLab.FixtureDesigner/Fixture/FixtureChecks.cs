@@ -500,30 +500,35 @@ public static class FixtureChecks
     }
 
     /// <summary>
-    /// The body of a push rod over components: it starts at the end of the thin end, so that must be longer than the
-    /// tallest component. Without its height the user is asked for it.
+    /// The body of a push rod over components: it starts at the end of the thin end, or at the step chamfer where that
+    /// reaches over a component, so there must be more room below it than the tallest component needs. Without its height the user is asked for it.
     /// </summary>
     private static void CheckRodBody(FixturePart part, PartType type, Board board, Point2 center, double tallestComponent,
         Action<CheckSeverity, string> add)
     {
-        var components = ComponentsUnderBody(part, type, board, center, null);
-        if (components.Length == 0)
+        var footprints = FootprintsUnderBody(part, type, board, center, null).ToList();
+        if (footprints.Count == 0)
             return;
 
+        var components = Names(footprints);
+        var room = footprints.Min(f => PinProfile.RoomBesideThinEnd(type, f.DistanceToCourtyard(center)));
         if (tallestComponent <= 0)
             add(CheckSeverity.Warning, Localizer.Format("Check_BodyHeightUnknown", part.Name, Mm(type.BodyDiameter), components));
-        else if (tallestComponent >= type.ThinLength)
+        else if (tallestComponent >= room)
             add(CheckSeverity.Warning, Localizer.Format("Check_BodyOverComponent", part.Name, Mm(type.BodyDiameter), components,
-                Mm(type.ThinLength), Mm(tallestComponent)));
+                Mm(room), Mm(tallestComponent)));
     }
 
     /// <summary>The components whose courtyard the body or shoulder reaches into, e.g. "C12, U3"; empty if there are none.</summary>
     private static string ComponentsUnderBody(FixturePart part, PartType type, Board board, Point2 center, string? ownReference) =>
-        string.Join(", ", board.Footprints
-            .Where(f => f.Side == part.PlateSide && f.HasCourtyard && f.Reference != ownReference &&
-                        f.DistanceToCourtyard(center) < type.BodyDiameter / 2)
-            .Select(f => f.Reference)
-            .Order(StringComparer.OrdinalIgnoreCase));
+        Names(FootprintsUnderBody(part, type, board, center, ownReference));
+
+    private static IEnumerable<Footprint> FootprintsUnderBody(FixturePart part, PartType type, Board board, Point2 center, string? ownReference) =>
+        board.Footprints.Where(f => f.Side == part.PlateSide && f.HasCourtyard && f.Reference != ownReference &&
+                                    f.DistanceToCourtyard(center) < type.BodyDiameter / 2);
+
+    private static string Names(IEnumerable<Footprint> footprints) =>
+        string.Join(", ", footprints.Select(f => f.Reference).Order(StringComparer.OrdinalIgnoreCase));
 
     /// <summary>The shoulders of the tooling pins and the support pins carry the board: at different heights it lies crooked.</summary>
     private static void CheckBoardRest(IReadOnlyList<FixturePart> parts, List<CheckResult> results)

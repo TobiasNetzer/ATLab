@@ -132,12 +132,12 @@ Ein Nadeltyp beschreibt eine bestimmte Prüfnadel (Federkontaktstift) samt Hüls
 | Schaltfläche | Wirkung |
 |--------------|---------|
 | **Typ hinzufügen** | Ein neuer Typ mit den Werten des ausgewählten |
-| **Aus Bibliothek** | Fügt einen Typ aus Ihrer Nadelbibliothek hinzu oder aktualisiert die Kopie im Nadeladapter |
+| **Aus Bibliothek** | Fügt einen Typ aus Ihrer Nadelbibliothek hinzu oder aktualisiert die Kopie im Nadeladapter. Das Papierkorbsymbol neben einem Typ löscht ihn aus der Bibliothek; Nadeladapter, die ihn enthalten, behalten ihre Kopie |
 | **In Bibliothek speichern** | Speichert den ausgewählten Typ in Ihrer Nadelbibliothek, für andere Nadeladapter |
 | **Für alle Prüfnadeln** | Gibt allen Prüfnadeln den ausgewählten Typ |
-| **Entfernen** | Entfernt den Typ; seine Prüfnadeln bekommen den Standardtyp |
+| **Entfernen** | Entfernt den Typ; seine Prüfnadeln bekommen den Standardtyp oder, wenn es der letzte Typ war, keinen |
 
-Die Nadeladapter-Datei enthält eine eigene Kopie der Typen; sie ist also für sich vollständig und ändert sich nicht, wenn sich die Bibliothek ändert. Ein neuer Nadeladapter beginnt mit den Typen der Bibliothek. Solange Sie noch keinen eigenen Typ in der Bibliothek gespeichert haben, enthält sie drei Beispiele (100, 75 und 50 mil). Diese Zahlen benennen die Nadelgröße nach ihrem Rastermaß von Mitte zu Mitte, also dem **Abstand** des Typs; sie sind weder der Durchmesser noch der Freiraum. Die Werte der Beispiele sind typisch, stammen aber von keinem bestimmten Hersteller – gleichen Sie sie mit dem Datenblatt Ihrer Prüfnadeln ab.
+Die Nadeladapter-Datei enthält eine eigene Kopie der Typen; sie ist also für sich vollständig und ändert sich nicht, wenn sich die Bibliothek ändert. Ein neuer Nadeladapter enthält noch keine Typen: Fügen Sie die Typen, die Sie verwenden, mit **Aus Bibliothek** oder **Typ hinzufügen** hinzu. Der erste Typ wird zum **Typ für neue Prüfnadeln**; auch bereits gesetzte Prüfnadeln bekommen ihn. Die Bibliothek enthält anfangs drei Beispiele (100, 75 und 50 mil). Diese Zahlen benennen die Nadelgröße nach ihrem Rastermaß von Mitte zu Mitte, also dem **Abstand** des Typs; sie sind weder der Durchmesser noch der Freiraum. Die Werte der Beispiele sind typisch, stammen aber von keinem bestimmten Hersteller – gleichen Sie sie mit dem Datenblatt Ihrer Prüfnadeln ab. Wenn Sie die Beispiele nicht mehr brauchen, löschen Sie sie aus der Bibliothek.
 
 ## Registerkarte Verdrahtung
 
@@ -221,7 +221,7 @@ Die Platinendatei enthält keine Bauteilhöhen. Haben Ihre Niederhalter einen di
 
 ### Teiletypen
 
-Die Liste **Typen** unter den Teilen funktioniert wie die Nadeltypen: **Typ hinzufügen**, **Aus Bibliothek**, **In Bibliothek speichern** und **Entfernen**. Jeder Typ hat eine **Art**; ein Teil kann nur einen Typ seiner Art bekommen. Alle Maße sind in Millimetern angegeben.
+Die Liste **Typen** unter den Teilen funktioniert wie die Nadeltypen: **Typ hinzufügen**, **Aus Bibliothek**, **In Bibliothek speichern** und **Entfernen**. Jeder Typ hat eine **Art**; ein Teil kann nur einen Typ seiner Art bekommen. Auch Teiletypen enthält ein neuer Nadeladapter noch nicht; Teile, die Sie vorher setzen, bekommen den ersten Typ ihrer Art, den Sie hinzufügen. Alle Maße sind in Millimetern angegeben.
 
 Name, Art, Hersteller, Teilenummer und Bemerkung werden in der Liste festgelegt. Alles Weitere bearbeiten Sie über der Liste, sobald ein Typ ausgewählt ist; dort erscheinen nur die Felder, die für ihn gelten. Die Skizze neben den Feldern passt sich jeder Änderung an und zeigt, wo jedes Maß liegt. Ihre Buchstaben stehen auch neben den Feldern.
 
@@ -235,14 +235,16 @@ Name, Art, Hersteller, Teilenummer und Bemerkung werden in der Liste festgelegt.
 | B | **Ø Schulter** | Fangstifte | Schulter, auf der die Platine aufliegt; 0 = keine Schulter |
 | E | **Länge dünnes Ende** | Niederhalter mit Schaft | Von der Spitze bis zum Schaft |
 | E | **Stiftlänge über der Schulter** | Fangstifte mit Schulter | Von der Spitze bis zur Schulter |
-| F | **Fase am Absatz** | Niederhalter mit Schaft | 45°-Fase in der Ecke zwischen dünnem Ende und Schaft. Sie ist Pflicht, denn an einer scharfen Ecke bricht ein gedruckter Niederhalter. |
+| F | **Fase am Absatz, Breite** | Niederhalter mit Schaft | Fase in der Ecke zwischen dünnem Ende und Schaft, quer zum Niederhalter gemessen. Sie ist Pflicht, denn an einer scharfen Ecke bricht ein gedruckter Niederhalter. |
+| J | **Fase am Absatz, Länge** | Niederhalter mit Schaft | Dieselbe Fase in Längsrichtung; 0 = so lang wie breit (45°) |
 | D | **Höhe** | Alle | Gesamthöhe aus der Platte zur Platine hin |
 | C | **Bohrung Ø** | Alle | Loch für das Teil in seiner Platte. Kann bei einem Typ für den 3D-Druck 0 bleiben. |
 | | **Durchbruch Ø** | Niederhalter | Loch in der Kontaktträgerplatte oben, durch das der Niederhalter ragt; 0 = Bohrungsdurchmesser |
 | H | **Kantenabstand** | Vorzentrierungsstifte | Spalt zwischen Stift und Platinenkante |
 | | **Freiraum** | Alle | Kleinster Abstand von seinem Rand zu einem Bauteil seiner Seite |
 | | **Spitze** | Alle | **Flach**, **Angefast** oder **Gerundet** (eine Halbkugel) |
-| G | **Fase an der Spitze** | Angefaste Spitzen | Größe der 45°-Fase |
+| G | **Fase an der Spitze, Breite** | Angefaste Spitzen | Fase quer zum Stift gemessen |
+| K | **Fase an der Spitze, Länge** | Angefaste Spitzen | Dieselbe Fase in Längsrichtung; 0 = so lang wie breit (45°) |
 | | **Bemerkung** | Alle | Freier Text |
 | | **In 3D-Druck aufnehmen** | Alle | Der [Export für den 3D-Druck](#export-für-den-3d-druck) formt das Teil fest an seine Platte an |
 

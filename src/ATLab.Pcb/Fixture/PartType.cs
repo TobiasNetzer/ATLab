@@ -86,8 +86,14 @@ public partial class PartType : ObservableObject
     /// <summary>Length of the thin end, from the tip to the body or shoulder, in mm.</summary>
     [ObservableProperty] private double _thinLength;
 
-    /// <summary>Push rods: 45° chamfer in the corner between thin end and body, which keeps a printed rod from breaking there, in mm.</summary>
+    /// <summary>
+    /// Push rods: width of the chamfer in the corner between thin end and body, which keeps a printed rod from breaking
+    /// there, measured across the rod, in mm.
+    /// </summary>
     [ObservableProperty] private double _stepChamfer = 0.5;
+
+    /// <summary>Length of that chamfer along the rod, in mm; 0 for the same as its width, which is 45°.</summary>
+    [ObservableProperty] private double _stepChamferLength;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasTipChamfer))]
@@ -95,8 +101,11 @@ public partial class PartType : ObservableObject
 
     public bool HasTipChamfer => TipStyle == PartTipStyle.Chamfer;
 
-    /// <summary>Size of the 45° chamfer at the tip, in mm.</summary>
+    /// <summary>Width of the chamfer at the tip, measured across the pin, in mm.</summary>
     [ObservableProperty] private double _tipSize = 0.5;
+
+    /// <summary>Length of the chamfer at the tip along the pin, in mm; 0 for the same as its width, which is 45°.</summary>
+    [ObservableProperty] private double _tipLength;
 
     /// <summary>The 3D print export models the part onto its plate instead of drilling a hole for it.</summary>
     [ObservableProperty] private bool _isPrinted;
@@ -125,8 +134,10 @@ public partial class PartType : ObservableObject
         BodyDiameter = BodyDiameter,
         ThinLength = ThinLength,
         StepChamfer = StepChamfer,
+        StepChamferLength = StepChamferLength,
         TipStyle = TipStyle,
         TipSize = TipSize,
+        TipLength = TipLength,
         IsPrinted = IsPrinted,
         ComponentClearance = ComponentClearance,
         Manufacturer = Manufacturer,

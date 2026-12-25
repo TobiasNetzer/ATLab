@@ -18,10 +18,10 @@ public sealed class FixtureFile
     public const string ExpectedFormatId = "atlab-fixture";
 
     /// <summary>
-    /// Version 1: the board, the probes with their types and wiring, the parts (tooling, pre-centering and support pins,
+    /// The board, the probes with their types and connections, the parts (tooling, pre-centering and support pins,
     /// push rods) with their types, and the plates (probe plates, moving plate, pressure plate) with their outlines,
     /// thicknesses and openings, the components in the wiring and the wires besides the probes' own connections.
-    /// Version 2: a probe has any number of connections instead of one pin.
+    /// Files of version 1, with one pin per probe, are refused: they would open without their wiring.
     /// </summary>
     public const int CurrentFormatVersion = 2;
 
@@ -126,6 +126,8 @@ public sealed class FixtureFile
             throw new FixtureFileException(FixtureFileError.Invalid);
         if (file.FormatVersion > CurrentFormatVersion)
             throw new FixtureFileException(FixtureFileError.Newer);
+        if (file.FormatVersion < CurrentFormatVersion)
+            throw new FixtureFileException(FixtureFileError.Older);
 
         return file;
     }
@@ -192,15 +194,8 @@ public sealed class ProbeEntry
     public string Pad { get; set; } = string.Empty;
     public BoardSide Side { get; set; }
 
-    /// <summary>The one pin of a probe in files of version 1; only read, see <see cref="AllConnections"/>.</summary>
-    public string? Pin { get; set; }
-
     /// <summary>What the probe is wired to: pins of the adapter's DUT connector, component terminals, other probes.</summary>
     public List<WireEnd> Connections { get; set; } = [];
-
-    /// <summary>The connections, with the pin of a file of version 1.</summary>
-    public IEnumerable<WireEnd> AllConnections() =>
-        string.IsNullOrEmpty(Pin) ? Connections : Connections.Prepend(new WireEnd { Pin = Pin });
 
     public string Note { get; set; } = string.Empty;
 
@@ -220,7 +215,8 @@ public sealed class ProbeEntry
 public enum FixtureFileError
 {
     Invalid,
-    Newer
+    Newer,
+    Older
 }
 
 public sealed class FixtureFileException(FixtureFileError error) : Exception(error.ToString())

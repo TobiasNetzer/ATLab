@@ -233,6 +233,25 @@ public partial class MainWindow : ShadUI.Window
             part.Type = type;
     }
 
+    /// <summary>Closes the library list first: the question is shown in the window, below the open list.</summary>
+    private void OnDeleteLibraryTypeClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ProbeType type } || DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        ProbeLibraryButton.Flyout?.Hide();
+        viewModel.DeleteLibraryTypeCommand.Execute(type);
+    }
+
+    private void OnDeleteLibraryPartTypeClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: PartType type } || DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        PartLibraryButton.Flyout?.Hide();
+        viewModel.DeleteLibraryPartTypeCommand.Execute(type);
+    }
+
     /// <summary>Kind chosen for a part type; only choices of the user are applied.</summary>
     private void OnPartKindSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {

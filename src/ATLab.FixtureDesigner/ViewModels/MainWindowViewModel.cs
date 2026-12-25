@@ -774,7 +774,12 @@ public partial class MainWindowViewModel : ObservableObject
         catch (FixtureFileException ex)
         {
             await ShowErrorAsync(Localizer.Get("Error_OpenFixture"),
-                Localizer.Format(ex.Error == FixtureFileError.Newer ? "Error_FixtureNewer" : "Error_FixtureInvalid", Path.GetFileName(path)));
+                Localizer.Format(ex.Error switch
+                {
+                    FixtureFileError.Newer => "Error_FixtureNewer",
+                    FixtureFileError.Older => "Error_FixtureOlder",
+                    _ => "Error_FixtureInvalid"
+                }, Path.GetFileName(path)));
             return;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

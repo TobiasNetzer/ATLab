@@ -98,7 +98,7 @@ public static class FixtureWiring
     {
         var groups = new ConnectionGroups<string>();
         foreach (var probe in file.Probes)
-        foreach (var end in probe.AllConnections())
+        foreach (var end in probe.Connections)
             if (end.Key is { } key)
                 groups.Connect(WireEnd.ProbeKey(probe.Number), key);
         foreach (var wire in file.Wires)
@@ -107,7 +107,7 @@ public static class FixtureWiring
 
         var probes = file.Probes.ToDictionary(p => WireEnd.ProbeKey(p.Number), p => p);
         var pins = new Dictionary<string, string>();
-        foreach (var end in file.Probes.SelectMany(p => p.AllConnections())
+        foreach (var end in file.Probes.SelectMany(p => p.Connections)
                      .Concat(file.Wires.SelectMany(w => new[] { w.From, w.To })).Where(e => e.Probe is null && !string.IsNullOrEmpty(e.Pin)))
             pins.TryAdd(WireEnd.PinKey(end.Pin!), end.Pin!);
 

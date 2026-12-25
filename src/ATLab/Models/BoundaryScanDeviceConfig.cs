@@ -15,11 +15,10 @@ public partial class BoundaryScanDeviceConfig : ObservableObject
         Id = Guid.NewGuid().ToString("N");
     }
 
-    // Projects saved before devices had an id get a new one
     [JsonConstructor]
-    public BoundaryScanDeviceConfig(string? id)
+    public BoundaryScanDeviceConfig(string id)
     {
-        Id = string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id;
+        Id = id;
     }
 
     /// <summary>Referenced by test steps, stays the same when the device is renamed or moved in the chain.</summary>

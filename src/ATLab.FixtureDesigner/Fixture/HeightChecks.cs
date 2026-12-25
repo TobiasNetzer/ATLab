@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using ATLab.FixtureDesigner.Localization;
+using ATLab.FixtureDesigner.Plates;
 using ATLab.Pcb.Controls;
 using ATLab.Pcb.Fixture;
 using ATLab.Pcb.Kicad;
@@ -119,9 +120,9 @@ public static class HeightChecks
                     Report(results, CheckSeverity.Warning, Localizer.Format("Check_RodPinHeightUnknown", rod.Name, pin.Name), [rod, pin]);
                 else if (hitsThinEnd && reach > Epsilon)
                     Report(results, CheckSeverity.Error, Localizer.Format("Check_RodHitsPin", rod.Name, pin.Name, Mm(reach)), [rod, pin]);
-                else if (hitsBody && reach >= rodType.ThinLength - Epsilon)
+                else if (hitsBody && PinProfile.RoomBesideThinEnd(rodType, distance - pinType.Diameter / 2) is var room && reach >= room - Epsilon)
                     Report(results, CheckSeverity.Error, Localizer.Format("Check_RodBodyHitsPin", rod.Name, Mm(rodType.BodyDiameter),
-                        pin.Name, Mm(rodType.ThinLength), Mm(reach)), [rod, pin]);
+                        pin.Name, Mm(room), Mm(reach)), [rod, pin]);
             }
         }
     }

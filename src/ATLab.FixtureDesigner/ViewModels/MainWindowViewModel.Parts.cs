@@ -159,8 +159,6 @@ public partial class MainWindowViewModel
         };
 
         LibraryPartTypes = PartLibrary.Load();
-        foreach (var type in LibraryPartTypes)
-            PartTypes.Add(type.Copy());
     }
 
     // ----- Placing -----
@@ -185,24 +183,13 @@ public partial class MainWindowViewModel
             return;
         }
 
-        EnsureType(kind);
         PlacingKind = kind;
         ShowPlacingStatus();
     }
 
-    /// <summary>A fixture without a type of this kind gets the one of the library.</summary>
-    private void EnsureType(FixturePartKind kind)
-    {
-        if (PartTypes.Any(t => t.Kind == kind) || LibraryPartTypes.FirstOrDefault(t => t.Kind == kind) is not { } libraryType)
-            return;
-
-        PartTypes.Add(libraryType.Copy());
-        MarkDirty();
-    }
-
     /// <summary>
-    /// A click on the board in place mode: a new part of the chosen kind, with the type chosen for it. A tooling pin needs
-    /// a hole near the click.
+    /// A click on the board in place mode: a new part of the chosen kind, with the type chosen for it, or without one as
+    /// long as the fixture has no type of the kind. A tooling pin needs a hole near the click.
     /// </summary>
     [RelayCommand]
     private void PlaceAt(Point2 boardPoint)
@@ -216,7 +203,6 @@ public partial class MainWindowViewModel
             return;
         }
 
-        EnsureType(kind);
         var part = new FixturePart
         {
             Kind = kind,
@@ -398,7 +384,13 @@ public partial class MainWindowViewModel
     private void UpdateAvailableTypes()
     {
         foreach (var part in Parts)
+        {
             part.AvailableTypes = TypesOf(part.Kind);
+
+            // Placed before there was a type of its kind
+            part.Type ??= part.AvailableTypes.FirstOrDefault();
+        }
+
         UpdatePlacingTypes();
     }
 
@@ -430,12 +422,13 @@ public partial class MainWindowViewModel
     private void AddPartType()
     {
         var template = SelectedPartType;
-        var type = template?.Copy(newId: true) ?? new PartType { Kind = FixturePartKind.SupportPin, Diameter = 4, DrillDiameter = 4 };
+        var type = template?.Copy(newId: true) ?? new PartType { Kind = PlacingKind ?? FixturePartKind.SupportPin, Diameter = 4, DrillDiameter = 4 };
         type.Name = Localizer.Get("Text_NewPartType");
         type.Note = string.Empty;
         PartTypes.Add(type);
         SelectedPartType = type;
         MarkDirty();
+        RunChecks();
     }
 
     private bool HasSelectedPartType() => SelectedPartType is not null;
@@ -494,8 +487,10 @@ public partial class MainWindowViewModel
             existing.BodyDiameter = libraryType.BodyDiameter;
             existing.ThinLength = libraryType.ThinLength;
             existing.StepChamfer = libraryType.StepChamfer;
+            existing.StepChamferLength = libraryType.StepChamferLength;
             existing.TipStyle = libraryType.TipStyle;
             existing.TipSize = libraryType.TipSize;
+            existing.TipLength = libraryType.TipLength;
             existing.IsPrinted = libraryType.IsPrinted;
             existing.ComponentClearance = libraryType.ComponentClearance;
             existing.Manufacturer = libraryType.Manufacturer;
@@ -514,6 +509,25 @@ public partial class MainWindowViewModel
         RunChecks();
     }
 
+    /// <summary>Deletes a type from the user's library after asking; the fixture keeps its copy.</summary>
+    [RelayCommand]
+    private async Task DeleteLibraryPartType(PartType? libraryType)
+    {
+        if (libraryType is null || !await ConfirmLibraryDeleteAsync(libraryType.Name))
+            return;
+
+        try
+        {
+            PartLibrary.Remove(libraryType.Id);
+            LibraryPartTypes = PartLibrary.Load();
+            SetStatus(() => Localizer.Format("Status_LibraryTypeDeleted", libraryType.Name));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await ShowErrorAsync(Localizer.Get("Error_Library"), ex.Message);
+        }
+    }
+
     // ----- File -----
 
     private void ResetParts()
@@ -524,12 +538,10 @@ public partial class MainWindowViewModel
         Parts.Clear();
         PartTypes.Clear();
         LibraryPartTypes = PartLibrary.Load();
-        foreach (var type in LibraryPartTypes)
-            PartTypes.Add(type.Copy());
         SelectedPartType = null;
     }
 
-    /// <summary>Types and parts of a file; a file without types gets the types of the library.</summary>
+    /// <summary>Types and parts of a file; the library is only offered, never added by itself.</summary>
     private void LoadParts(FixtureFile file)
     {
         PlacingKind = null;
@@ -538,7 +550,7 @@ public partial class MainWindowViewModel
         Parts.Clear();
         PartTypes.Clear();
         LibraryPartTypes = PartLibrary.Load();
-        foreach (var type in file.PartTypes.Count > 0 ? file.PartTypes : LibraryPartTypes.Select(t => t.Copy()).ToList())
+        foreach (var type in file.PartTypes)
             PartTypes.Add(type);
         SelectedPartType = null;
 

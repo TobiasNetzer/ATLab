@@ -444,6 +444,9 @@ Platinendatei am neuen Ort auswählen.</value>
   <data name="Error_FixtureInvalid" xml:space="preserve">
     <value>{0} ist keine ATLab-Nadeladapter-Datei oder beschädigt.</value>
   </data>
+  <data name="Error_FixtureOlder" xml:space="preserve">
+    <value>{0} wurde mit einer älteren Version des Fixture Designers gespeichert und lässt sich nicht mehr öffnen.</value>
+  </data>
   <data name="Error_FixtureNewer" xml:space="preserve">
     <value>{0} wurde mit einer neueren Version des Fixture Designers gespeichert. Den Fixture Designer aktualisieren, um sie zu öffnen.</value>
   </data>
@@ -1494,13 +1497,13 @@ unten</value>
     <value>Stiftlänge über der Schulter</value>
   </data>
   <data name="Field_StepChamfer" xml:space="preserve">
-    <value>Fase am Absatz</value>
+    <value>Fase am Absatz, Breite</value>
   </data>
   <data name="Field_Tip" xml:space="preserve">
     <value>Spitze</value>
   </data>
   <data name="Field_TipSize" xml:space="preserve">
-    <value>Fase an der Spitze</value>
+    <value>Fase an der Spitze, Breite</value>
   </data>
   <data name="Field_IsPrinted" xml:space="preserve">
     <value>In 3D-Druck aufnehmen</value>
@@ -1542,10 +1545,10 @@ unten</value>
     <value>{0}: Der Absatz zwischen dünnem Ende und Schaft braucht eine Fase.</value>
   </data>
   <data name="Check_StepChamferTooBig" xml:space="preserve">
-    <value>{0}: Die Fase am Absatz darf höchstens {1} mm groß sein.</value>
+    <value>{0}: Die Fase am Absatz darf höchstens {1} mm breit sein.</value>
   </data>
   <data name="Check_TipChamfer" xml:space="preserve">
-    <value>{0}: Die Fase an der Spitze muss größer als 0 und kleiner als {1} mm sein.</value>
+    <value>{0}: Die Breite der Fase an der Spitze muss größer als 0 und kleiner als {1} mm sein.</value>
   </data>
   <data name="Check_TipTooLong" xml:space="preserve">
     <value>{0}: Die Spitze ist länger als der gerade Abschnitt, auf dem sie sitzt.</value>
@@ -1560,7 +1563,7 @@ unten</value>
     <value>{0}: Der Schaft (Ø {1} mm) ragt über {2}. Zum Prüfen die Höhe des höchsten Bauteils in der Registerkarte Mechanik eintragen.</value>
   </data>
   <data name="Check_BodyOverComponent" xml:space="preserve">
-    <value>{0}: Der Schaft (Ø {1} mm) ragt über {2} und beginnt {3} mm über der Platine, das höchste Bauteil ist aber {4} mm hoch.</value>
+    <value>{0}: Der Schaft (Ø {1} mm) ragt samt Fase über {2} und beginnt dort {3} mm über der Platine, das höchste Bauteil ist aber {4} mm hoch.</value>
   </data>
   <data name="Check_ShoulderOnComponent" xml:space="preserve">
     <value>{0}: Die Schulter (Ø {1} mm) ragt in {2} hinein, die Platine liegt dort womöglich nicht plan auf.</value>
@@ -1731,7 +1734,7 @@ unten</value>
     <value>{0} stößt beim Schließen auf {1}: Beide überschneiden sich, und der Stift ragt {2} mm über die Platine hinaus.</value>
   </data>
   <data name="Check_RodBodyHitsPin" xml:space="preserve">
-    <value>{0}: Der Schaft (Ø {1} mm) stößt beim Schließen auf {2}. Er beginnt {3} mm über der Platine, der Stift ragt aber {4} mm über sie hinaus.</value>
+    <value>{0}: Der Schaft (Ø {1} mm) stößt beim Schließen samt Fase auf {2}. Er beginnt dort {3} mm über der Platine, der Stift ragt aber {4} mm über sie hinaus.</value>
   </data>
   <data name="Check_RodPinHeightUnknown" xml:space="preserve">
     <value>{0} und {1} überschneiden sich von oben gesehen. Um zu prüfen, ob sie zusammenstoßen, werden die Höhe des Stifts und ein Stützstift oder ein Fangstift mit Schulter benötigt, der die Platine trägt.</value>
@@ -1750,5 +1753,32 @@ unten</value>
   </data>
   <data name="Missing_ProbeTypes" xml:space="preserve">
     <value>Höhe oder Hub der Nadeltypen {0}</value>
+  </data>
+  <data name="Button_Delete" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="ToolTip_DeleteFromLibrary" xml:space="preserve">
+    <value>Aus Bibliothek löschen</value>
+  </data>
+  <data name="Text_LibraryEmpty" xml:space="preserve">
+    <value>Die Bibliothek ist leer.</value>
+  </data>
+  <data name="Dialog_DeleteLibraryTypeTitle" xml:space="preserve">
+    <value>Aus Bibliothek löschen</value>
+  </data>
+  <data name="Dialog_DeleteLibraryType" xml:space="preserve">
+    <value>{0} aus der Bibliothek löschen? Nadeladapter, die diesen Typ enthalten, behalten ihn.</value>
+  </data>
+  <data name="Status_LibraryTypeDeleted" xml:space="preserve">
+    <value>{0} aus der Bibliothek gelöscht.</value>
+  </data>
+  <data name="Field_StepChamferLength" xml:space="preserve">
+    <value>Fase am Absatz, Länge (0 = 45°)</value>
+  </data>
+  <data name="Field_TipLength" xml:space="preserve">
+    <value>Fase an der Spitze, Länge (0 = 45°)</value>
+  </data>
+  <data name="Check_StepChamferTooLong" xml:space="preserve">
+    <value>{0}: Die Fase am Absatz darf höchstens {1} mm lang sein, so lang wie das dünne Ende.</value>
   </data>
 </root>

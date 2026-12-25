@@ -16,9 +16,6 @@ public sealed class DesignerSettings
 
     private static readonly string FilePath = Path.Combine(Folder, "fixture-designer-settings.json");
 
-    /// <summary>Settings of the app before it was renamed from Fixture Planner; read once if there are no others.</summary>
-    private static readonly string LegacyFilePath = Path.Combine(Folder, "fixture-planner-settings.json");
-
     public string? Language { get; set; }
     public bool IsDarkMode { get; set; } = true;
 
@@ -43,10 +40,6 @@ public sealed class DesignerSettings
         {
             if (File.Exists(FilePath))
                 return JsonSerializer.Deserialize<DesignerSettings>(File.ReadAllText(FilePath)) ?? new DesignerSettings();
-
-            // Settings saved under the old name are taken over; the next save writes the new file
-            if (File.Exists(LegacyFilePath))
-                return JsonSerializer.Deserialize<DesignerSettings>(File.ReadAllText(LegacyFilePath)) ?? new DesignerSettings();
 
             // First start: take over ATLab's choice
             var atlab = Path.Combine(Folder, "settings.json");

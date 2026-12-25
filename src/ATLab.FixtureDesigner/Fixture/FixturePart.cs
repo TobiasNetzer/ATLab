@@ -123,7 +123,7 @@ public partial class FixturePart : ObservableObject, IMovableBoardMarker
 
 /// <summary>
 /// The user's types of tooling, pre-centering and support pins and push rods, saved as part-library.json next to
-/// ATLab's settings, like the probe library: a new fixture starts with a copy, every fixture keeps its own.
+/// ATLab's settings, like the probe library: the user adds them to a fixture, which keeps its own copy.
 /// </summary>
 public static class PartLibrary
 {
@@ -138,28 +138,21 @@ public static class PartLibrary
         Converters = { new JsonStringEnumConverter() }
     };
 
-    /// <summary>
-    /// The saved library, or example types if none is saved yet. A kind the library has no type of gets its example,
-    /// e.g. a library saved before the user had types of every kind.
-    /// </summary>
+    /// <summary>The saved library, also if the user emptied it, or example types if none is saved yet.</summary>
     public static List<PartType> Load()
     {
-        List<PartType>? types = null;
         try
         {
-            if (File.Exists(FilePath))
-                types = JsonSerializer.Deserialize<List<PartType>>(File.ReadAllText(FilePath), JsonOptions);
+            if (File.Exists(FilePath) &&
+                JsonSerializer.Deserialize<List<PartType>>(File.ReadAllText(FilePath), JsonOptions) is { } types)
+                return types;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             // An unreadable library is replaced by the examples; the file stays as it is until the user saves
         }
 
-        if (types is not { Count: > 0 })
-            return Examples();
-
-        types.AddRange(Examples().Where(example => types.All(t => t.Kind != example.Kind)));
-        return types;
+        return Examples();
     }
 
     public static void Save(IEnumerable<PartType> types)
@@ -179,12 +172,20 @@ public static class PartLibrary
         Save(library);
     }
 
+    /// <summary>Deletes a type from the saved library. Fixtures keep their copies.</summary>
+    public static void Remove(string id)
+    {
+        var library = Load();
+        library.RemoveAll(t => t.Id == id);
+        Save(library);
+    }
+
     /// <summary>Usual sizes as a start; marked as examples to replace with the parts in use.</summary>
     public static List<PartType> Examples() =>
     [
-        new() { Id = "exampleToolingPin", Kind = FixturePartKind.ToolingPin, Name = "Tooling pin 4 mm", Diameter = 4, DrillDiameter = 2, Height = 6, ComponentClearance = 0},
-        new() { Id = "examplePreCenteringPin", Kind = FixturePartKind.PreCenteringPin, Name = "Pre-centering pin 12 mm", Diameter = 12, DrillDiameter = 4, EdgeGap = 0.3, Height = 22, ComponentClearance = 0.5},
-        new() { Id = "exampleSupport", Kind = FixturePartKind.SupportPin, Name = "Support pin 5 mm", Diameter = 5, DrillDiameter = 3, Height = 2.8, ComponentClearance = 1},
-        new() { Id = "examplePushRod", Kind = FixturePartKind.PushRod, Name = "Push rod 2.5 mm", Diameter = 2.5, DrillDiameter = 4, OpeningDiameter = 5, Height = 50, ComponentClearance = 1}
+        new() { Id = "toolingPin", Kind = FixturePartKind.ToolingPin, Name = "Tooling pin 4 mm", Diameter = 4, DrillDiameter = 2, Height = 6, ComponentClearance = 0},
+        new() { Id = "preCenteringPin", Kind = FixturePartKind.PreCenteringPin, Name = "Pre-centering pin 12 mm", Diameter = 12, DrillDiameter = 4, EdgeGap = 0.3, Height = 22, ComponentClearance = 0.5},
+        new() { Id = "support", Kind = FixturePartKind.SupportPin, Name = "Support pin 5 mm", Diameter = 5, DrillDiameter = 3, Height = 2.8, ComponentClearance = 1},
+        new() { Id = "pushRod", Kind = FixturePartKind.PushRod, Name = "Push rod 2.5 mm", Diameter = 2.5, DrillDiameter = 4, OpeningDiameter = 5, Height = 50, ComponentClearance = 1}
     ];
 }

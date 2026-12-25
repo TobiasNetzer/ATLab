@@ -108,4 +108,4 @@ Project files are human-readable, indented JSON. This makes them well suited to 
 
 The test steps are stored per module (`Modules` → `TestSteps`). Each module and each test step has a permanent internal ID. *Jump To* targets refer to the step ID, so jumps keep working when steps are moved or renumbered.
 
-The file contains a `FormatId`, which identifies it as an ATLab project file, a `FormatVersion` and the `TargetTestHardwareId` (the device ID in hexadecimal, e.g. `0xA101`, see [Target test hardware](#target-test-hardware)). Files without a valid `FormatId` or `TargetTestHardwareId` are rejected. Format version 4 added the board and the nets of the test hardware pins (`Board`); this version of ATLab also reads version 3 files and saves them as version 4. Older ATLab versions do not open version 4 files, so they cannot drop the board when saving.
+The file contains a `FormatId`, which identifies it as an ATLab project file, a `FormatVersion` and the `TargetTestHardwareId` (the device ID in hexadecimal, e.g. `0xA101`, see [Target test hardware](#target-test-hardware)). Files without a valid `FormatId` or `TargetTestHardwareId` are rejected.

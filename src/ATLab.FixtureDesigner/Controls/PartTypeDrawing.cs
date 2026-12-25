@@ -48,8 +48,8 @@ public sealed class PartTypeDrawing : DimensionSketch
     private void Draw(DrawingContext context, PartType type)
     {
         const double centerX = 130, plateThickness = 22, plateHalf = 100;
-        const double fullHeight = 128, thin = 62, stepChamfer = 9, boardThickness = 10;
-        var tip = type.IsPreCenteringPin ? 20.0 : 8.0;
+        const double fullHeight = 128, thin = 62, stepWidth = 12, stepLength = 18, boardThickness = 10;
+        var (tipWidth, tipLength) = type.IsPreCenteringPin ? (20.0, 28.0) : (8.0, 12.0);
 
         // Support pins are short, usually lower than they are wide
         var total = type.Kind == FixturePartKind.SupportPin ? 34.0 : fullHeight;
@@ -74,9 +74,11 @@ public sealed class PartTypeDrawing : DimensionSketch
             Height = total,
             BodyDiameter = hasBody ? 2 * bodyRadius : 0,
             ThinLength = thin,
-            StepChamfer = stepChamfer,
+            StepChamfer = stepWidth,
+            StepChamferLength = stepLength,
             TipStyle = type.TipStyle,
-            TipSize = tip
+            TipSize = tipWidth,
+            TipLength = tipLength
         });
 
         // Push rods come down from their plate, the pins stand up from theirs
@@ -146,15 +148,25 @@ public sealed class PartTypeDrawing : DimensionSketch
             Letter(At(x, (fromZ + toZ) / 2), letter);
         }
 
-        void Leader(double x, double z, string letter)
+        // Width and length of a chamfer on the left side: its outer corner, its inner corner, and where the lines go
+        void Chamfer(Point outer, Point inner, double widthLane, double lengthLane, string width, string length)
         {
-            var end = At(centerX - baseRadius - 24, z);
-            Line(dimensionPen, At(x, z), end);
-            Letter(end, letter);
+            var (x0, x1) = (centerX - outer.X, centerX - inner.X);
+            Line(extensionPen, At(x0, outer.Y), At(x0, widthLane));
+            Line(extensionPen, At(x1, inner.Y), At(x1, widthLane));
+            Line(dimensionPen, At(x0, widthLane), At(x1, widthLane));
+            Letter(At(x0 - 12, widthLane), width);
+
+            var x = centerX - lengthLane;
+            Line(extensionPen, At(x0, outer.Y), At(x, outer.Y));
+            Line(extensionPen, At(x1, inner.Y), At(x, inner.Y));
+            Line(dimensionPen, At(x, outer.Y), At(x, inner.Y));
+            Letter(At(x - 12, (outer.Y + inner.Y) / 2), length);
         }
 
-        var straightTop = profile.HasRoundTip ? profile.Stations[^1].Z : isChamfered ? total - tip : total;
-        Across(tipLane, straightTop, r, "A", letterBeside: true);
+        var straightTop = profile.HasRoundTip ? profile.Stations[^1].Z : isChamfered ? total - tipLength : total;
+        // Outside the chamfer width, so that the lines of the two do not cross
+        Across(isChamfered ? tipLane + 18 : tipLane, straightTop, r, "A", letterBeside: true);
 
         var farLane = -plateThickness - 14;
         Across(farLane, -plateThickness, holeRadius, "C");
@@ -167,10 +179,11 @@ public sealed class PartTypeDrawing : DimensionSketch
             Along(centerX + baseRadius + 24, total - thin, total, centerX + r, "E");
 
         if (hasBody && type.IsPushRod)
-            Leader(centerX - r - stepChamfer / 2, total - thin + stepChamfer / 2, "F");
+            Chamfer(new Point(r + stepWidth, total - thin), new Point(r, total - thin + stepLength), total - thin + stepLength + 14,
+                bodyRadius + 14, "F", "J");
 
         if (isChamfered)
-            Leader(centerX - r + tip / 2, total - tip / 2, "G");
+            Chamfer(new Point(r, total - tipLength), new Point(r - tipWidth, total), tipLane, r + 14, "G", "K");
 
         if (type.IsPreCenteringPin)
         {

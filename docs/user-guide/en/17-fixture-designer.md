@@ -128,12 +128,12 @@ A probe type describes a kind of spring probe with its receptacle; take its dime
 | Button | Effect |
 |--------|--------|
 | **Add type** | A new type with the values of the selected one |
-| **From library** | Adds a type of your probe library, or updates the fixture's copy of it |
+| **From library** | Adds a type of your probe library, or updates the fixture's copy of it. The trash icon beside a type deletes it from the library; fixtures that contain it keep their copy |
 | **Save to library** | Stores the selected type in your probe library, for other fixtures |
 | **Use for all probes** | Gives every probe of the fixture the selected type |
-| **Remove** | Removes the type; its probes get the default type |
+| **Remove** | Removes the type; its probes get the default type, or none if it was the last type |
 
-The fixture file contains its own copy of the types, so it is complete on its own and does not change when the library changes. A new fixture starts with the types of the library. Until you save a type of your own to the library, it contains three examples (100, 75 and 50 mil). These numbers name the probe size by its center-to-center pitch, which is the **Spacing** of the type; they are neither the diameter nor the clearance. The values of the examples are typical but do not come from a particular manufacturer – check them against the data sheet of your probes.
+The fixture file contains its own copy of the types, so it is complete on its own and does not change when the library changes. A new fixture starts without types: add the ones you use with **From library** or **Add type**. The first type becomes the **Type for new probes**, and probes you set before get it as well. The library starts with three examples (100, 75 and 50 mil). These numbers name the probe size by its center-to-center pitch, which is the **Spacing** of the type; they are neither the diameter nor the clearance. The values of the examples are typical but do not come from a particular manufacturer – check them against the data sheet of your probes. Once you no longer need the examples, delete them from the library.
 
 ## Wiring tab
 
@@ -217,7 +217,7 @@ The board file does not contain component heights. If you use push rods with a t
 
 ### Part types
 
-The **Types** list below the parts works like the probe types: **Add type**, **From library**, **Save to library** and **Remove**. Every type has a **Kind**; a part can only get a type of its kind. All sizes are in millimeters.
+The **Types** list below the parts works like the probe types: **Add type**, **From library**, **Save to library** and **Remove**. Every type has a **Kind**; a part can only get a type of its kind. A new fixture has no part types either; parts placed before there is a type of their kind get the first one you add. All sizes are in millimeters.
 
 Name, kind, manufacturer, part number and note are set in the list. Select a type to edit the rest above the list, where only the fields that apply to it are shown. The sketch beside the fields follows the type as you change it and shows where each dimension is, with the letters beside the fields.
 
@@ -231,14 +231,16 @@ Name, kind, manufacturer, part number and note are set in the list. Select a typ
 | B | **Shoulder Ø** | Tooling pins | Shoulder the board rests on; 0 = none |
 | E | **Thin end length** | Push rods with a body | From the tip to the body |
 | E | **Pin length above shoulder** | Tooling pins with a shoulder | From the tip to the shoulder |
-| F | **Step chamfer** | Push rods with a body | 45° chamfer in the corner between thin end and body. It is required, as a sharp corner is where a printed rod breaks. |
+| F | **Step chamfer width** | Push rods with a body | Chamfer in the corner between thin end and body, measured across the rod. It is required, as a sharp corner is where a printed rod breaks. |
+| J | **Step chamfer length** | Push rods with a body | The same chamfer along the rod; 0 = as long as it is wide (45°) |
 | D | **Height** | All | Total height out of the plate towards the board |
 | C | **Drill Ø** | All | Hole for it in its plate. May stay 0 for a type that is 3D printed. |
 | | **Opening Ø** | Push rods | Hole in the top probe plate that the push rod passes through; 0 = the drill diameter |
 | H | **Edge gap** | Pre-centering pins | Gap between pin and board edge |
 | | **Clearance** | All | Smallest distance from its edge to a component of its side |
 | | **Tip** | All | **Flat**, **Chamfered** or **Round** (a half sphere) |
-| G | **Tip chamfer** | Chamfered tips | Size of the 45° chamfer |
+| G | **Tip chamfer width** | Chamfered tips | Chamfer measured across the pin |
+| K | **Tip chamfer length** | Chamfered tips | The same chamfer along the pin; 0 = as long as it is wide (45°) |
 | | **Note** | All | Free text |
 | | **Include in 3D printing** | All | The [export for 3D printing](#export-for-3d-printing) models the part onto its plate |
 
