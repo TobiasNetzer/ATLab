@@ -1797,10 +1797,10 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
     <value>Standardfarben</value>
   </data>
   <data name="Welcome_Text" xml:space="preserve">
-    <value>Prüfsequenzen an Ihrem Prüfling (DUT) ausführen und externe Messgeräte fernsteuern.</value>
+    <value>Prüflinge (DUT) automatisiert testen und externe Messgeräte steuern.</value>
   </data>
   <data name="Welcome_Hint" xml:space="preserve">
-    <value>Legen Sie ein neues Projekt an oder öffnen Sie ein vorhandenes (.atlab).</value>
+    <value>Projekt (.atlab) anlegen oder öffnen.</value>
   </data>
   <data name="Button_NewProject" xml:space="preserve">
     <value>Neues Projekt</value>

@@ -1797,10 +1797,10 @@ Devices that are found again keep their settings. All other devices are removed 
     <value>Default colors</value>
   </data>
   <data name="Welcome_Text" xml:space="preserve">
-    <value>Run test sequences on your DUT and remote-control external test instruments.</value>
+    <value>Run automated tests on your DUT and control external test instruments.</value>
   </data>
   <data name="Welcome_Hint" xml:space="preserve">
-    <value>Create a new project or open an existing one (.atlab).</value>
+    <value>Create or open a project (.atlab).</value>
   </data>
   <data name="Button_NewProject" xml:space="preserve">
     <value>New project</value>
