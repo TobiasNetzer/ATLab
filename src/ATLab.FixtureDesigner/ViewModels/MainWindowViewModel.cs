@@ -817,7 +817,7 @@ public partial class MainWindowViewModel : ObservableObject
             LoadPlates(file, path);
             Pinout = pinout;
             BuildPinLists();
-            Board = board.WithRotation(BoardRotation);
+            Board = board.WithRotation(BoardRotation, KeepBoardTextsUpright);
             FixturePath = path;
             _savedBoardHash = file.BoardHash;
             Name = file.Name;
@@ -908,7 +908,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private void ReplaceBoard(string path)
     {
-        if (ReadBoard(path)?.WithRotation(BoardRotation) is not { } board)
+        if (ReadBoard(path)?.WithRotation(BoardRotation, KeepBoardTextsUpright) is not { } board)
             return;
 
         var selected = SelectedPad;

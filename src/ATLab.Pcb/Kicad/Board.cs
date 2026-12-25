@@ -230,17 +230,17 @@ public sealed record BoardText(string Layer, string Text, Point2 Position, doubl
     int VerticalAlignment = 0)
 {
     /// <summary>
-    /// The text on a turned board. One that would be upside down is turned over in its place, so it stays readable as
-    /// in KiCad.
+    /// The text on a turned board. With <paramref name="keepUpright"/>, one that would be upside down is turned over in
+    /// its place, so it stays readable as in KiCad.
     /// </summary>
-    internal BoardText Turned(double degrees)
+    internal BoardText Turned(double degrees, bool keepUpright)
     {
         var angle = (Angle + degrees) % 360;
         if (angle < 0)
             angle += 360;
 
         var text = this with { Position = Position.Rotate(degrees), Angle = angle };
-        return angle is > 90 and <= 270
+        return keepUpright && angle is > 90 and <= 270
             ? text with { Angle = angle - 180, HorizontalAlignment = -HorizontalAlignment, VerticalAlignment = -VerticalAlignment }
             : text;
     }
@@ -359,7 +359,8 @@ public sealed class Board
     /// point of the KiCad coordinates, which does not move when the board is changed. An origin set in KiCad turns with
     /// the board; otherwise it is the bottom left corner of the turned board.
     /// </summary>
-    public Board WithRotation(double degrees)
+    /// <param name="keepTextsUpright">Texts that would be upside down are turned over; else they turn like everything else.</param>
+    public Board WithRotation(double degrees, bool keepTextsUpright = false)
     {
         var source = _unrotated ?? this;
         if (degrees % 360 == 0)
@@ -399,7 +400,7 @@ public sealed class Board
         board.Outline.AddRange(source.Outline.Select(line => line.Select(Turn).ToList()));
         board.Holes.AddRange(source.Holes.Select(h => h with { Position = Turn(h.Position) }));
         board.Graphics.AddRange(source.Graphics.Select(g => g with { Points = g.Points.Select(Turn).ToList() }));
-        board.Texts.AddRange(source.Texts.Select(t => t.Turned(degrees)));
+        board.Texts.AddRange(source.Texts.Select(t => t.Turned(degrees, keepTextsUpright)));
 
         board.IsOriginFromFile = source.IsOriginFromFile;
         var bounds = board.Bounds;

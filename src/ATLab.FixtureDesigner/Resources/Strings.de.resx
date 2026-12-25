@@ -343,10 +343,10 @@
     <value>{0} · {1} Footprints · {2} Pads · {3}</value>
   </data>
   <data name="Welcome_Text" xml:space="preserve">
-    <value>Nadeladapter entwerfen: KiCad-Platine des Prüflings öffnen, die zu kontaktierenden Pads von oben oder unten wählen, jede Prüfnadel einem Pin der Test-Hardware zuordnen und Fertigungsdateien erstellen.</value>
+    <value>Nadeladapter aus einer KiCad-Platine entwerfen: Prüfnadeln setzen, der Test-Hardware zuordnen und Fertigungsdateien exportieren.</value>
   </data>
   <data name="Welcome_Hint" xml:space="preserve">
-    <value>Eine KiCad-Platine (.kicad_pcb, ab KiCad 6) öffnen, um einen neuen Nadeladapter zu beginnen, oder eine vorhandene Nadeladapter-Datei (.atlabfix). Dateien können auch auf das Fenster gezogen werden.</value>
+    <value>KiCad-Platine (.kicad_pcb, ab KiCad 6) oder Nadeladapter (.atlabfix) öffnen oder hierher ziehen.</value>
   </data>
   <data name="Status_Start" xml:space="preserve">
     <value>KiCad-Platine oder Nadeladapter-Datei öffnen.</value>
@@ -1237,6 +1237,12 @@ unten</value>
   </data>
   <data name="ToolTip_RotateBoardRight" xml:space="preserve">
     <value>Um 90° im Uhrzeigersinn drehen</value>
+  </data>
+  <data name="Label_KeepBoardTextsUpright" xml:space="preserve">
+    <value>Texte lesbar ausrichten</value>
+  </data>
+  <data name="ToolTip_KeepBoardTextsUpright" xml:space="preserve">
+    <value>Dreht Texte um, die auf der gedrehten Platine auf dem Kopf stehen würden</value>
   </data>
   <data name="Report_BoardRotated" xml:space="preserve">
     <value>Um {0}° gegen den Uhrzeigersinn gedreht</value>

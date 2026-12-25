@@ -72,6 +72,9 @@ public sealed class FixtureFile
     /// </summary>
     public double BoardRotation { get; set; }
 
+    /// <summary>Texts that would be upside down on the turned board are turned over to stay readable; else they turn like everything else.</summary>
+    public bool KeepBoardTextsUpright { get; set; }
+
     /// <summary>One plate above the board holds the top probes and the push rods; else a top probe plate of its own.</summary>
     public bool IsTopPlateCombined { get; set; }
 

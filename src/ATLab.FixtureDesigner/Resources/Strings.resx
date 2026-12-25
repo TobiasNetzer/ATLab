@@ -343,10 +343,10 @@
     <value>{0} · {1} footprints · {2} pads · {3}</value>
   </data>
   <data name="Welcome_Text" xml:space="preserve">
-    <value>Design a bed-of-nails fixture: open a KiCad board file, choose the pads to probe from the top or bottom, wire every probe to a pin of the test hardware and create manufacturing files.</value>
+    <value>Design a test fixture from a KiCad board: place probes, assign them to the test hardware and export the manufacturing files.</value>
   </data>
   <data name="Welcome_Hint" xml:space="preserve">
-    <value>Open a KiCad board (.kicad_pcb, KiCad 6 or newer) to start a new fixture, or an existing fixture file (.atlabfix). You can also drop a file onto the window.</value>
+    <value>Open or drop a KiCad board (.kicad_pcb, KiCad 6 or newer) or a fixture (.atlabfix).</value>
   </data>
   <data name="Status_Start" xml:space="preserve">
     <value>Open a KiCad board or a fixture file.</value>
@@ -1237,6 +1237,12 @@ bottom</value>
   </data>
   <data name="ToolTip_RotateBoardRight" xml:space="preserve">
     <value>Rotate 90° clockwise</value>
+  </data>
+  <data name="Label_KeepBoardTextsUpright" xml:space="preserve">
+    <value>Keep texts upright</value>
+  </data>
+  <data name="ToolTip_KeepBoardTextsUpright" xml:space="preserve">
+    <value>Flips texts that would be upside down on the rotated board</value>
   </data>
   <data name="Report_BoardRotated" xml:space="preserve">
     <value>Rotated {0}° counterclockwise</value>

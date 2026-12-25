@@ -313,6 +313,15 @@ public partial class MainWindowViewModel
             RotateBoard(value);
     }
 
+    /// <summary>Texts that would be upside down on the turned board are turned over to stay readable; else they turn like everything else.</summary>
+    [ObservableProperty] private bool _keepBoardTextsUpright;
+
+    partial void OnKeepBoardTextsUprightChanged(bool value)
+    {
+        if (!_isLoading && Board is not null)
+            RotateBoard(BoardRotation);
+    }
+
     // The buttons turn the board as it is seen: the bottom view is mirrored, so it turns the other way there
     [RelayCommand(CanExecute = nameof(CanEditProbes))]
     private void RotateBoardLeft() => BoardRotation = (BoardRotation + (IsTopView ? 90 : -90)) % 360;
@@ -324,7 +333,7 @@ public partial class MainWindowViewModel
     private void RotateBoard(double degrees)
     {
         var previous = Board!;
-        var board = previous.WithRotation(degrees);
+        var board = previous.WithRotation(degrees, KeepBoardTextsUpright);
         Point2 Turn(Point2 p) => previous.ToKicad(p).Rotate(degrees);
 
         var selectedPad = SelectedPad;
@@ -565,6 +574,7 @@ public partial class MainWindowViewModel
         SelectedProbeType = null;
         IsBoardFlipped = false;
         BoardRotation = 0;
+        KeepBoardTextsUpright = false;
         TallestComponent = 0;
         IsTopPlateCombined = false;
         LoadThicknesses(null);
@@ -588,6 +598,7 @@ public partial class MainWindowViewModel
 
         IsBoardFlipped = file.IsBoardFlipped;
         BoardRotation = file.BoardRotation;
+        KeepBoardTextsUpright = file.KeepBoardTextsUpright;
         TallestComponent = file.TallestComponent;
         IsTopPlateCombined = file.IsTopPlateCombined;
         LoadThicknesses(file.PlateThicknesses);
@@ -622,6 +633,7 @@ public partial class MainWindowViewModel
         file.DefaultProbeType = DefaultProbeType?.Id;
         file.IsBoardFlipped = IsBoardFlipped;
         file.BoardRotation = BoardRotation;
+        file.KeepBoardTextsUpright = KeepBoardTextsUpright;
         file.TallestComponent = TallestComponent;
         file.IsTopPlateCombined = IsTopPlateCombined;
         SaveHeights(file);
