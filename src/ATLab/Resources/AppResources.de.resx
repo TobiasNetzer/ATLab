@@ -400,6 +400,9 @@
   <data name="Label_SortResultsByVerdict" xml:space="preserve">
     <value>In Unterordner Pass / Fail sortieren</value>
   </data>
+  <data name="Label_ExportTestDataDatabase" xml:space="preserve">
+    <value>Ergebnisse in Datenbank speichern (SQLite)</value>
+  </data>
   <data name="Label_ExportTestDataJson" xml:space="preserve">
     <value>Ergebnisdatei für Auswertung exportieren (JSON)</value>
   </data>
@@ -1445,6 +1448,9 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   <data name="Text_CheckFailed" xml:space="preserve">
     <value>Fehlgeschlagen</value>
   </data>
+  <data name="Watermark_DatabaseFile" xml:space="preserve">
+    <value>Datenbankdatei</value>
+  </data>
   <data name="Watermark_OutputFolder" xml:space="preserve">
     <value>Ausgabeordner</value>
   </data>
@@ -1453,6 +1459,9 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   </data>
   <data name="ToolTip_SelectJsonOutputPath" xml:space="preserve">
     <value>Ordner für die JSON-Ergebnisdateien wählen</value>
+  </data>
+  <data name="ToolTip_SelectDatabasePath" xml:space="preserve">
+    <value>Vorhandene Ergebnisdatenbank wählen oder Namen für eine neue eingeben</value>
   </data>
   <data name="ToolTip_SelectPdfOutputPath" xml:space="preserve">
     <value>Ordner für die PDF-Testberichte wählen</value>

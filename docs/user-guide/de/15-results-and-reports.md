@@ -1,6 +1,6 @@
 # 15. Testergebnisse & Berichte
 
-ATLab kann das Ergebnis jedes Laufs automatisch als Datendatei (CSV), als formatierten Testbericht (PDF) und/oder als Ergebnisdatei für Auswerteprogramme (JSON) exportieren.
+ATLab kann das Ergebnis jedes Laufs automatisch als Datendatei (CSV), als formatierten Testbericht (PDF) und/oder als Ergebnisdatei für Auswerteprogramme (JSON) exportieren und die Ergebnisse aller Läufe in einer Datenbank (SQLite) sammeln.
 
 ## Automatischen Export aktivieren
 
@@ -12,6 +12,7 @@ Registerkarte **Konfiguration** → **Projekteinstellungen** → **Testausführu
 4. Optional **In Unterordner Pass / Fail sortieren** aktivieren.
 5. Beliebige von **Testdaten exportieren (CSV)**, **Ergebnisdatei für Auswertung exportieren (JSON)** und **Testbericht exportieren (PDF)** aktivieren.
 6. Für jedes aktivierte Format im Feld unter seiner Checkbox den **Ausgabeordner** festlegen. Formate können sich einen Ordner teilen. Der Ordner wird bei Bedarf angelegt.
+7. Um die Ergebnisse aller Läufe an einem Ort zu sammeln, **Ergebnisse in Datenbank speichern (SQLite)** aktivieren und die Datenbankdatei auswählen (siehe [Ergebnisdatenbank](#ergebnisdatenbank)).
 
 ## Wann Dateien geschrieben werden
 
@@ -19,7 +20,9 @@ Dateien werden am Ende eines mit **Testausführung starten** oder **Dauertest st
 
 Keine Dateien entstehen bei abgebrochenen Läufen, bei durch einen Ausführungsfehler beendeten Läufen, bei Läufen ab dem ausgewählten Schritt und bei Einzelschritt-Ausführungen.
 
-Jeder Export erzeugt eine Meldung im Ereignisprotokoll, z. B. `PDF exported to 'D:\Results\PB-2026001_2026-10-17_14-03-22.pdf'.` Hat ein aktiviertes Format keinen Ausgabeordner, wird es übersprungen und der Fehler *„No output path for the CSV export provided.“* (bzw. PDF / JSON) protokolliert; die anderen Formate werden trotzdem geschrieben.
+Jeder Export erzeugt eine Meldung im Ereignisprotokoll, z. B. `PDF exported to 'D:\Results\PB-2026001_2026-10-17_14-03-22.pdf'.` Hat ein aktiviertes Format keinen Ausgabeordner, wird es übersprungen und der Fehler *„No output path for the CSV export provided.“* (bzw. PDF / JSON) protokolliert; die anderen Formate werden trotzdem geschrieben. Das gilt auch, wenn ein Ordner nicht erreichbar ist, etwa weil eine Netzwerkfreigabe offline ist.
+
+Für die Datenbank gelten dieselben Regeln: Ein Lauf wird immer dann eingetragen, wenn für ihn auch Dateien geschrieben würden. Ist keine Datenbankdatei angegeben, wird der Fehler *„No file for the result database provided.“* protokolliert.
 
 ## Dateinamen
 
@@ -40,11 +43,11 @@ Standardmäßig werden die Dateien direkt in den Ausgabeordner ihres Formats ges
 <Ausgabeordner>\Fail\<Seriennummer>_<JJJJ-MM-TT>_<HH-mm-ss>.*
 ```
 
-Die Unterordner werden bei Bedarf angelegt. Sie heißen unabhängig von der Oberflächensprache immer `Pass` und `Fail`. Ein Lauf gilt als fehlgeschlagen, wenn irgendein Schritt fehlgeschlagen ist, auch einer mit **Vom Export ausschließen**. Bei *Nur wenn bestanden* wird nur der Ordner `Pass` verwendet.
+Die Unterordner werden bei Bedarf angelegt. Sie heißen unabhängig von der Oberflächensprache immer `Pass` und `Fail`. Ein Lauf gilt als fehlgeschlagen, wenn irgendein Schritt fehlgeschlagen ist, auch einer mit **Vom Export ausschließen**. Bei *Nur wenn bestanden* wird nur der Ordner `Pass` verwendet. Bei der Datenbank gibt es keine Unterordner; bestandene und fehlgeschlagene Läufe stehen in derselben Datei.
 
 ## Welche Schritte enthalten sind
 
-Alle Dateien enthalten nur Schritte, die
+Alle Dateien und die Datenbank enthalten nur Schritte, die
 
 - in diesem Lauf ausgeführt wurden,
 - nicht als **Schritt ignorieren** markiert sind und
@@ -129,6 +132,36 @@ Die JSON-Datei enthält dieselben Schritte wie die CSV-Datei und zusätzlich die
 | `steps[].value` | Messwert ohne SI-Präfix (`1,3mA` → `0.0013`); `null`, außer bei `status` = `Measured`. |
 | `steps[].details` | Zusätzliche Meldungen des Schritts, z. B. fehlgeschlagene Antwortprüfungen; `null`, wenn keine vorhanden sind. |
 
+## Ergebnisdatenbank
+
+Mit **Ergebnisse in Datenbank speichern (SQLite)** trägt ATLab jeden Lauf in die ausgewählte Datenbankdatei ein. Mit **…** wählen Sie eine vorhandene Datenbank oder geben einen Namen für eine neue ein, die beim ersten Lauf angelegt wird. Bereits gespeicherte Läufe bleiben erhalten. Projekte, die dieselbe Datei verwenden, teilen sich eine Datenbank. Die Datei lässt sich mit jedem SQLite-Werkzeug lesen, z. B. mit DB Browser for SQLite, Python oder über ODBC in Excel. [ATLab Analyzer](16-analyzer.md) wertet die Datenbank genauso aus wie die JSON-Dateien.
+
+> Verwenden Sie eine lokale Datei und für jeden Prüf-PC eine eigene Datenbank. Auf Netzwerkfreigaben funktioniert die Dateisperre von SQLite nicht zuverlässig, die Datenbank könnte beschädigt werden.
+
+Die Datenbank enthält dieselben Daten wie die [JSON-Ergebnisdatei](#json-ergebnisdatei), mit denselben Werten und den Feldnamen in `snake_case`:
+
+| Tabelle | Inhalt |
+|---------|--------|
+| `runs` | Eine Zeile pro Lauf: Seriennummer, Startzeit, Ergebnis, Bediener, Prüfplatz, Projekt, Prüfling und Test-Hardware. `start_time` enthält den UTC-Versatz; zum Sortieren und Filtern eignet sich `start_time_utc`. |
+| `step_results` | Eine Zeile pro ausgeführtem Schritt, über `run_id` mit dem Lauf verknüpft. `position` ist die Reihenfolge der Ausführung, `details` ein JSON-Array. |
+| `run_equipment` | Die Prüfmittel jedes Laufs, ebenfalls über `run_id` verknüpft. |
+
+Beispiel: Fehleranzahl und Mittelwert jedes Schritts eines Projekts
+
+```sql
+SELECT s.name,
+       COUNT(*)                 AS executions,
+       SUM(s.result = 'Fail')   AS failed,
+       AVG(s.value)             AS mean
+FROM step_results s
+JOIN runs r ON r.id = s.run_id
+WHERE r.project_name = 'Powerboard EOL' AND r.is_simulator = 0
+GROUP BY s.step_id
+ORDER BY failed DESC;
+```
+
+Hat ein anderes Programm die Datenbank gesperrt, z. B. ein Datenbank-Browser mit ungespeicherten Änderungen, wartet ATLab bis zu 10 Sekunden. Danach wird der Lauf nicht eingetragen und ein Fehler protokolliert.
+
 ## PDF-Testbericht
 
 Der Bericht wird in der aktuellen Oberflächensprache (Deutsch oder Englisch) erzeugt. Zwei Beispieldurchläufe liegen im Repository, jeweils mit Bericht und Datendatei: Prototype-001 ([PDF](../../Prototype-001_2026-10-18_18-50-00.pdf), [CSV](../../Prototype-001_2026-10-18_18-50-00.csv)) und Prototype-002 ([PDF](../../Prototype-002_2026-10-18_18-50-52.pdf), [CSV](../../Prototype-002_2026-10-18_18-50-52.csv)).
@@ -150,4 +183,4 @@ Inhalt:
 
 Das Gesamtergebnis im Bericht ist das Ergebnis des **gesamten Laufs**, wie in der Registerkarte Testen, den Unterordnern `Pass` / `Fail` und der JSON-Datei. Ein fehlgeschlagener Schritt mit **Vom Export ausschließen** erscheint nicht in der Tabelle, der Bericht zeigt aber trotzdem **FEHLGESCHLAGEN** mit dem Hinweis *„1 fehlgeschlagener Schritt ist in diesem Bericht nicht aufgeführt.“*
 
-> Beim Erzeugen des Berichts oder der JSON-Datei wird jedes Gerät mit *In Testbericht aufnehmen* abgefragt (einmal pro Lauf, auch wenn beide aktiviert sind). Ein ausgeschaltetes Gerät verzögert den Export um seinen Timeout und wird im Bericht mit `-` und in der JSON-Datei mit `null` aufgeführt.
+> Beim Erzeugen des Berichts, der JSON-Datei oder des Datenbankeintrags wird jedes Gerät mit *In Testbericht aufnehmen* abgefragt (einmal pro Lauf, auch wenn mehrere aktiviert sind). Ein ausgeschaltetes Gerät verzögert den Export um seinen Timeout und wird im Bericht mit `-` und in der JSON-Datei und der Datenbank mit `null` aufgeführt.

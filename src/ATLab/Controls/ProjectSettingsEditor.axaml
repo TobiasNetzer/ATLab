@@ -321,6 +321,37 @@
                                     </Button>
                                 </StackPanel>
 
+                                <!-- Apart from the file exports: one database for all runs, not sorted into Pass / Fail subfolders -->
+                                <Separator Margin="0 5"/>
+
+                                <CheckBox Content="{helpers:Localize Label_ExportTestDataDatabase}"
+                                          IsChecked="{Binding Settings.IsExportDatabase}"
+                                          IsEnabled="{Binding CanSaveTestResult}"/>
+
+                                <DockPanel Margin="30 0 0 0"
+                                           IsVisible="{Binding Settings.IsExportDatabase}"
+                                           IsEnabled="{Binding CanSaveTestResult}">
+
+                                    <Button
+                                        Background="{DynamicResource ButtonBackground}"
+                                        Classes="Icon"
+                                        Command="{Binding SelectDatabasePathCommand}"
+                                        ToolTip.Tip="{helpers:Localize ToolTip_SelectDatabasePath}"
+                                        Width="35"
+                                        Height="35"
+                                        Margin="5 0 0 0"
+                                        DockPanel.Dock="Right">
+                                        <shadui:ButtonAssist.Icon>
+                                            <ContentControl Content="{LucideIconContent Ellipsis}"/>
+                                        </shadui:ButtonAssist.Icon>
+                                    </Button>
+
+                                    <TextBox
+                                        PlaceholderText="{helpers:Localize Watermark_DatabaseFile}"
+                                        Text="{Binding Settings.DatabasePath, UpdateSourceTrigger=LostFocus}"/>
+
+                                </DockPanel>
+
                                 
                             </StackPanel>
                         </Border>

@@ -42,8 +42,8 @@ Ein Prüfingenieur erstellt eine **Prüfsequenz** aus Testschritten, die Werte m
 ### Dokumentieren und berichten
 
 - **Projektdokumentation**: Notizen, Bilder, Anhänge und Angaben zum Prüfling werden im Projekt gespeichert.
-- **Berichte**: Die Ergebnisse werden als CSV-Datei, als PDF-Testbericht und als JSON-Datei mit Metadaten gespeichert, einschließlich der verwendeten Messgeräte.
-- **Auswertung**: ATLab Analyzer, ein eigenes Programm, das mit ATLab installiert wird, wertet die JSON-Ergebnisdateien vieler Läufe aus: Ausbeute, häufigste Fehler, Histogramme, Trends und Prozessfähigkeit (siehe [ATLab Analyzer](16-analyzer.md)).
+- **Berichte**: Die Ergebnisse werden als CSV-Datei, als PDF-Testbericht und als JSON-Datei mit Metadaten gespeichert, einschließlich der verwendeten Messgeräte. Auf Wunsch sammelt ATLab die Ergebnisse aller Läufe zusätzlich in einer SQLite-Datenbank.
+- **Auswertung**: ATLab Analyzer, ein eigenes Programm, das mit ATLab installiert wird, wertet die Ergebnisse vieler Läufe aus JSON-Dateien oder der Datenbank aus: Ausbeute, häufigste Fehler, Histogramme, Trends und Prozessfähigkeit (siehe [ATLab Analyzer](16-analyzer.md)).
 - **Nadeladapter-Entwurf**: Mit ATLab Fixture Designer, der ebenfalls mit ATLab installiert wird, entwerfen Sie aus einer KiCad-Platine einen Nadeladapter für den Test Interface Adapter – mit Prüfnadeln, Verdrahtung zur Test-Hardware, Stiften und Niederhaltern. Der Fixture Designer prüft den Entwurf und erstellt ein Aufbaublatt sowie die Fertigungsdateien der Platten (siehe [ATLab Fixture Designer](17-fixture-designer.md)).
 - Eine **Platinenansicht** zeigt auf der KiCad-Platine des Prüflings, wo ein Testschritt die Platine kontaktiert: über Matrixkanäle, Stimulation, Schnittstellen oder Boundary-Scan-Pins. Während eines Tests folgt sie dem laufenden Schritt, und fehlgeschlagene Schritte bleiben markiert (siehe [Platinenansicht](14-running-tests.md#platinenansicht)).
 - **Ereignisprotokoll**: Alle Meldungen der Sitzung werden im Ereignisprotokoll gesammelt.

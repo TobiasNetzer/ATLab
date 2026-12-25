@@ -25,10 +25,10 @@
     <value>Export</value>
   </data>
   <data name="ToolTip_OpenFiles" xml:space="preserve">
-    <value>Add test result files (Ctrl+O)</value>
+    <value>Add test result files or databases (Ctrl+O)</value>
   </data>
   <data name="ToolTip_OpenFolder" xml:space="preserve">
-    <value>Add all test result files of a folder and its subfolders (Ctrl+Shift+O)</value>
+    <value>Add all test result files and databases of a folder and its subfolders (Ctrl+Shift+O)</value>
   </data>
   <data name="ToolTip_Clear" xml:space="preserve">
     <value>Remove all imported runs</value>
@@ -91,7 +91,7 @@
     <value>All projects</value>
   </data>
   <data name="Welcome_Text" xml:space="preserve">
-    <value>Evaluate the JSON test result files written by ATLab: yield, failing steps, histograms, trends and process capability of every measured step.</value>
+    <value>Evaluate the test results written by ATLab as JSON files or database: yield, failing steps, histograms, trends and process capability of every measured step.</value>
   </data>
   <data name="Welcome_Hint" xml:space="preserve">
     <value>Open files or a folder, or drop them onto this window.</value>
@@ -456,8 +456,8 @@
   <data name="Dialog_OpenFolder" xml:space="preserve">
     <value>Open folder with test result files (including subfolders)</value>
   </data>
-  <data name="Dialog_JsonFiles" xml:space="preserve">
-    <value>ATLab test results (*.json)</value>
+  <data name="Dialog_ResultFiles" xml:space="preserve">
+    <value>ATLab test results (*.json, *.db)</value>
   </data>
   <data name="Dialog_CsvFiles" xml:space="preserve">
     <value>Tab separated text (*.csv)</value>
@@ -553,7 +553,7 @@
     <value>About</value>
   </data>
   <data name="About_Description" xml:space="preserve">
-    <value>Evaluation of the JSON test result files written by ATLab.</value>
+    <value>Evaluation of the test results written by ATLab as JSON files or database.</value>
   </data>
   <data name="About_Version" xml:space="preserve">
     <value>Version</value>

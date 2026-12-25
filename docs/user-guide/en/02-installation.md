@@ -13,7 +13,7 @@ Each release provides:
 **Requirement:** the **.NET 11 Runtime** (x64), free from <https://dotnet.microsoft.com/download/dotnet/11.0>. ATLab is
 published without its own copy of .NET; if the runtime is missing, the installer points you to the download page.
 
-All packages include ATLab Analyzer, the evaluation tool for JSON result files, in the subfolder `Analyzer`, and ATLab Fixture Designer, the planning tool for bed-of-nails fixtures, in the subfolder `FixtureDesigner`.
+All packages include ATLab Analyzer, the evaluation tool for test results, in the subfolder `Analyzer`, and ATLab Fixture Designer, the planning tool for bed-of-nails fixtures, in the subfolder `FixtureDesigner`.
 
 All packages include this user guide as PDF (English and German) in the `docs` subfolder of the program folder, e.g. `C:\Program Files\ATLab\docs\ATLab-User-Guide-en.pdf`. Open it from within ATLab with the book button in the status bar or `F1`.
 

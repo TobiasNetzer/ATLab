@@ -37,6 +37,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICsvExportService, CsvExportService>();
         services.AddSingleton<IPdfExportService, PdfExportService>();
         services.AddSingleton<IJsonExportService, JsonExportService>();
+        services.AddSingleton<IDatabaseExportService, DatabaseExportService>();
+        services.AddSingleton<ITestResultBuilder, TestResultBuilder>();
         services.AddSingleton<ITestResultExportService, TestResultExportService>();
         services.AddSingleton<IProjectController, ProjectController>();
         services.AddSingleton<ITestStepEditor, TestStepEditor>();

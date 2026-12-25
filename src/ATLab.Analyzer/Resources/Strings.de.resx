@@ -25,10 +25,10 @@
     <value>Exportieren</value>
   </data>
   <data name="ToolTip_OpenFiles" xml:space="preserve">
-    <value>Testergebnisdateien hinzufügen (Strg+O)</value>
+    <value>Testergebnisdateien oder Datenbanken hinzufügen (Strg+O)</value>
   </data>
   <data name="ToolTip_OpenFolder" xml:space="preserve">
-    <value>Alle Testergebnisdateien eines Ordners und seiner Unterordner hinzufügen (Strg+Umschalt+O)</value>
+    <value>Alle Testergebnisdateien und Datenbanken eines Ordners und seiner Unterordner hinzufügen (Strg+Umschalt+O)</value>
   </data>
   <data name="ToolTip_Clear" xml:space="preserve">
     <value>Alle importierten Läufe entfernen</value>
@@ -91,7 +91,7 @@
     <value>Alle Projekte</value>
   </data>
   <data name="Welcome_Text" xml:space="preserve">
-    <value>Auswertung der von ATLab geschriebenen JSON-Testergebnisdateien: Ausbeute, fehlgeschlagene Schritte, Histogramme, Trends und Prozessfähigkeit jedes gemessenen Schritts.</value>
+    <value>Auswertung der Testergebnisse, die ATLab als JSON-Dateien oder in einer Datenbank speichert: Ausbeute, fehlgeschlagene Schritte, Histogramme, Trends und Prozessfähigkeit jedes gemessenen Schritts.</value>
   </data>
   <data name="Welcome_Hint" xml:space="preserve">
     <value>Öffnen Sie Dateien oder einen Ordner oder ziehen Sie sie auf dieses Fenster.</value>
@@ -456,8 +456,8 @@
   <data name="Dialog_OpenFolder" xml:space="preserve">
     <value>Ordner mit Testergebnisdateien öffnen (inklusive Unterordner)</value>
   </data>
-  <data name="Dialog_JsonFiles" xml:space="preserve">
-    <value>ATLab-Testergebnisse (*.json)</value>
+  <data name="Dialog_ResultFiles" xml:space="preserve">
+    <value>ATLab-Testergebnisse (*.json, *.db)</value>
   </data>
   <data name="Dialog_CsvFiles" xml:space="preserve">
     <value>Tabulatorgetrennter Text (*.csv)</value>
@@ -553,7 +553,7 @@
     <value>Info</value>
   </data>
   <data name="About_Description" xml:space="preserve">
-    <value>Auswertung der von ATLab geschriebenen JSON-Testergebnisdateien.</value>
+    <value>Auswertung der Testergebnisse, die ATLab als JSON-Dateien oder in einer Datenbank speichert.</value>
   </data>
   <data name="About_Version" xml:space="preserve">
     <value>Version</value>

@@ -17,7 +17,7 @@ public interface IFileDialogs
 
 public sealed class StorageFileDialogs(TopLevel topLevel) : IFileDialogs
 {
-    private static FilePickerFileType JsonFiles => new(Localizer.Get("Dialog_JsonFiles")) { Patterns = ["*.json"] };
+    private static FilePickerFileType ResultFiles => new(Localizer.Get("Dialog_ResultFiles")) { Patterns = ["*.json", "*.db"] };
     private static FilePickerFileType TextFiles => new(Localizer.Get("Dialog_CsvFiles")) { Patterns = ["*.csv"] };
 
     public async Task<IReadOnlyList<string>> OpenResultFilesAsync()
@@ -26,7 +26,7 @@ public sealed class StorageFileDialogs(TopLevel topLevel) : IFileDialogs
         {
             Title = Localizer.Get("Dialog_OpenFiles"),
             AllowMultiple = true,
-            FileTypeFilter = [JsonFiles, FilePickerFileTypes.All]
+            FileTypeFilter = [ResultFiles, FilePickerFileTypes.All]
         });
 
         return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();

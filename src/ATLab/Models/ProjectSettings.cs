@@ -48,6 +48,11 @@ public partial class ProjectSettings : ObservableObject
 
     partial void OnIsExportJsonChanged(bool value) => OnSettingsChanged();
 
+    [ObservableProperty]
+    private bool _isExportDatabase;
+
+    partial void OnIsExportDatabaseChanged(bool value) => OnSettingsChanged();
+
     // Writes passed runs to <output path>\Pass and failed runs to <output path>\Fail
     [ObservableProperty]
     private bool _isSortResultsByVerdict;
@@ -69,6 +74,12 @@ public partial class ProjectSettings : ObservableObject
     private string _jsonOutputPath = string.Empty;
 
     partial void OnJsonOutputPathChanged(string value) => OnSettingsChanged();
+
+    // A file, unlike the folders above
+    [ObservableProperty]
+    private string _databasePath = string.Empty;
+
+    partial void OnDatabasePathChanged(string value) => OnSettingsChanged();
 
     [ObservableProperty]
     private string _pdfOutputPath = string.Empty;
@@ -179,10 +190,12 @@ public partial class ProjectSettings : ObservableObject
         IsExportCsv = false;
         IsExportPdf = false;
         IsExportJson = false;
+        IsExportDatabase = false;
         IsSortResultsByVerdict = false;
         SaveTestResultOptions = SaveTestResultOptions.ALWAYS;
         CsvOutputPath = string.Empty;
         JsonOutputPath = string.Empty;
+        DatabasePath = string.Empty;
         PdfOutputPath = string.Empty;
         IsEnableSerialNumberValidation = false;
         SerialNumberValidationLength = 0;
@@ -239,10 +252,12 @@ public partial class ProjectSettings : ObservableObject
         IsExportCsv = other.IsExportCsv;
         IsExportPdf = other.IsExportPdf;
         IsExportJson = other.IsExportJson;
+        IsExportDatabase = other.IsExportDatabase;
         IsSortResultsByVerdict = other.IsSortResultsByVerdict;
         SaveTestResultOptions = other.SaveTestResultOptions;
         CsvOutputPath = other.CsvOutputPath;
         JsonOutputPath = other.JsonOutputPath;
+        DatabasePath = other.DatabasePath;
         PdfOutputPath = other.PdfOutputPath;
         IsEnableSerialNumberValidation = other.IsEnableSerialNumberValidation;
         SerialNumberValidationLength = other.SerialNumberValidationLength;
@@ -264,6 +279,7 @@ public partial class ProjectSettings : ObservableObject
     {
         CsvOutputPath = pathService.ToRelative(CsvOutputPath);
         JsonOutputPath = pathService.ToRelative(JsonOutputPath);
+        DatabasePath = pathService.ToRelative(DatabasePath);
         PdfOutputPath = pathService.ToRelative(PdfOutputPath);
     }
 
@@ -271,6 +287,7 @@ public partial class ProjectSettings : ObservableObject
     {
         CsvOutputPath = pathService.ToAbsolute(CsvOutputPath);
         JsonOutputPath = pathService.ToAbsolute(JsonOutputPath);
+        DatabasePath = pathService.ToAbsolute(DatabasePath);
         PdfOutputPath = pathService.ToAbsolute(PdfOutputPath);
     }
     

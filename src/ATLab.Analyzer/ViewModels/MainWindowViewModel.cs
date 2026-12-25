@@ -31,7 +31,10 @@ public enum ResultFilter
 /// </summary>
 public partial class MainWindowViewModel : ObservableObject
 {
-    private readonly Dictionary<string, LoadedRun> _runsByPath = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IReadOnlyList<LoadedRun>> _runsByPath = new(StringComparer.OrdinalIgnoreCase);
+
+    // All imported runs; a run that is in several files, e.g. a JSON file and the database, counts once
+    private IReadOnlyList<LoadedRun> _importedRuns = [];
     private readonly List<LoadError> _errors = [];
     private readonly AnalyzerSettings? _settings;
     private bool _suspendFilters;
@@ -77,7 +80,7 @@ public partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(StatusText));
     }
 
-    /// <summary>Files that could not be read, e.g. other JSON files in an opened folder.</summary>
+    /// <summary>Files that could not be read, e.g. other JSON files or databases in an opened folder.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasLoadErrors), nameof(LoadErrorsText))]
     private IReadOnlyList<LoadError> _loadErrors = [];
@@ -365,6 +368,7 @@ public partial class MainWindowViewModel : ObservableObject
     private void Clear()
     {
         _runsByPath.Clear();
+        _importedRuns = [];
         _errors.Clear();
         LoadedRunCount = 0;
         SetStatus(() => Localizer.Get("Status_Start"));
@@ -443,15 +447,17 @@ public partial class MainWindowViewModel : ObservableObject
         {
             var result = await Task.Run(() => ResultFileLoader.LoadAsync(paths));
 
-            foreach (var run in result.Runs)
-                _runsByPath[run.FilePath] = run;
+            foreach (var file in result.Files)
+                _runsByPath[file.FilePath] = file.Runs;
+
+            _importedRuns = _runsByPath.Values.SelectMany(r => r).DistinctBy(r => r.Identity).ToList();
 
             // Errors of files that now loaded are outdated
             _errors.RemoveAll(e => _runsByPath.ContainsKey(e.FilePath) || result.Errors.Any(n => n.FilePath == e.FilePath));
             _errors.AddRange(result.Errors);
 
-            LoadedRunCount = _runsByPath.Count;
-            var (read, skipped, imported) = (result.Runs.Count, result.Errors.Count, LoadedRunCount);
+            LoadedRunCount = _importedRuns.Count;
+            var (read, skipped, imported) = (result.Files.Count, result.Errors.Count, LoadedRunCount);
             SetStatus(() => skipped > 0
                 ? Localizer.Format("Status_LoadedWithSkipped", read, skipped, imported)
                 : Localizer.Format("Status_Loaded", read, imported));
@@ -474,7 +480,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private void RefreshProjects()
     {
-        var names = _runsByPath.Values
+        var names = _importedRuns
             .Select(r => r.ProjectName)
             .Where(n => !string.IsNullOrWhiteSpace(n))
             .Select(n => n!)
@@ -533,7 +539,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         if (_suspendFilters) return;
 
-        var runs = Filter(_runsByPath.Values).OrderByDescending(r => r.StartTime).ToList();
+        var runs = Filter(_importedRuns).OrderByDescending(r => r.StartTime).ToList();
         var selectedRun = SelectedRun;
         var selectedStepId = SelectedStep?.StepId;
 

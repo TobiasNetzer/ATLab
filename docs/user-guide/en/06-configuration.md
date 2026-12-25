@@ -301,6 +301,7 @@ How to reference variables is explained in [Commands, Variables & Expressions](1
 | **Include oscilloscope waveforms** | Below *Export Test Report (PDF)*: adds the waveform of every [Oscilloscope](09-evaluation-sources.md#oscilloscope) step to the report. On by default. |
 | **Show failed steps on the board** | Below *Export Test Report (PDF)*: adds a picture of every failed step on the board to the report (see [Test report](15-results-and-reports.md#pdf-test-report)). Needs a board in the project. |
 | **Board layers…** | What the board pictures in the report show, see [Board pictures in the report](#board-pictures-in-the-report). |
+| **Add Results to Database (SQLite)** | Separate from the file exports: adds every run to one database file, regardless of **Sort into Pass / Fail Subfolders**. Click **…** below the checkbox to select an existing database or enter a name for a new one. Use a local file, not a network share (see [Result database](15-results-and-reports.md#result-database)). |
 | **Output folder** | Appears below each enabled export format: the folder for the files of this format, e.g. the PDF reports on a network share and the JSON files in a folder for evaluation. Every enabled format needs a folder; several formats can use the same one. Click **…** to choose. Created if it does not exist. |
 
 Details on the exported files: [Test Results & Reports](15-results-and-reports.md).

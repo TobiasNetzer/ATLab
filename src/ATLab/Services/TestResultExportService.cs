@@ -12,7 +12,8 @@ using ATLab.ViewModels;
 namespace ATLab.Services;
 
 /// <summary>
-/// Exports CSV, PDF and JSON after a run according to the project settings, named after serial number and start time.
+/// Exports CSV, PDF and JSON files after a run according to the project settings, named after serial number and start
+/// time, and adds the run to the result database.
 /// </summary>
 public class TestResultExportService : ITestResultExportService
 {
@@ -21,6 +22,8 @@ public class TestResultExportService : ITestResultExportService
     private readonly ICsvExportService _csvExportService;
     private readonly IPdfExportService _pdfExportService;
     private readonly IJsonExportService _jsonExportService;
+    private readonly IDatabaseExportService _databaseExportService;
+    private readonly ITestResultBuilder _testResultBuilder;
     private readonly IDeviceIdentificationService _deviceIdentificationService;
     private readonly ILoggingService _loggingService;
 
@@ -29,6 +32,8 @@ public class TestResultExportService : ITestResultExportService
         ICsvExportService csvExportService,
         IPdfExportService pdfExportService,
         IJsonExportService jsonExportService,
+        IDatabaseExportService databaseExportService,
+        ITestResultBuilder testResultBuilder,
         IDeviceIdentificationService deviceIdentificationService,
         ILoggingService loggingService)
     {
@@ -37,6 +42,8 @@ public class TestResultExportService : ITestResultExportService
         _csvExportService = csvExportService;
         _pdfExportService = pdfExportService;
         _jsonExportService = jsonExportService;
+        _databaseExportService = databaseExportService;
+        _testResultBuilder = testResultBuilder;
         _deviceIdentificationService = deviceIdentificationService;
         _loggingService = loggingService;
     }
@@ -66,10 +73,10 @@ public class TestResultExportService : ITestResultExportService
             if (csvPath != null)
                 await _csvExportService.ExportToPathAsync(stepList, csvPath);
 
-            if (pdfPath == null && jsonPath == null)
+            if (pdfPath == null && jsonPath == null && !_settings.IsExportDatabase)
                 return;
 
-            // Queried once for PDF and JSON: a device that is switched off delays the export by its timeout
+            // Queried once for all formats: a device that is switched off delays the export by its timeout
             var testEquipment = await _deviceIdentificationService.IdentifyReportDevicesAsync(
                 _projectModel.Devices,
                 CancellationToken.None);
@@ -77,8 +84,17 @@ public class TestResultExportService : ITestResultExportService
             if (pdfPath != null)
                 await _pdfExportService.ExportToPathAsync(stepList, testInfo, testEquipment, pdfPath);
 
+            if (jsonPath == null && !_settings.IsExportDatabase)
+                return;
+
+            var result = await _testResultBuilder.BuildAsync(stepList, testInfo, testEquipment);
+
             if (jsonPath != null)
-                await _jsonExportService.ExportToPathAsync(stepList, testInfo, testEquipment, jsonPath);
+                await _jsonExportService.ExportToPathAsync(result, jsonPath);
+
+            // One database for all runs, so there are no Pass/Fail subfolders
+            if (_settings.IsExportDatabase)
+                await _databaseExportService.ExportAsync(result, _settings.DatabasePath);
         }
         catch (Exception ex)
         {
@@ -88,7 +104,7 @@ public class TestResultExportService : ITestResultExportService
 
     /// <summary>
     /// Path without extension for one export format: its folder plus the Pass/Fail subfolder. Null (and an error
-    /// in the log) if the format has no folder.
+    /// in the log) if the format has no folder or the folder is not accessible.
     /// </summary>
     private string? GetFilePath(string directory, string format, string filename, TestInfo testInfo)
     {
@@ -102,7 +118,16 @@ public class TestResultExportService : ITestResultExportService
         if (_settings.IsSortResultsByVerdict)
             directory = Path.Combine(directory, testInfo.FailedSteps > 0 ? "Fail" : "Pass");
 
-        Directory.CreateDirectory(directory);
+        try
+        {
+            Directory.CreateDirectory(directory);
+        }
+        catch (Exception ex)
+        {
+            // E.g. a network share that is offline: the other formats must still be written
+            _loggingService.Error($"Cannot access the output path for the {format} export. {ex.Message}");
+            return null;
+        }
 
         return Path.Combine(directory, filename);
     }

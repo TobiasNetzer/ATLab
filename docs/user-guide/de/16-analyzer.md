@@ -1,27 +1,36 @@
 # 16. ATLab Analyzer
 
-ATLab Analyzer wertet die JSON-Ergebnisdateien vieler Läufe aus: Ausbeute, die am häufigsten fehlschlagenden Schritte, Verteilung und Verlauf jedes Messwerts sowie die Prozessfähigkeit (Cp, Cpk). Er ist ein eigenes Programm, das zusammen mit ATLab installiert wird; er liest Ergebnisdateien und verändert sie nie.
+ATLab Analyzer wertet die Ergebnisse vieler Läufe aus JSON-Ergebnisdateien oder einer Ergebnisdatenbank aus: Ausbeute, die am häufigsten fehlschlagenden Schritte, Verteilung und Verlauf jedes Messwerts sowie die Prozessfähigkeit (Cp, Cpk). Er ist ein eigenes Programm, das zusammen mit ATLab installiert wird; er liest die Ergebnisse nur und verändert sie nie.
 
 ![ATLab Analyzer, Registerkarte Übersicht](images/Analyzer_Overview_de.png)
 
 ## Voraussetzungen
 
-Der Analyzer liest die **JSON-Ergebnisdateien**, die ATLab schreibt, wenn in den Projekteinstellungen **Ergebnisdatei für Auswertung exportieren (JSON)** aktiviert ist (siehe [Testergebnisse & Berichte](15-results-and-reports.md#json-ergebnisdatei)). CSV-Dateien und PDF-Berichte können nicht ausgewertet werden.
+Der Analyzer liest die Ergebnisse, die ATLab mit einer dieser Optionen in den Projekteinstellungen speichert:
+
+- **Ergebnisdatei für Auswertung exportieren (JSON)**: eine [JSON-Ergebnisdatei](15-results-and-reports.md#json-ergebnisdatei) pro Lauf
+- **Ergebnisse in Datenbank speichern (SQLite)**: eine [Ergebnisdatenbank](15-results-and-reports.md#ergebnisdatenbank) mit allen Läufen
+
+Beide enthalten dieselben Daten, eine davon genügt also. CSV-Dateien und PDF-Berichte können nicht ausgewertet werden.
 
 Starten Sie den Analyzer über das Startmenü (**ATLab Analyzer**) oder aus dem Unterordner `Analyzer` des Programmordners (`ATLab.Analyzer.exe`, unter Linux `ATLab.Analyzer`).
 
-## Ergebnisdateien öffnen
+## Ergebnisse öffnen
 
 | Aktion | So geht's |
 |--------|-----------|
-| Einzelne Dateien öffnen | **Dateien öffnen** oder `Strg+O` |
-| Ordner öffnen | **Ordner öffnen** oder `Strg+Umschalt+O`. Alle JSON-Dateien im Ordner **und in seinen Unterordnern** werden gelesen, sodass sich der JSON-Ausgabeordner von ATLab mit den Unterordnern `Pass` und `Fail` auf einmal öffnen lässt. |
+| Einzelne Dateien öffnen | **Dateien öffnen** oder `Strg+O`: JSON-Dateien oder eine Datenbank (`.db`) |
+| Ordner öffnen | **Ordner öffnen** oder `Strg+Umschalt+O`. Alle JSON-Dateien und Datenbanken (`.db`) im Ordner **und in seinen Unterordnern** werden gelesen, sodass sich der JSON-Ausgabeordner von ATLab mit den Unterordnern `Pass` und `Fail` auf einmal öffnen lässt. |
 | Drag & Drop | Dateien oder Ordner auf das Fenster ziehen. |
 | Kommandozeile | `ATLab.Analyzer.exe <Datei oder Ordner> …` öffnet die angegebenen Pfade beim Start. |
 
-Geöffnete Läufe werden zu den bereits importierten hinzugefügt; eine erneut geöffnete Datei wird neu gelesen, sodass ein zweites **Ordner öffnen** neue Läufe übernimmt. **Leeren** entfernt alle Läufe.
+Geöffnete Läufe werden zu den bereits importierten hinzugefügt; eine erneut geöffnete Datei wird neu gelesen, sodass ein zweites **Ordner öffnen** neue Läufe übernimmt. Um neue Läufe aus einer Datenbank zu übernehmen, öffnen Sie sie erneut. **Leeren** entfernt alle Läufe.
 
-Andere JSON-Dateien (z. B. Einstellungsdateien) und beschädigte Dateien werden übersprungen. Die Statusleiste zeigt, wie viele Dateien gelesen und übersprungen wurden; ein Klick auf **… Datei(en) übersprungen** zeigt die Liste mit dem Grund für jede Datei.
+Steht ein Lauf in mehreren Dateien, z. B. in seiner JSON-Datei und in der Datenbank, wird er nur einmal gezählt.
+
+Eine Datenbank lässt sich auch öffnen, während ATLab testet und neue Läufe einträgt.
+
+Andere JSON-Dateien (z. B. Einstellungsdateien), Datenbanken anderer Programme und beschädigte Dateien werden übersprungen. Die Statusleiste zeigt, wie viele Dateien gelesen und übersprungen wurden; ein Klick auf **… Datei(en) übersprungen** zeigt die Liste mit dem Grund für jede Datei.
 
 ## Filter
 
@@ -116,7 +125,7 @@ Das Feld rechts zeigt Modul, Grenzwerte, ausgeführte/bestandene/fehlgeschlagene
 
 ![ATLab Analyzer, Registerkarte Läufe](images/Analyzer_Runs_de.png)
 
-Die linke Tabelle listet die gefilterten Läufe, neueste zuerst, mit Startzeit, Seriennummer, Ergebnis, Anzahl fehlgeschlagener Schritte, Laufzeit, Projekt, Gerät, Variante, Bediener, Station, Ausführungsmodus und Dateiname. Rechts wird der ausgewählte Lauf mit seinen Metadaten (Projektdatei, ATLab-Version, Prüfling, Test-Hardware, Prüfmittel, Notizen, Dateipfad) und allen seinen Schritten mit Wert, Grenzwerten, Abweichung, Ergebnis und Details gezeigt. Die Details enthalten die zusätzlichen Meldungen eines Schritts, z. B. fehlerhafte Pins einer Boundary-Scan-Prüfung oder eine fehlgeschlagene Antwortprüfung; zeigen Sie auf eine Zelle, um den ganzen Text zu sehen.
+Die linke Tabelle listet die gefilterten Läufe, neueste zuerst, mit Startzeit, Seriennummer, Ergebnis, Anzahl fehlgeschlagener Schritte, Laufzeit, Projekt, Gerät, Variante, Bediener, Station, Ausführungsmodus und Dateiname (bei Läufen aus einer Datenbank deren Name). Rechts wird der ausgewählte Lauf mit seinen Metadaten (Projektdatei, ATLab-Version, Prüfling, Test-Hardware, Prüfmittel, Notizen, Dateipfad) und allen seinen Schritten mit Wert, Grenzwerten, Abweichung, Ergebnis und Details gezeigt. Die Details enthalten die zusätzlichen Meldungen eines Schritts, z. B. fehlerhafte Pins einer Boundary-Scan-Prüfung oder eine fehlgeschlagene Antwortprüfung; zeigen Sie auf eine Zelle, um den ganzen Text zu sehen.
 
 ## Export
 

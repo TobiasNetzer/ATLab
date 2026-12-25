@@ -95,8 +95,8 @@ Die Datei wächst mit der Zeit; Sie können sie löschen, während ATLab geschlo
 | Symptom | Ursache / Lösung |
 |---------|------------------|
 | ATLab oder der Analyzer startet nach der Installation nicht | Die **.NET 11 Runtime** (x64) fehlt. Installieren unter <https://dotnet.microsoft.com/download/dotnet/11.0>. |
-| Dateien werden als übersprungen gemeldet | Auf **… Datei(en) übersprungen** klicken, um den Grund zu sehen. Häufig: andere JSON-Dateien im Ordner (*Not an ATLab test result file*), beschädigte Dateien oder Dateien einer neueren ATLab-Version (*Format version … is newer than the supported version*) — den Analyzer aktualisieren. |
-| Es erscheinen keine Läufe | Prüfen, ob ATLab JSON-Dateien schreibt (**Ergebnisdatei für Auswertung exportieren (JSON)**), und die Filter mit der Trichter-Schaltfläche zurücksetzen. |
+| Dateien werden als übersprungen gemeldet | Auf **… Datei(en) übersprungen** klicken, um den Grund zu sehen. Häufig: andere JSON-Dateien im Ordner (*Not an ATLab test result file*), Datenbanken anderer Programme (*not an ATLab result database*), beschädigte Dateien oder Dateien einer neueren ATLab-Version (*Format version … is newer than the supported version*) — den Analyzer aktualisieren. |
+| Es erscheinen keine Läufe | Prüfen, ob ATLab Ergebnisse für die Auswertung speichert (**Ergebnisdatei für Auswertung exportieren (JSON)** oder **Ergebnisse in Datenbank speichern (SQLite)**), und die Filter mit der Trichter-Schaltfläche zurücksetzen. |
 | Histogramm und Trend zeigen *Keine Messwerte* | Der Schritt liefert keinen Zahlenwert (z. B. eine Kommunikationsprüfung) oder nur Timeout/NACK/No signal. Seine Bestanden/Fehlgeschlagen-Zahlen stehen trotzdem in der Tabelle. |
 | Cp und Cpk sind leer | Der Schritt hat weniger als zwei Werte, keine Streuung oder gleiche Unter- und Obergrenze (eine Gut/Schlecht-Prüfung). |
 

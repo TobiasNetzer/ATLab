@@ -86,6 +86,7 @@ Where a step's value comes from ([Evaluation Sources](docs/user-guide/en/09-eval
 **Results and documentation** · [Test Results & Reports](docs/user-guide/en/15-results-and-reports.md) · [Documentation Tab](docs/user-guide/en/13-documentation-tab.md)
 
 -   Automatic **CSV** data files, **PDF** test reports and **JSON** result files with run metadata, including the used test equipment.
+-   Optional **SQLite** database that collects the results of all runs.
 -   Project documentation with notes, images, attachments and information about the device under test.
 
 **Application**
@@ -185,13 +186,15 @@ View information about the attached Test Interface Adapter, its channels and int
 
 ## ATLab Analyzer
 
-`src/ATLab.Analyzer` is a separate desktop app that evaluates the JSON test result files written by ATLab.
-It reads the files through the shared `ATLab.Results` library, so it always uses the same file format as ATLab.
+`src/ATLab.Analyzer` is a separate desktop app that evaluates the test results written by ATLab, as JSON files or SQLite database.
+It reads them through the shared `ATLab.Results` and `ATLab.Results.Database` libraries, so it always uses the same
+formats as ATLab.
 
 ![image](docs/user-guide/en/images/Analyzer_Steps_en.png)
 
 - **Import:** open single files or a whole folder (subfolders included), drag & drop, or pass paths on the command line.
-  Other JSON files in the folder are skipped and listed.
+  Other JSON files and databases in the folder are skipped and listed. A run that is in both a JSON file and a
+  database is counted once.
 - **Filter:** search by serial number, project, device or operator, by result, project and date range, hide simulator
   runs, or keep only the latest run per device.
 - **Overview:** number of runs, passed/failed, yield, first pass and final yield per serial number, mean test time,

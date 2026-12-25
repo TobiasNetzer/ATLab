@@ -1,27 +1,36 @@
 # 16. ATLab Analyzer
 
-ATLab Analyzer evaluates the JSON result files of many runs: yield, the steps that fail most often, the distribution and the trend of every measured value, and the process capability (Cp, Cpk). It is a separate program that is installed together with ATLab; it reads result files and never changes them.
+ATLab Analyzer evaluates the results of many runs from JSON result files or a result database: yield, the steps that fail most often, the distribution and the trend of every measured value, and the process capability (Cp, Cpk). It is a separate program that is installed together with ATLab; it only reads the results and never changes them.
 
 ![ATLab Analyzer, Overview tab](images/Analyzer_Overview_en.png)
 
 ## Requirements
 
-The Analyzer reads the **JSON result files** that ATLab writes when **Export Result File for Evaluation (JSON)** is enabled in the project settings (see [Test Results & Reports](15-results-and-reports.md#json-result-file)). CSV files and PDF reports cannot be evaluated.
+The Analyzer reads the results that ATLab saves with one of these options in the project settings:
+
+- **Export Result File for Evaluation (JSON)**: one [JSON result file](15-results-and-reports.md#json-result-file) per run
+- **Add Results to Database (SQLite)**: one [result database](15-results-and-reports.md#result-database) with all runs
+
+Both contain the same data, so one of them is enough. CSV files and PDF reports cannot be evaluated.
 
 Start the Analyzer from the Start menu (**ATLab Analyzer**) or from the `Analyzer` subfolder of the program folder (`ATLab.Analyzer.exe`, on Linux `ATLab.Analyzer`).
 
-## Opening result files
+## Opening results
 
 | Action | How |
 |--------|-----|
-| Open single files | **Open files** or `Ctrl+O` |
-| Open a folder | **Open folder** or `Ctrl+Shift+O`. All JSON files in the folder **and its subfolders** are read, so the JSON output folder of ATLab with its `Pass` and `Fail` subfolders can be opened at once. |
+| Open single files | **Open files** or `Ctrl+O`: JSON files or a database (`.db`) |
+| Open a folder | **Open folder** or `Ctrl+Shift+O`. All JSON files and databases (`.db`) in the folder **and its subfolders** are read, so the JSON output folder of ATLab with its `Pass` and `Fail` subfolders can be opened at once. |
 | Drag & drop | Drop files or folders onto the window. |
 | Command line | `ATLab.Analyzer.exe <file or folder> …` opens the given paths at start. |
 
-Opening adds runs to those already imported; a file that is opened again is read again, so a second **Open folder** picks up new runs. **Clear** removes all runs.
+Opening adds runs to those already imported; a file that is opened again is read again, so a second **Open folder** picks up new runs. To get new runs from a database, open it again. **Clear** removes all runs.
 
-Other JSON files (e.g. settings files) and damaged files are skipped. The status bar shows how many files were read and skipped; click **… file(s) skipped** for the list with the reason for every file.
+A run that is in several files, e.g. in its JSON file and in the database, is counted only once.
+
+A database can be opened while ATLab is running tests and adding runs to it.
+
+Other JSON files (e.g. settings files), databases of other programs and damaged files are skipped. The status bar shows how many files were read and skipped; click **… file(s) skipped** for the list with the reason for every file.
 
 ## Filters
 
@@ -116,7 +125,7 @@ The panel on the right lists module, limits, executed/passed/failed executions, 
 
 ![ATLab Analyzer, Runs tab](images/Analyzer_Runs_en.png)
 
-The left table lists the filtered runs, newest first, with start time, serial number, result, number of failed steps, duration, project, device, variant, operator, station, run mode and file name. On the right, the selected run is shown with its metadata (project file, ATLab version, device under test, test hardware, test equipment, notes, file path) and all its steps with value, limits, deviation, result and details. The details contain the additional messages of a step, e.g. failed pins of a boundary scan check or a failed response check; point at a cell to see the full text.
+The left table lists the filtered runs, newest first, with start time, serial number, result, number of failed steps, duration, project, device, variant, operator, station, run mode and file name (for runs from a database, the name of the database). On the right, the selected run is shown with its metadata (project file, ATLab version, device under test, test hardware, test equipment, notes, file path) and all its steps with value, limits, deviation, result and details. The details contain the additional messages of a step, e.g. failed pins of a boundary scan check or a failed response check; point at a cell to see the full text.
 
 ## Export
 

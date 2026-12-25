@@ -53,7 +53,12 @@ public class FileDialogService : IFileDialogService
         return results.Count > 0 ? results[0] : null;
     }
 
-    public async Task<IStorageFile?> SaveFileAsync(string title, string suggestedName, string defaultExtension, IEnumerable<string>? extensions = null)
+    public async Task<IStorageFile?> SaveFileAsync(
+        string title,
+        string suggestedName,
+        string defaultExtension,
+        IEnumerable<string>? extensions = null,
+        bool showOverwritePrompt = true)
     {
         var storageProvider = GetStorageProvider();
         if (storageProvider == null) return null;
@@ -62,7 +67,8 @@ public class FileDialogService : IFileDialogService
         {
             Title = title,
             SuggestedFileName = suggestedName,
-            DefaultExtension = defaultExtension
+            DefaultExtension = defaultExtension,
+            ShowOverwritePrompt = showOverwritePrompt
         };
 
         if (extensions != null)

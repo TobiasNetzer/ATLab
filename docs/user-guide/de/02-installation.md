@@ -13,7 +13,7 @@ Jedes Release enthält:
 **Voraussetzung:** die **.NET 11 Runtime** (x64), kostenlos unter <https://dotnet.microsoft.com/download/dotnet/11.0>.
 ATLab wird ohne eigenes .NET ausgeliefert; fehlt die Runtime, weist der Installer auf die Download-Seite hin.
 
-Alle Pakete enthalten ATLab Analyzer, das Auswerteprogramm für JSON-Ergebnisdateien, im Unterordner `Analyzer` und ATLab Fixture Designer, das Entwurfsprogramm für Nadeladapter, im Unterordner `FixtureDesigner`.
+Alle Pakete enthalten ATLab Analyzer, das Auswerteprogramm für Testergebnisse, im Unterordner `Analyzer` und ATLab Fixture Designer, das Entwurfsprogramm für Nadeladapter, im Unterordner `FixtureDesigner`.
 
 Alle Pakete enthalten dieses Benutzerhandbuch als PDF (Deutsch und Englisch) im Unterordner `docs` des Programmordners, z. B. `C:\Program Files\ATLab\docs\ATLab-User-Guide-de.pdf`. In ATLab öffnen Sie es mit der Buch-Schaltfläche in der Statusleiste oder mit `F1`.
 

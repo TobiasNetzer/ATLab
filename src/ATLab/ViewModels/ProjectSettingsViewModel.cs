@@ -5,10 +5,12 @@ using ATLab.Pcb.Rendering;
 using ATLab.Services;
 using Avalonia.Threading;
 using System.Globalization;
+using System.IO;
 using System.Threading.Tasks;
 using ATLab.Enums;
 using ATLab.Interfaces;
 using ATLab.Models;
+using ATLab.Results.Database;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -213,6 +215,22 @@ public partial class ProjectSettingsViewModel : ViewModelBase
     {
         if (await SelectFolderAsync("Select folder for JSON export") is { } path)
             Settings.JsonOutputPath = path;
+    }
+
+    [RelayCommand]
+    private async Task SelectDatabasePath()
+    {
+        // A save dialog, so a new name can be entered. Runs are added to an existing database, so nothing is overwritten.
+        var current = Path.GetFileName(Settings.DatabasePath);
+        var file = await _fileDialogService.SaveFileAsync(
+            "Select result database",
+            string.IsNullOrWhiteSpace(current) ? ResultDatabase.DefaultFileName : current,
+            "db",
+            ["db"],
+            showOverwritePrompt: false);
+
+        if (file is not null)
+            Settings.DatabasePath = file.Path.LocalPath;
     }
 
     [RelayCommand]

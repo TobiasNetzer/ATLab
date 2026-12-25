@@ -1,17 +1,12 @@
-using System.Collections.Generic;
 using System.Threading.Tasks;
-using ATLab.Models;
-using ATLab.Records;
-using ATLab.ViewModels;
+using ATLab.Results;
 
 namespace ATLab.Interfaces;
 
 /// <summary>Exports the results of a run together with its metadata as JSON test result file.</summary>
 public interface IJsonExportService
 {
-    Task ExportToPathAsync(
-        IEnumerable<TestStepViewModel> steps,
-        TestInfo testInfo,
-        IReadOnlyList<DeviceIdentification> testEquipment,
-        string path);
+    /// <param name="result">The run to write.</param>
+    /// <param name="path">Path of the file without extension.</param>
+    Task ExportToPathAsync(TestResultFile result, string path);
 }

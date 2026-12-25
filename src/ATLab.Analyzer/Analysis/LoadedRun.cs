@@ -4,7 +4,7 @@ using ATLab.Results;
 
 namespace ATLab.Analyzer.Analysis;
 
-/// <summary>One imported test result file.</summary>
+/// <summary>One imported run, from a JSON test result file or a result database.</summary>
 public sealed class LoadedRun
 {
     public LoadedRun(string filePath, TestResultFile file)
@@ -13,9 +13,15 @@ public sealed class LoadedRun
         File = file;
     }
 
+    /// <summary>The JSON file of the run or the database that contains it.</summary>
     public string FilePath { get; }
     public string FileName => Path.GetFileName(FilePath);
     public TestResultFile File { get; }
+
+    /// <summary>
+    /// Equal for the same run from different sources, e.g. from its JSON file and from the database.
+    /// </summary>
+    public object Identity => (File.Run.StartTime.UtcDateTime, SerialNumber, Station, ProjectName, LoopIndex);
 
     public DateTimeOffset StartTime => File.Run.StartTime;
     public string? SerialNumber => File.Run.SerialNumber;

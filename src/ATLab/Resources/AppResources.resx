@@ -400,6 +400,9 @@
   <data name="Label_SortResultsByVerdict" xml:space="preserve">
     <value>Sort into Pass / Fail Subfolders</value>
   </data>
+  <data name="Label_ExportTestDataDatabase" xml:space="preserve">
+    <value>Add Results to Database (SQLite)</value>
+  </data>
   <data name="Label_ExportTestDataJson" xml:space="preserve">
     <value>Export Result File for Evaluation (JSON)</value>
   </data>
@@ -1445,6 +1448,9 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="Text_CheckFailed" xml:space="preserve">
     <value>Failed</value>
   </data>
+  <data name="Watermark_DatabaseFile" xml:space="preserve">
+    <value>Database file</value>
+  </data>
   <data name="Watermark_OutputFolder" xml:space="preserve">
     <value>Output folder</value>
   </data>
@@ -1453,6 +1459,9 @@ Devices that are found again keep their settings. All other devices are removed 
   </data>
   <data name="ToolTip_SelectJsonOutputPath" xml:space="preserve">
     <value>Select folder for the JSON result files</value>
+  </data>
+  <data name="ToolTip_SelectDatabasePath" xml:space="preserve">
+    <value>Select an existing result database or enter a name for a new one</value>
   </data>
   <data name="ToolTip_SelectPdfOutputPath" xml:space="preserve">
     <value>Select folder for the PDF test reports</value>

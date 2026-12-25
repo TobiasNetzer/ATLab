@@ -10,7 +10,7 @@
     <Company>Tobias Netzer</Company>
     <Copyright>© 2025-$([System.DateTime]::Now.Year) Tobias Netzer</Copyright>
     <Product>ATLab Analyzer</Product>
-    <Description>Evaluation of ATLab JSON test result files</Description>
+    <Description>Evaluation of ATLab test results</Description>
     <ApplicationIcon>Assets/AppIcon.ico</ApplicationIcon>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 
@@ -39,5 +39,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ATLab.Results\ATLab.Results.csproj" />
+    <ProjectReference Include="..\ATLab.Results.Database\ATLab.Results.Database.csproj" />
   </ItemGroup>
 </Project>
