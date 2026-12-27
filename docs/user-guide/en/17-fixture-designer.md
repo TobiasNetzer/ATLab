@@ -429,7 +429,7 @@ Positions and nets always come from the current board file. The checks compare t
 
 In the drawings every probe number stands inside its marker, so numbers never overlap. Where probes are so close that their numbers would be too small to read, the drawing leaves them out and frames the area; each framed area follows enlarged on a page of its own (**Detail A**, **Detail B** …).
 
-Bill of materials, probes, parts list and wiring have a **Done** box to tick off while building. The board layers of the drawings are chosen on the [General tab](#general-tab). If the checks found errors, the Fixture Designer asks before exporting.
+Probes, parts list and wiring have a **Done** box to tick off while building. The board layers of the drawings are chosen on the [General tab](#general-tab). If the checks found errors, the Fixture Designer asks before exporting.
 
 ## Fixture file
 

@@ -433,7 +433,7 @@ Positionen und Netze kommen immer aus der aktuellen Platinendatei. Die Prüfunge
 
 In den Zeichnungen steht jede Prüfnadelnummer in ihrem Marker, sodass sich Nummern nie überlappen. Wo Prüfnadeln so eng stehen, dass ihre Nummern zu klein zum Lesen wären, lässt die Zeichnung sie weg und umrahmt den Bereich; jeder umrahmte Bereich folgt vergrößert auf einer eigenen Seite (**Detail A**, **Detail B** …).
 
-Stückliste, Prüfnadeln, Teileliste und Verdrahtung haben Kästchen zum Abhaken beim Bau. Welche Platinenlagen die Zeichnungen zeigen, wird auf der [Registerkarte Allgemein](#registerkarte-allgemein) festgelegt. Haben die Prüfungen Fehler gefunden, fragt der Fixture Designer vor dem Erstellen nach.
+Prüfnadeln, Teileliste und Verdrahtung haben Kästchen zum Abhaken beim Bau. Welche Platinenlagen die Zeichnungen zeigen, wird auf der [Registerkarte Allgemein](#registerkarte-allgemein) festgelegt. Haben die Prüfungen Fehler gefunden, fragt der Fixture Designer vor dem Erstellen nach.
 
 ## Nadeladapter-Datei
 

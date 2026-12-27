@@ -556,12 +556,13 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
         });
     }
 
-    private static IContainer HeaderCell(IContainer c) => c.Padding(3).BorderBottom(1).BorderColor(Colors.Grey.Darken1);
-    private static IContainer BodyCell(IContainer c) => c.Padding(3).BorderBottom(1).BorderColor(Colors.Grey.Lighten3);
+    // The border takes no space of its own: without the padding inside it, the line runs through letters like "g"
+    private static IContainer HeaderCell(IContainer c) => c.PaddingHorizontal(3).PaddingTop(3).PaddingBottom(1).BorderBottom(1).BorderColor(Colors.Grey.Darken1).PaddingBottom(2);
+    private static IContainer BodyCell(IContainer c) => c.PaddingHorizontal(3).PaddingTop(3).PaddingBottom(1).BorderBottom(1).BorderColor(Colors.Grey.Lighten3).PaddingBottom(2);
 
     /// <summary>Empty box for ticking off a probe or wire while building.</summary>
     private static void TickBox(IContainer c) =>
-        c.Element(BodyCell).AlignCenter().AlignMiddle().PaddingBottom(3).Width(9).Height(9).Border(0.8f).BorderColor(Colors.Grey.Darken2);
+        c.Element(BodyCell).AlignCenter().AlignMiddle().PaddingBottom(1).Width(9).Height(9).Border(0.8f).BorderColor(Colors.Grey.Darken2);
 
     /// <summary>A wire to make: its number and both ends.</summary>
     private sealed record WiringRow(string Name, WireEndpoint From, WireEndpoint To, string Note);
@@ -720,14 +721,12 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
                 c.ConstantColumn(120); // Manufacturer
                 c.ConstantColumn(140); // Part number
                 c.RelativeColumn();    // Note
-                c.ConstantColumn(30);  // Tick
             });
 
             table.Header(h =>
             {
                 foreach (var key in new[] { "Column_PartKind", "Column_PartType", "Column_Quantity", "Column_Manufacturer", "Column_PartNumber", "Column_Note" })
                     h.Cell().Element(HeaderCell).Text(L(key)).SemiBold();
-                h.Cell().Element(HeaderCell).AlignCenter().Text(L("Column_Done")).SemiBold();
             });
 
             foreach (var line in BillOfMaterials())
@@ -738,7 +737,6 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
                 table.Cell().Element(BodyCell).Text(line.Manufacturer);
                 table.Cell().Element(BodyCell).Text(line.PartNumber);
                 table.Cell().Element(BodyCell).Text(line.Note);
-                table.Cell().Element(TickBox);
             }
         });
     }
