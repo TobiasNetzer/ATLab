@@ -135,11 +135,11 @@ public sealed class FixtureNet
     /// <summary>Nets of the board the probes touch; more than one is a short.</summary>
     public IReadOnlyList<string> BoardNets => Probes.Select(p => p.Net).Where(n => n.Length > 0).Distinct().ToList();
 
-    /// <summary>Everything on it but the given point, e.g. "P3, R1.2", for the lists.</summary>
+    /// <summary>Everything on it but the given point, pins with their resource, for the lists.</summary>
     public string Describe(object? except = null) => string.Join(", ",
         Probes.Where(p => p != except).OrderBy(p => p.Number).Select(p => p.Name)
             .Concat(Terminals.Where(t => !t.Equals(except)).Select(t => t.ToString()))
-            .Concat(Pins.Where(p => p != except).Select(p => p.Pin)));
+            .Concat(Pins.Where(p => p != except).Select(p => p.Display)));
 
     /// <summary>Name for messages: its pins, else its terminals, else its probes.</summary>
     public string Label => Pins.Count > 0 ? string.Join(", ", Pins.Select(p => p.Display))

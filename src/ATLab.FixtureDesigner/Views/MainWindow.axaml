@@ -962,7 +962,7 @@
                             </WrapPanel>
                             <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{loc:Localize Text_ComponentsHint}" Classes="Label" TextWrapping="Wrap" Margin="2,0,0,8"/>
                             <DataGrid Grid.Row="3"
-                                      Classes="HorizontalScroll Compact"
+                                      Classes="HorizontalScroll Compact CellTips"
                                       ItemsSource="{Binding Components}"
                                       SelectedItem="{Binding SelectedComponent, Mode=TwoWay}"
                                       SelectionMode="Single"
@@ -982,7 +982,7 @@
                             </DataGrid>
 
                             <DataGrid Grid.Row="3" Grid.Column="1"
-                                      Classes="HorizontalScroll Compact"
+                                      Classes="HorizontalScroll Compact CellTips"
                                       ItemsSource="{Binding Wires}"
                                       SelectedItem="{Binding SelectedWire, Mode=TwoWay}"
                                       SelectionMode="Single"
@@ -998,7 +998,7 @@
                                             <DataTemplate DataType="fixture:Wire">
                                                 <Button Classes="WireEnd" Classes.Picking="{Binding IsPickingFrom}"
                                                         Command="{Binding $parent[DataGrid].((vm:MainWindowViewModel)DataContext).PickWireFromCommand}"
-                                                        CommandParameter="{Binding}" ToolTip.Tip="{loc:Localize ToolTip_PickWireEnd}">
+                                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding FromText, Converter={x:Static loc:EmptyToNullConverter.Instance}}">
                                                     <Panel>
                                                         <TextBlock Text="{Binding FromText}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                                                         <TextBlock Text="{loc:Localize Placeholder_Endpoint}" Classes="Label" TextTrimming="CharacterEllipsis"
@@ -1013,7 +1013,7 @@
                                             <DataTemplate DataType="fixture:Wire">
                                                 <Button Classes="WireEnd" Classes.Picking="{Binding IsPickingTo}"
                                                         Command="{Binding $parent[DataGrid].((vm:MainWindowViewModel)DataContext).PickWireToCommand}"
-                                                        CommandParameter="{Binding}" ToolTip.Tip="{loc:Localize ToolTip_PickWireEnd}">
+                                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding ToText, Converter={x:Static loc:EmptyToNullConverter.Instance}}">
                                                     <Panel>
                                                         <TextBlock Text="{Binding ToText}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                                                         <TextBlock Text="{loc:Localize Placeholder_Endpoint}" Classes="Label" TextTrimming="CharacterEllipsis"

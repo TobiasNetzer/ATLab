@@ -1625,9 +1625,6 @@ bottom</value>
   <data name="ToolTip_CancelWirePick" xml:space="preserve">
     <value>Back to the selected probe</value>
   </data>
-  <data name="ToolTip_PickWireEnd" xml:space="preserve">
-    <value>Pick new connection</value>
-  </data>
   <data name="Picker_ProbeHint" xml:space="preserve">
     <value>Ctrl+click stays on this probe to connect more. A click on a blue tile disconnects it.</value>
   </data>

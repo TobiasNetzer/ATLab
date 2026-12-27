@@ -1625,9 +1625,6 @@ unten</value>
   <data name="ToolTip_CancelWirePick" xml:space="preserve">
     <value>Zurück zur gewählten Prüfnadel</value>
   </data>
-  <data name="ToolTip_PickWireEnd" xml:space="preserve">
-    <value>Neue Verbindung wählen</value>
-  </data>
   <data name="Picker_ProbeHint" xml:space="preserve">
     <value>Strg+Klick: Prüfnadel bleibt für weitere Verbindungen ausgewählt. Klick auf eine blaue Kachel: Verbindung trennen.</value>
   </data>

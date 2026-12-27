@@ -88,3 +88,14 @@ public sealed class RemainingHeightConverter : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>Null for an empty text, so that no empty tooltip opens.</summary>
+public sealed class EmptyToNullConverter : IValueConverter
+{
+    public static readonly EmptyToNullConverter Instance = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is string { Length: > 0 } text ? text : null;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

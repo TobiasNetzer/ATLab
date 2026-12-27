@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:themes="clr-namespace:ShadUI;assembly=ShadUI"
              xmlns:controls="clr-namespace:ATLab.FixtureDesigner.Controls"
+             xmlns:loc="clr-namespace:ATLab.FixtureDesigner.Localization"
              xmlns:pcb="clr-namespace:ATLab.Pcb.Controls;assembly=ATLab.Pcb"
              x:Class="ATLab.FixtureDesigner.App"
              RequestedThemeVariant="Dark">
@@ -196,6 +197,10 @@
         <Style Selector="DataGridCell TextBlock.TrimmedCell">
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <!-- The same tooltip for the text columns, which have no template to set it in -->
+        <Style Selector="DataGrid.CellTips DataGridCell TextBlock#CellTextBlock">
+            <Setter Property="ToolTip.Tip" Value="{Binding $self.Text, Converter={x:Static loc:EmptyToNullConverter.Instance}}"/>
         </Style>
         <Style Selector="DataGrid ToolTip">
             <Setter Property="MaxWidth" Value="600"/>
