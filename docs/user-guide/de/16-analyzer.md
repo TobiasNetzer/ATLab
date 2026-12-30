@@ -30,7 +30,7 @@ Steht ein Lauf in mehreren Dateien, z. B. in seiner JSON-Datei und in der Datenb
 
 Eine Datenbank lässt sich auch öffnen, während ATLab testet und neue Läufe einträgt.
 
-Andere JSON-Dateien (z. B. Einstellungsdateien), Datenbanken anderer Programme und beschädigte Dateien werden übersprungen. Die Statusleiste zeigt, wie viele Dateien gelesen und übersprungen wurden; ein Klick auf **… Datei(en) übersprungen** zeigt die Liste mit dem Grund für jede Datei.
+Andere JSON-Dateien (z. B. Einstellungsdateien), Datenbanken anderer Programme, beschädigte Dateien und Ordner ohne Zugriffsrecht werden übersprungen. Die Statusleiste zeigt, wie viele Dateien gelesen und übersprungen wurden; ein Klick auf **… Datei(en) übersprungen** zeigt die Liste mit dem Grund für jede Datei.
 
 ## Filter
 
@@ -42,7 +42,7 @@ Die Filterleiste gilt für alle Registerkarten und für jeden Export:
 | **Alle / Bestanden / Fehlgeschlagen** | Gesamtergebnis des Laufs |
 | Projekt | Läufe eines Projekts |
 | **Von / Bis** | Startdatum des Laufs; *Bis* schließt den ganzen Tag ein |
-| **Letzter Lauf je Gerät** | Nur der neueste Lauf jeder Seriennummer, angewendet nach den anderen Filtern (z. B. zusammen mit *Bestanden*: der letzte bestandene Lauf jedes Geräts). Läufe ohne Seriennummer bleiben erhalten. |
+| **Letzter Lauf je Gerät** | Nur der neueste Lauf jedes Geräts (Seriennummer innerhalb eines Projekts), angewendet nach den anderen Filtern (z. B. zusammen mit *Bestanden*: der letzte bestandene Lauf jedes Geräts). Läufe ohne Seriennummer bleiben erhalten. |
 | **Simulator ausblenden** | Blendet Läufe im Simulatormodus aus |
 
 Die Trichter-Schaltfläche setzt alle Filter zurück.
@@ -56,12 +56,14 @@ Die Kacheln oben zeigen die Anzahl der Läufe, bestandene und fehlgeschlagene L�
 | Kennzahl | Bedeutung |
 |----------|-----------|
 | Zeitraum | Erster und letzter Startzeitpunkt der gefilterten Läufe |
-| Geräte (Seriennummern) | Anzahl verschiedener Seriennummern |
+| Geräte (Seriennummern) | Anzahl verschiedener Seriennummern, für jedes Projekt getrennt gezählt |
 | Erstausbeute | Anteil der Geräte, deren **erster** Lauf bestanden hat (First Pass Yield) |
 | Endausbeute | Anteil der Geräte, deren **letzter** Lauf bestanden hat, also nach Nacharbeit und Nachtests |
 | Mittlere Testdauer | Durchschnittliche Dauer eines Laufs |
 
-Geräte werden an ihrer Seriennummer unterschieden (Groß-/Kleinschreibung und Leerzeichen am Rand werden ignoriert); Läufe ohne Seriennummer zählen für die Ausbeute, aber nicht für die Gerätekennzahlen.
+Geräte werden an Projekt und Seriennummer unterschieden (Groß-/Kleinschreibung und Leerzeichen am Rand werden ignoriert), `001` von zwei Produkten zählt also als zwei Geräte; Läufe ohne Seriennummer zählen für die Ausbeute, aber nicht für die Gerätekennzahlen.
+
+Erst- und Endausbeute setzen alle Läufe eines Geräts voraus. Mit dem Filter *Bestanden* oder *Fehlgeschlagen* steht dort deshalb **–**, mit *Letzter Lauf je Gerät* nur bei der Erstausbeute.
 
 **Läufe und Ausbeute pro Tag** zeigt die bestandenen (grün) und fehlgeschlagenen (rot) Läufe jedes Tages als Balken und die Ausbeute des Tages als Linie an der rechten Achse. Tage ohne Läufe werden ausgelassen. Gibt es an mehr als 60 Tagen Läufe, werden sie nach Kalenderwochen zusammengefasst. Zeigen Sie auf einen Balken, um die Zahlen des Tages zu sehen.
 
@@ -71,7 +73,7 @@ Geräte werden an ihrer Seriennummer unterschieden (Groß-/Kleinschreibung und L
 
 ![ATLab Analyzer, Registerkarte Schritte](images/Analyzer_Steps_de.png)
 
-Die Tabelle zeigt jeden Schritt über alle gefilterten Läufe. Schritte werden über ihre Schritt-ID zugeordnet, sodass Umbenennen oder Umnummerieren eines Schritts im Projekt seine Historie nicht aufteilt. Name, Nummer und Grenzwerte stammen aus dem neuesten Lauf; ein ⚠ am Ende der Zeile bedeutet, dass sich die Grenzwerte zwischen den Läufen geändert haben; die Statistik verwendet dann die Grenzwerte des neuesten Laufs. Ein Klick auf eine Spaltenüberschrift sortiert.
+Die Tabelle zeigt jeden Schritt über alle gefilterten Läufe. Schritte werden über Projekt und Schritt-ID zugeordnet, sodass Umbenennen oder Umnummerieren eines Schritts im Projekt seine Historie nicht aufteilt. Ein unter anderem Namen gespeichertes Projekt wird getrennt ausgewertet, obwohl seine Schritte dieselben IDs haben; das gilt auch, wenn Sie die Projektdatei umbenennen. Name, Nummer und Grenzwerte stammen aus dem neuesten Lauf; ein ⚠ am Ende der Zeile bedeutet, dass sich die Grenzwerte oder die Einheit zwischen den Läufen geändert haben; die Statistik verwendet dann die Grenzwerte des neuesten Laufs und nur die Werte in dessen Einheit. Ein Klick auf eine Spaltenüberschrift sortiert.
 
 | Spalte | Bedeutung |
 |--------|-----------|
@@ -98,7 +100,7 @@ Das Histogramm zeigt, wie oft jeder Wertebereich gemessen wurde, mit den Grenzwe
 | **Normalverteilung** | Normalverteilung mit gleichem Mittelwert und gleicher Standardabweichung. Wird nicht gezeichnet bei Werten mit zehn oder weniger verschiedenen Werten (Zählwerte, Ja/Nein-Bestätigungen). |
 | **Grenzwerte zeigen** | Aus: Die Achse umfasst nur die Messwerte, nützlich bei weit entfernten Grenzwerten |
 
-Zeigen Sie auf einen Balken, um Bereich und Anzahl zu sehen.
+Zeigen Sie auf einen Balken, um Bereich und Anzahl zu sehen. Ein Wert genau auf der Grenze zweier Klassen zählt zur oberen.
 
 ### Trend
 
@@ -119,7 +121,7 @@ Nach dem Zoomen passt sich die andere Achse an die sichtbaren Werte an. Die Ausw
 
 ### Kennzahlen
 
-Das Feld rechts zeigt Modul, Grenzwerte, ausgeführte/bestandene/fehlgeschlagene Ausführungen, Fehlerrate, Mittelwert, Median, Standardabweichung, Minimum und Maximum, Spannweite, Cp und Cpk des ausgewählten Schritts, und bei Schritten mit ungültigen Ergebnissen deren Anzahl nach Status (z. B. `10 (NACK 7, Timeout 3)`).
+Das Feld rechts zeigt Projekt, Modul, Grenzwerte, ausgeführte/bestandene/fehlgeschlagene Ausführungen, Fehlerrate, Mittelwert, Median, Standardabweichung, Minimum und Maximum, Spannweite, Cp und Cpk des ausgewählten Schritts, und bei Schritten mit ungültigen Ergebnissen deren Anzahl nach Status (z. B. `10 (NACK 7, Timeout 3)`).
 
 ## Registerkarte Läufe
 
@@ -137,13 +139,13 @@ Die linke Tabelle listet die gefilterten Läufe, neueste zuerst, mit Startzeit, 
 | **Laufliste** | Eine Zeile pro Lauf mit den Spalten der Registerkarte Läufe |
 | **Ausgewählter Schritt (alle Läufe)** | Eine Zeile pro Ausführung des ausgewählten Schritts: Startzeit, Seriennummer, Laufergebnis, Grenzwerte, Wert, Einheit, Abweichung, Ergebnis, Details, Bediener, Station |
 | **Ausgewählter Lauf (alle Schritte)** | Die Schritte des ausgewählten Laufs mit denselben Spalten wie die CSV-Datendatei von ATLab |
-| **Alle Werte (eine Zeile pro Lauf)** | Eine Zeile pro Lauf und eine Spalte pro Schritt mit dem Messwert, für Auswertungen in Excel oder Statistikprogrammen. Ein Schritt ohne Wert zeigt seinen Status (z. B. `Timeout`), ein vom Lauf nicht ausgeführter Schritt bleibt leer. Hat ein Lauf einen Schritt mehrmals ausgeführt, bekommt er eine Spalte pro Ausführung, alle mit dem Namen des Schritts. |
+| **Alle Werte (eine Zeile pro Lauf)** | Eine Zeile pro Lauf und eine Spalte pro Schritt mit dem Messwert, für Auswertungen in Excel oder Statistikprogrammen. Ein Schritt ohne Wert zeigt seinen Status (z. B. `Timeout`), ein vom Lauf nicht ausgeführter Schritt bleibt leer. Hat ein Lauf einen Schritt mehrmals ausgeführt, bekommt er eine Spalte pro Ausführung, alle mit dem Namen des Schritts. Bei Läufen mehrerer Projekte steht das Projekt mit im Spaltennamen. |
 
 Alle Exporte berücksichtigen die Filter. Wie die CSV-Datendatei von ATLab sind es tabulatorgetrennte UTF-8-Dateien mit Zahlen in einfacher Schreibweise, mit `.` als Dezimaltrennzeichen und ohne SI-Präfix (`0.005` für 5 mV). Spaltenüberschriften sind englisch.
 
 ## Werte und Einheiten
 
-Werte werden wie in ATLab mit SI-Präfix angezeigt (`0.0047` V als `4,7mV`). Eine in ATLab in geschweiften Klammern geschriebene Einheit, z. B. `{°C}` oder `{rpm}`, wird ohne Präfix angezeigt.
+Werte werden wie in ATLab mit SI-Präfix angezeigt (`0.0047` V als `4,7mV`). Eine in ATLab in geschweiften Klammern geschriebene Einheit, z. B. `{°C}` oder `{rpm}`, wird ohne Präfix angezeigt. Es werden mehr Stellen angezeigt, wenn das Runden täuschen würde: Ein Wert knapp außerhalb eines Grenzwerts erscheint nicht als der Grenzwert, und wenige Fehler in vielen Läufen nicht als 0 % Fehlerrate oder 100 % Ausbeute.
 
 ## Sprache, Farbschema und Info
 

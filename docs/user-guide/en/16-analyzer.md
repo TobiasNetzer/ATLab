@@ -30,7 +30,7 @@ A run that is in several files, e.g. in its JSON file and in the database, is co
 
 A database can be opened while ATLab is running tests and adding runs to it.
 
-Other JSON files (e.g. settings files), databases of other programs and damaged files are skipped. The status bar shows how many files were read and skipped; click **… file(s) skipped** for the list with the reason for every file.
+Other JSON files (e.g. settings files), databases of other programs, damaged files and folders without access are skipped. The status bar shows how many files were read and skipped; click **… file(s) skipped** for the list with the reason for every file.
 
 ## Filters
 
@@ -42,7 +42,7 @@ The filter bar applies to all tabs and to every export:
 | **All / Passed / Failed** | Overall result of the run |
 | Project | Runs of one project |
 | **From / To** | Start date of the run; *To* includes the whole day |
-| **Latest run per device** | Only the newest run of every serial number, applied after the other filters (e.g. together with *Passed*: the last passed run of every device). Runs without serial number are kept. |
+| **Latest run per device** | Only the newest run of every device (serial number within a project), applied after the other filters (e.g. together with *Passed*: the last passed run of every device). Runs without serial number are kept. |
 | **Exclude simulator** | Hides runs executed in simulator mode |
 
 The funnel button resets all filters.
@@ -56,12 +56,14 @@ The cards at the top show the number of runs, passed and failed runs, the **yiel
 | Figure | Meaning |
 |--------|---------|
 | Period | First and last start time of the filtered runs |
-| Devices (serial numbers) | Number of different serial numbers |
+| Devices (serial numbers) | Number of different serial numbers, counted separately for every project |
 | First pass yield | Share of devices whose **first** run passed |
 | Final yield | Share of devices whose **last** run passed, i.e. after rework and retests |
 | Mean test time | Average duration of a run |
 
-Devices are told apart by their serial number (case and surrounding spaces are ignored); runs without serial number count for the yield but not for the device figures.
+Devices are told apart by project and serial number (case and surrounding spaces are ignored), so `001` of two products counts as two devices; runs without serial number count for the yield but not for the device figures.
+
+Both device yields need all runs of a device. With the filter *Passed* or *Failed* they show **–**, with *Latest run per device* only the first pass yield does.
 
 **Runs and yield per day** shows the passed (green) and failed (red) runs of every day as bars and the yield of the day as a line on the right axis. Days without runs are left out. If there are runs on more than 60 days, they are grouped by week. Point at a bar to see the numbers of that day.
 
@@ -71,7 +73,7 @@ Devices are told apart by their serial number (case and surrounding spaces are i
 
 ![ATLab Analyzer, Steps tab](images/Analyzer_Steps_en.png)
 
-The table shows every step across all filtered runs. Steps are matched by their step ID, so renaming or renumbering a step in the project does not split its history. Name, number and limits are taken from the newest run; a ⚠ at the end of the row means the limits changed between runs; the statistics then use the limits of the newest run. Click a column header to sort.
+The table shows every step across all filtered runs. Steps are matched by project and step ID, so renaming or renumbering a step in the project does not split its history. A project saved under another name is evaluated separately, even though its steps have the same IDs; this also applies after renaming the project file. Name, number and limits are taken from the newest run; a ⚠ at the end of the row means the limits or the unit changed between runs; the statistics then use the limits of the newest run and only the values in its unit. Click a column header to sort.
 
 | Column | Meaning |
 |--------|---------|
@@ -98,7 +100,7 @@ The histogram shows how often each range of values was measured, with the limits
 | **Normal curve** | Normal distribution with the same mean and standard deviation. Not drawn for values that take ten or fewer different values (counts, yes/no confirmations). |
 | **Show limits** | Off: the axis covers only the measured values, useful when the limits are far away |
 
-Point at a bar to see its range and count.
+Point at a bar to see its range and count. A value on the edge between two bins belongs to the upper one.
 
 ### Trend
 
@@ -119,7 +121,7 @@ After zooming, the other axis fits itself to the visible values. Selecting anoth
 
 ### Figures
 
-The panel on the right lists module, limits, executed/passed/failed executions, fail rate, mean, median, standard deviation, minimum and maximum, range, Cp and Cpk of the selected step, and for steps with invalid results their number by status (e.g. `10 (NACK 7, Timeout 3)`).
+The panel on the right lists project, module, limits, executed/passed/failed executions, fail rate, mean, median, standard deviation, minimum and maximum, range, Cp and Cpk of the selected step, and for steps with invalid results their number by status (e.g. `10 (NACK 7, Timeout 3)`).
 
 ## Runs tab
 
@@ -137,13 +139,13 @@ The left table lists the filtered runs, newest first, with start time, serial nu
 | **Run list** | One row per run with the columns of the Runs tab |
 | **Selected step (all runs)** | One row per execution of the selected step: start time, serial number, run result, limits, value, unit, deviation, result, details, operator, station |
 | **Selected run (all steps)** | The steps of the selected run with the same columns as ATLab's CSV data file |
-| **All values (one row per run)** | One row per run and one column per step with the measured value, for analyses in Excel or statistics tools. A step without value shows its status (e.g. `Timeout`), a step the run did not execute stays empty. A step that a run executed several times gets one column per execution, all with the step's name. |
+| **All values (one row per run)** | One row per run and one column per step with the measured value, for analyses in Excel or statistics tools. A step without value shows its status (e.g. `Timeout`), a step the run did not execute stays empty. A step that a run executed several times gets one column per execution, all with the step's name. With runs of several projects, the project is part of the column name. |
 
 All exports follow the filters. Like ATLab's CSV data file, they are tab-separated UTF-8 files with numbers in plain notation with `.` as decimal separator and without SI prefix (`0.005` for 5 mV).
 
 ## Values and units
 
-Values are shown with an SI prefix like in ATLab (`0.0047` V as `4.7mV`). A unit written in braces in ATLab, e.g. `{°C}` or `{rpm}`, is shown without prefix.
+Values are shown with an SI prefix like in ATLab (`0.0047` V as `4.7mV`). A unit written in braces in ATLab, e.g. `{°C}` or `{rpm}`, is shown without prefix. More digits are shown where rounding would mislead: a value just outside a limit is not shown as the limit, and a few failures in many runs not as 0 % fail rate or 100 % yield.
 
 ## Language, theme and about
 

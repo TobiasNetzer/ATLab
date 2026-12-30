@@ -71,16 +71,7 @@ public static class ResultFileLoader
         {
             if (Directory.Exists(path))
             {
-                try
-                {
-                    foreach (var pattern in FolderPatterns)
-                        foreach (var file in Directory.EnumerateFiles(path, pattern, SearchOption.AllDirectories))
-                            files.Add(Path.GetFullPath(file));
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    errors.Add(new LoadError(path, ex.Message));
-                }
+                AddFolder(new DirectoryInfo(Path.GetFullPath(path)), files, errors);
             }
             else if (File.Exists(path))
             {
@@ -93,5 +84,34 @@ public static class ResultFileLoader
         }
 
         return files.ToList();
+    }
+
+    /// <summary>Adds the files in the folder and below it. A folder that cannot be read does not stop the others.</summary>
+    private static void AddFolder(DirectoryInfo root, HashSet<string> files, List<LoadError> errors)
+    {
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pending = new Stack<DirectoryInfo>([root]);
+
+        while (pending.TryPop(out var folder))
+        {
+            try
+            {
+                // Links can point back to a folder above them
+                var target = folder.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? folder.FullName;
+                if (!visited.Add(Path.TrimEndingDirectorySeparator(target)))
+                    continue;
+
+                foreach (var pattern in FolderPatterns)
+                    foreach (var file in folder.EnumerateFiles(pattern))
+                        files.Add(file.FullName);
+
+                foreach (var subfolder in folder.EnumerateDirectories())
+                    pending.Push(subfolder);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                errors.Add(new LoadError(folder.FullName, ex.Message));
+            }
+        }
     }
 }

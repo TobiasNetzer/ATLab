@@ -148,7 +148,7 @@ public sealed class HistogramChart : ChartBase
             var bin = bins[hovered];
             var share = (double)bin.Count / _statistics.Count;
             DrawInfo(context, Localizer.Format("Chart_BinInfo",
-                ValueFormatter.Format(bin.Lower, Unit), ValueFormatter.Format(bin.Upper, Unit), bin.Count, share.ToString("P1")), plot);
+                ValueFormatter.Format(bin.Lower, Unit), ValueFormatter.Format(bin.Upper, Unit), bin.Count, ValueFormatter.Percent(share)), plot);
         }
         else
         {

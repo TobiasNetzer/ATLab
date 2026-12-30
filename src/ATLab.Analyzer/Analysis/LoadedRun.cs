@@ -34,6 +34,10 @@ public sealed class LoadedRun
     public TestRunMode RunMode => File.Run.RunMode;
     public int? LoopIndex => File.Run.LoopIndex;
     public string? ProjectName => File.Project.Name;
+
+    /// <summary>Equal for all runs of one project.</summary>
+    public string ProjectKey => (ProjectName ?? string.Empty).Trim().ToUpperInvariant();
+
     public string? DeviceName => File.DeviceUnderTest.DeviceName;
     public string? Variant => File.DeviceUnderTest.Variant;
     public string? Revision => File.DeviceUnderTest.Revision;

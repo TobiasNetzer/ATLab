@@ -22,7 +22,7 @@ public sealed record RunSummary(
     public double? Yield => Runs == 0 ? null : (double)Passed / Runs;
 
     /// <remarks>
-    /// Devices are told apart by serial number. First pass yield counts devices whose first run passed, final yield
+    /// Devices are told apart by project and serial number, as different products can use the same numbers. First pass yield counts devices whose first run passed, final yield
     /// devices whose last run passed; runs without serial number are not part of either.
     /// </remarks>
     public static RunSummary Compute(IReadOnlyCollection<LoadedRun> runs)
@@ -34,7 +34,7 @@ public sealed record RunSummary(
 
         var devices = runs
             .Where(r => !string.IsNullOrWhiteSpace(r.SerialNumber))
-            .GroupBy(r => r.SerialNumber!.Trim(), StringComparer.OrdinalIgnoreCase)
+            .GroupBy(DeviceKey)
             .Select(g => g.OrderBy(r => r.StartTime).ToList())
             .ToList();
 
@@ -57,14 +57,17 @@ public sealed record RunSummary(
             runs.Max(r => r.StartTime));
     }
 
-    /// <summary>The newest run of every serial number; runs without serial number are kept.</summary>
+    private static (string Project, string SerialNumber) DeviceKey(LoadedRun run) =>
+        (run.ProjectKey, run.SerialNumber!.Trim().ToUpperInvariant());
+
+    /// <summary>The newest run of every device; runs without serial number are kept.</summary>
     public static IEnumerable<LoadedRun> LatestPerDevice(IEnumerable<LoadedRun> runs)
     {
         var list = runs.ToList();
 
         var latest = list
             .Where(r => !string.IsNullOrWhiteSpace(r.SerialNumber))
-            .GroupBy(r => r.SerialNumber!.Trim(), StringComparer.OrdinalIgnoreCase)
+            .GroupBy(DeviceKey)
             .Select(g => g.MaxBy(r => r.StartTime)!)
             .ToHashSet();
 

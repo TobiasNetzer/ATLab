@@ -20,6 +20,10 @@ public class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         QuestPDF.Settings.License = LicenseType.Community;
+        // Characters the font of the build sheet lacks, e.g. Chinese ones, come from the system; one that is missing there
+        // too must not prevent the build sheet
+        QuestPDF.Settings.UseSystemFonts = true;
+        QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
 
         // The board view of ATLab.Pcb shows its texts in the language of the Fixture Designer
         BoardTexts.Lookup = key => Localizer.Get(key) is { } text && !text.StartsWith('[') ? text : null;

@@ -75,9 +75,19 @@ public sealed record Histogram(IReadOnlyList<HistogramBin> Bins, double BinWidth
         var resolution = DetectResolution(data);
         var (start, width) = Layout(data, settings, resolution);
 
-        var count = Math.Max(1, (int)Math.Ceiling((max - start) / width - 1e-9));
-        if (start + count * width < max - width * 1e-9)
-            count++;
+        int count;
+        if (settings.Rule == BinRule.Width && settings.Width > 0)
+        {
+            // A bin starts at its lower edge, so a largest value on an edge gets its own bin instead of joining the one before
+            count = (int)Math.Floor((max - start) / width + 1e-9) + 1;
+        }
+        else
+        {
+            count = Math.Max(1, (int)Math.Ceiling((max - start) / width - 1e-9));
+            if (start + count * width < max - width * 1e-9)
+                count++;
+        }
+
         count = Math.Min(count, MaxBins);
 
         var counts = new int[count];
@@ -107,8 +117,8 @@ public sealed record Histogram(IReadOnlyList<HistogramBin> Bins, double BinWidth
 
             case BinRule.Width when settings.Width > 0:
             {
-                // Edges on multiples of the width, e.g. 4.95, 5.00, 5.05 V
-                var width = Math.Max(settings.Width, range / MaxBins);
+                // Edges on multiples of the width, e.g. 4.95, 5.00, 5.05 V, so up to two bins more than the range needs
+                var width = Math.Max(settings.Width, range / (MaxBins - 2));
                 return (Math.Floor(min / width) * width, width);
             }
 

@@ -115,7 +115,14 @@ public partial class MainWindowViewModel : ObservableObject
     // ----- Results of the filtered runs -----
 
     [ObservableProperty] private IReadOnlyList<LoadedRun> _runs = [];
-    [ObservableProperty] private RunSummary _summary = RunSummary.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(YieldText), nameof(FirstPassYieldText))]
+    private RunSummary _summary = RunSummary.Empty;
+
+    public string YieldText => PercentText(Summary.Yield);
+    public string FirstPassYieldText => PercentText(Summary.FirstPassYield);
+    private static string PercentText(double? share) => share is { } s ? ValueFormatter.Percent(s) : "–";
+
     [ObservableProperty] private IReadOnlyList<StepRow> _steps = [];
     [ObservableProperty] private IReadOnlyList<StepRow> _topFailures = [];
     [ObservableProperty] private IReadOnlyList<Fact> _summaryFacts = [];
@@ -255,9 +262,8 @@ public partial class MainWindowViewModel : ObservableObject
             return;
         }
 
-        var measured = value.Series.Samples.Where(s => s.IsMeasured).ToList();
-        SelectedStepValues = measured.Select(s => s.Result.Value!.Value).ToList();
-        SelectedStepTrend = measured
+        SelectedStepValues = value.Series.Values;
+        SelectedStepTrend = value.Series.Measured
             .Select(s => new TrendPoint(
                 s.Result.Value!.Value,
                 s.IsPassed,
@@ -332,9 +338,8 @@ public partial class MainWindowViewModel : ObservableObject
         _suspendFilters = false;
 
         RefreshProjects();
-        SummaryFacts = BuildSummaryFacts(Summary);
+        ApplyFilters();
         OnSelectedRunChanged(SelectedRun);
-        OnSelectedStepChanged(SelectedStep);
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(LoadErrorsText));
     }
@@ -452,8 +457,8 @@ public partial class MainWindowViewModel : ObservableObject
 
             _importedRuns = _runsByPath.Values.SelectMany(r => r).DistinctBy(r => r.Identity).ToList();
 
-            // Errors of files that now loaded are outdated
-            _errors.RemoveAll(e => _runsByPath.ContainsKey(e.FilePath) || result.Errors.Any(n => n.FilePath == e.FilePath));
+            // Everything in the opened paths was read again, so earlier errors there are outdated
+            _errors.RemoveAll(e => result.Files.Any(f => IsSameOrBelow(e.FilePath, f.FilePath)) || paths.Any(p => IsSameOrBelow(e.FilePath, p)));
             _errors.AddRange(result.Errors);
 
             LoadedRunCount = _importedRuns.Count;
@@ -474,6 +479,12 @@ public partial class MainWindowViewModel : ObservableObject
         OnLoadErrorsChanged();
         RefreshProjects();
         ApplyFilters();
+    }
+
+    private static bool IsSameOrBelow(string path, string root)
+    {
+        var relative = Path.GetRelativePath(root, path);
+        return relative == "." || !Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar);
     }
 
     private void OnLoadErrorsChanged() => LoadErrors = _errors.ToList();
@@ -541,10 +552,15 @@ public partial class MainWindowViewModel : ObservableObject
 
         var runs = Filter(_importedRuns).OrderByDescending(r => r.StartTime).ToList();
         var selectedRun = SelectedRun;
-        var selectedStepId = SelectedStep?.StepId;
+        var selectedStep = SelectedStep?.Key;
 
         Runs = runs;
         Summary = RunSummary.Compute(runs);
+        // Without all runs of a device, its first (or last) result is unknown
+        if (ResultFilter != ResultFilter.All)
+            Summary = Summary with { FirstPassYield = null, FinalYield = null };
+        else if (LatestPerDevice)
+            Summary = Summary with { FirstPassYield = null };
         SummaryFacts = BuildSummaryFacts(Summary);
         YieldHistory = Analysis.YieldHistory.Build(runs);
 
@@ -553,13 +569,18 @@ public partial class MainWindowViewModel : ObservableObject
 
         var failures = steps.Where(s => s.Failed > 0).OrderByDescending(s => s.Failed).ThenBy(s => s.Name).Take(10).ToList();
         var maxFailures = failures.Count > 0 ? failures[0].Failed : 1;
+        var hasProjects = steps.Select(s => s.Key.Project).Distinct().Count() > 1;
         foreach (var row in failures)
+        {
             row.FailShareOfMax = (double)row.Failed / maxFailures;
+            row.Location = hasProjects ? $"{row.Project} · {row.Module}" : row.Module;
+        }
+
         TopFailures = failures;
 
         // Keep the selection when it is still part of the filtered data
         SelectedRun = selectedRun is not null && runs.Contains(selectedRun) ? selectedRun : runs.FirstOrDefault();
-        SelectedStep = steps.FirstOrDefault(s => s.StepId == selectedStepId)
+        SelectedStep = steps.FirstOrDefault(s => s.Key == selectedStep)
                        ?? steps.FirstOrDefault(s => s.Series.HasValues)
                        ?? steps.FirstOrDefault();
     }
@@ -573,8 +594,8 @@ public partial class MainWindowViewModel : ObservableObject
         [
             new(Localizer.Get("Fact_Period"), $"{s.From!.Value.LocalDateTime:yyyy-MM-dd HH:mm} – {s.To!.Value.LocalDateTime:yyyy-MM-dd HH:mm}"),
             new(Localizer.Get("Fact_Devices"), s.Devices.ToString(CultureInfo.CurrentCulture)),
-            new(Localizer.Get("Fact_FirstPassYield"), s.FirstPassYield?.ToString("P1") ?? "–"),
-            new(Localizer.Get("Fact_FinalYield"), s.FinalYield?.ToString("P1") ?? "–"),
+            new(Localizer.Get("Fact_FirstPassYield"), PercentText(s.FirstPassYield)),
+            new(Localizer.Get("Fact_FinalYield"), PercentText(s.FinalYield)),
             new(Localizer.Get("Fact_MeanTestTime"), s.MeanDurationSeconds is { } d ? FormatDuration(d) : "–")
         ];
     }
@@ -587,6 +608,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         var facts = new List<Fact>
         {
+            new(Localizer.Get("Fact_Project"), s.Project.Length > 0 ? s.Project : "–"),
             new(Localizer.Get("Fact_Module"), s.Module),
             new(Localizer.Get("Fact_Limits"),
                 $"{Limit(row.LowerLimitText)} … {Limit(row.UpperLimitText)}" + (s.LimitsChanged ? "  " + Localizer.Get("Fact_LimitsChanged") : "")),
@@ -611,7 +633,7 @@ public partial class MainWindowViewModel : ObservableObject
             facts.Add(new(Localizer.Get("Fact_Mean"), ValueFormatter.Format(st.Mean, unit)));
             facts.Add(new(Localizer.Get("Fact_Median"), ValueFormatter.Format(st.Median, unit)));
             facts.Add(new(Localizer.Get("Fact_StdDev"), st.StdDev is { } sd ? ValueFormatter.Format(sd, unit) : "–"));
-            facts.Add(new(Localizer.Get("Fact_MinMax"), $"{ValueFormatter.Format(st.Min, unit)} / {ValueFormatter.Format(st.Max, unit)}"));
+            facts.Add(new(Localizer.Get("Fact_MinMax"), $"{row.MinText} / {row.MaxText}"));
             facts.Add(new(Localizer.Get("Fact_Range"), ValueFormatter.Format(st.Range, unit)));
             facts.Add(new(Localizer.Get("Fact_CpCpk"), $"{st.Cp?.ToString("0.00") ?? "–"} / {st.Cpk?.ToString("0.00") ?? "–"}"));
         }

@@ -187,10 +187,10 @@ public abstract class ChartBase : Control
         var height = Math.Abs(end.Y - start.Y);
 
         // A click without dragging does not zoom
-        if (width >= 6)
-            XView = Ordered(DataX(start.X), DataX(end.X));
-        if (CanZoomY && height >= 6)
-            YView = Ordered(DataY(start.Y), DataY(end.Y));
+        if (width >= 6 && Ordered(DataX(start.X), DataX(end.X)) is { } x && IsZoomable(x, _fullX))
+            XView = x;
+        if (CanZoomY && height >= 6 && Ordered(DataY(start.Y), DataY(end.Y)) is { } y && IsZoomable(y, _fullY))
+            YView = y;
 
         InvalidateVisual();
     }
@@ -220,13 +220,20 @@ public abstract class ChartBase : Control
         InvalidateVisual();
     }
 
-    /// <returns>Null when zoomed out to the whole range again.</returns>
+    /// <summary>False for a range so small that its ends and ticks can no longer be told apart.</summary>
+    private static bool IsZoomable((double Min, double Max) range, (double Min, double Max) full) =>
+        range.Max - range.Min >= Math.Max((full.Max - full.Min) * 1e-6, Math.Max(Math.Abs(range.Min), Math.Abs(range.Max)) * 1e-12);
+
+    /// <returns>Null when zoomed out to the whole range again, the current range when it cannot be zoomed in further.</returns>
     internal static (double, double)? ZoomAround(double center, (double Min, double Max) current, (double Min, double Max) full,
         double factor)
     {
         var min = center - (center - current.Min) * factor;
         var max = center + (current.Max - center) * factor;
-        return max - min >= full.Max - full.Min ? null : (min, max);
+        if (max - min >= full.Max - full.Min)
+            return null;
+
+        return factor < 1 && !IsZoomable((min, max), full) ? current : (min, max);
     }
 
     internal static (double, double)? Ordered(double a, double b) => a == b ? null : (Math.Min(a, b), Math.Max(a, b));
@@ -345,9 +352,14 @@ public abstract class ChartBase : Control
             _ => magnitude
         };
 
-        var first = Math.Ceiling(min / step) * step;
-        for (var v = first; v <= max + step * 1e-9; v += step)
+        // Counted, not added up: adding a step below the resolution of the numbers would never reach the end
+        var first = Math.Ceiling(min / step);
+        var count = (int)Math.Min(Math.Floor(max / step + 1e-9) - first + 1, 1000);
+        for (var i = 0; i < count; i++)
+        {
+            var v = (first + i) * step;
             ticks.Add(Math.Abs(v) < step * 1e-9 ? 0 : v);
+        }
 
         return (ticks, step);
     }

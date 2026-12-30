@@ -25,14 +25,16 @@ public sealed record DescriptiveStatistics(
 
         var sorted = values.Order().ToArray();
         var n = sorted.Length;
-        var mean = sorted.Average();
+        // Equal values have no spread; the rounding error of the sums would give a tiny one and a huge Cpk
+        var isConstant = sorted[0] == sorted[^1];
+        var mean = isConstant ? sorted[0] : sorted.Average();
 
         // Sample standard deviation; undefined for a single value
         double? stdDev = null;
         if (n > 1)
         {
             var sumSquares = sorted.Sum(v => (v - mean) * (v - mean));
-            stdDev = Math.Sqrt(sumSquares / (n - 1));
+            stdDev = isConstant ? 0 : Math.Sqrt(sumSquares / (n - 1));
         }
 
         var median = n % 2 == 1

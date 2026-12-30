@@ -76,7 +76,7 @@
     <value>Latest run per device</value>
   </data>
   <data name="ToolTip_LatestPerDevice" xml:space="preserve">
-    <value>Only the newest run of every serial number (after the other filters)</value>
+    <value>Only the newest run of every serial number in a project (after the other filters)</value>
   </data>
   <data name="Filter_ExcludeSimulator" xml:space="preserve">
     <value>Exclude simulator</value>
@@ -118,7 +118,7 @@
     <value>First pass yield (devices)</value>
   </data>
   <data name="ToolTip_FirstPassYield" xml:space="preserve">
-    <value>Share of serial numbers whose first run passed</value>
+    <value>Share of devices whose first run passed. Not available with a result filter or Latest run per device.</value>
   </data>
   <data name="Header_Summary" xml:space="preserve">
     <value>Summary</value>
@@ -193,7 +193,7 @@
     <value>Invalid</value>
   </data>
   <data name="ToolTip_LimitsChanged" xml:space="preserve">
-    <value>The limits changed between runs; the statistics use the limits of the newest run.</value>
+    <value>The limits or the unit changed between runs; the statistics use those of the newest run.</value>
   </data>
   <data name="Header_Histogram" xml:space="preserve">
     <value>Histogram</value>

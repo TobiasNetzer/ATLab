@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -56,5 +57,11 @@ public static class TestResultJson
         if (file.FormatVersion > TestResultFile.CurrentFormatVersion)
             throw new InvalidDataException(
                 $"Format version {file.FormatVersion} is newer than the supported version {TestResultFile.CurrentFormatVersion}.");
+
+        // "required" only demands that the entries exist, they can still be null
+        if (file.Run is null || file.Project is null || file.DeviceUnderTest is null || file.TestHardware is null ||
+            file.Steps is null || file.TestEquipment is null || file.TestEquipment.Any(e => e?.Name is null) ||
+            file.Steps.Any(s => s?.StepId is null || s.ModuleId is null || s.Module is null || s.Name is null || s.Unit is null))
+            throw new InvalidDataException("The file is incomplete.");
     }
 }

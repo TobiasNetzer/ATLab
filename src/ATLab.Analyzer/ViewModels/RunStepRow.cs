@@ -12,7 +12,7 @@ public sealed class RunStepRow
     {
         Step = step;
         ValueText = step.Status == TestValueStatus.Measured
-            ? ValueFormatter.Format(step.Value, step.Unit)
+            ? ValueFormatter.FormatResult(step.Value, step.Unit, step.LowerLimit, step.UpperLimit)
             : step.Status == TestValueStatus.NoValue ? string.Empty : Localizer.Enum(step.Status);
         LowerLimitText = ValueFormatter.Format(step.LowerLimit, step.Unit);
         UpperLimitText = ValueFormatter.Format(step.UpperLimit, step.Unit);
@@ -26,6 +26,8 @@ public sealed class RunStepRow
     public string Name => Step.Name;
     public double? Value => Step.Value;
     public string ValueText { get; }
+    public double? LowerLimit => Step.LowerLimit;
+    public double? UpperLimit => Step.UpperLimit;
     public string LowerLimitText { get; }
     public string UpperLimitText { get; }
     public string DeviationText { get; }

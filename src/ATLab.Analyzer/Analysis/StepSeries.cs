@@ -12,15 +12,21 @@ public sealed record StepSample(LoadedRun Run, TestStepResult Result)
     public bool IsMeasured => Result.Status == TestValueStatus.Measured && Result.Value is { } v && double.IsFinite(v);
 }
 
+/// <summary>Identifies a step across the runs.</summary>
+/// <param name="Project">See <see cref="LoadedRun.ProjectKey"/>.</param>
+public readonly record struct StepKey(string Project, string StepId);
+
 /// <summary>
-/// All results of one step across the imported runs. Steps are matched by their stable step ID, so renaming or
-/// renumbering a step in the project does not split its history.
+/// All results of one step across the imported runs. Steps are matched by project and by their stable step ID, so renaming
+/// or renumbering a step does not split its history. A project saved under another name keeps the step IDs, but usually
+/// tests another product, so its steps are kept apart.
 /// </summary>
 public sealed class StepSeries
 {
-    private StepSeries(string stepId, IReadOnlyList<StepSample> samples)
+    private StepSeries(StepKey key, IReadOnlyList<StepSample> samples)
     {
-        StepId = stepId;
+        Key = key;
+        Project = samples[^1].Run.ProjectName ?? string.Empty;
         Samples = samples;
 
         // Name, number and limits as in the newest run, older runs may have used other values
@@ -33,16 +39,24 @@ public sealed class StepSeries
         LowerLimit = latest.LowerLimit;
         UpperLimit = latest.UpperLimit;
 
-        LimitsChanged = samples.Any(s => s.Result.LowerLimit != LowerLimit || s.Result.UpperLimit != UpperLimit);
+        LimitsChanged = samples.Any(s =>
+            s.Result.LowerLimit != LowerLimit || s.Result.UpperLimit != UpperLimit || !HasNewestUnit(s));
 
         Executed = samples.Count;
         Failed = samples.Count(s => !s.IsPassed);
-        Values = samples.Where(s => s.IsMeasured).Select(s => s.Result.Value!.Value).ToArray();
+        Measured = samples.Where(s => s.IsMeasured && HasNewestUnit(s)).ToArray();
+        Values = Measured.Select(s => s.Result.Value!.Value).ToArray();
         Invalid = samples.Count(s => s.Result.Status is not (TestValueStatus.Measured or TestValueStatus.NoValue));
         Statistics = DescriptiveStatistics.Compute(Values, LowerLimit, UpperLimit);
     }
 
-    public string StepId { get; }
+    // Values in another unit cannot be averaged with the others
+    private bool HasNewestUnit(StepSample sample) =>
+        ValueFormatter.DisplayUnit(sample.Result.Unit) == ValueFormatter.DisplayUnit(Unit);
+
+    public StepKey Key { get; }
+    public string StepId => Key.StepId;
+    public string Project { get; }
     public string ModuleId { get; }
     public string Module { get; }
     public int Number { get; }
@@ -51,13 +65,16 @@ public sealed class StepSeries
     public double? LowerLimit { get; }
     public double? UpperLimit { get; }
 
-    /// <summary>True if older runs used other limits than the newest run.</summary>
+    /// <summary>True if older runs used other limits or another unit than the newest run.</summary>
     public bool LimitsChanged { get; }
 
     /// <summary>Samples ordered by the start time of their run.</summary>
     public IReadOnlyList<StepSample> Samples { get; }
 
-    /// <summary>Measured values in the order of <see cref="Samples"/>.</summary>
+    /// <summary>The samples with a value in the unit of the newest run; only these are evaluated.</summary>
+    public IReadOnlyList<StepSample> Measured { get; }
+
+    /// <summary>The values of <see cref="Measured"/>.</summary>
     public IReadOnlyList<double> Values { get; }
 
     public int Executed { get; }
@@ -72,15 +89,15 @@ public sealed class StepSeries
     public bool HasValues => Values.Count > 0;
     public DescriptiveStatistics? Statistics { get; }
 
-    /// <summary>Groups the step results of the runs by step ID.</summary>
+    /// <summary>Groups the step results of the runs by project and step ID.</summary>
     /// <remarks>
     /// Steps are listed in the order of the newest run that contains them, steps that only older runs contain follow.
     /// </remarks>
     public static IReadOnlyList<StepSeries> Build(IEnumerable<LoadedRun> runs)
     {
         var chronological = runs.OrderBy(r => r.StartTime).ToList();
-        var samples = new Dictionary<string, List<StepSample>>(StringComparer.Ordinal);
-        var order = new Dictionary<string, (int Run, int Position)>(StringComparer.Ordinal);
+        var samples = new Dictionary<StepKey, List<StepSample>>();
+        var order = new Dictionary<StepKey, (int Run, int Position)>();
 
         for (var runIndex = 0; runIndex < chronological.Count; runIndex++)
         {
@@ -90,13 +107,14 @@ public sealed class StepSeries
             for (var position = 0; position < steps.Count; position++)
             {
                 var step = steps[position];
-                if (!samples.TryGetValue(step.StepId, out var list))
-                    samples[step.StepId] = list = [];
+                var key = new StepKey(run.ProjectKey, step.StepId);
+                if (!samples.TryGetValue(key, out var list))
+                    samples[key] = list = [];
 
                 list.Add(new StepSample(run, step));
 
                 // Newer runs win, so the order follows the newest run that contains the step
-                order[step.StepId] = (runIndex, position);
+                order[key] = (runIndex, position);
             }
         }
 

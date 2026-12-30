@@ -76,7 +76,7 @@
     <value>Letzter Lauf je Gerät</value>
   </data>
   <data name="ToolTip_LatestPerDevice" xml:space="preserve">
-    <value>Nur der neueste Lauf jeder Seriennummer (nach den anderen Filtern)</value>
+    <value>Nur der neueste Lauf jeder Seriennummer in einem Projekt (nach den anderen Filtern)</value>
   </data>
   <data name="Filter_ExcludeSimulator" xml:space="preserve">
     <value>Simulator ausblenden</value>
@@ -118,7 +118,7 @@
     <value>Erstausbeute (Geräte)</value>
   </data>
   <data name="ToolTip_FirstPassYield" xml:space="preserve">
-    <value>Anteil der Seriennummern, deren erster Lauf bestanden hat</value>
+    <value>Anteil der Geräte, deren erster Lauf bestanden hat. Nicht verfügbar mit Ergebnisfilter oder „Letzter Lauf je Gerät“.</value>
   </data>
   <data name="Header_Summary" xml:space="preserve">
     <value>Zusammenfassung</value>
@@ -193,7 +193,7 @@
     <value>Ungültig</value>
   </data>
   <data name="ToolTip_LimitsChanged" xml:space="preserve">
-    <value>Die Grenzwerte haben sich zwischen den Läufen geändert; die Statistik verwendet die Grenzwerte des neuesten Laufs.</value>
+    <value>Die Grenzwerte oder die Einheit haben sich zwischen den Läufen geändert; die Statistik verwendet die des neuesten Laufs.</value>
   </data>
   <data name="Header_Histogram" xml:space="preserve">
     <value>Histogramm</value>

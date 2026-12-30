@@ -23,11 +23,61 @@ public static class ValueFormatter
         if (value is not { } v || !double.IsFinite(v))
             return string.Empty;
 
-        culture ??= CultureInfo.CurrentCulture;
         unit ??= string.Empty;
+        var (factor, prefix) = Scale(v, unit);
+        return Round(v / factor, significantDigits, culture ?? CultureInfo.CurrentCulture) + prefix + DisplayUnit(unit);
+    }
 
+    /// <summary>
+    /// Like <see cref="Format"/>, with more digits if rounding would show a value outside the limits as one inside or
+    /// vice versa (3.30004 V with the limit 3.3 V).
+    /// </summary>
+    public static string FormatResult(double? value, string? unit, double? lowerLimit, double? upperLimit)
+    {
+        const int maxDigits = 15;
+
+        if (value is not { } v || !double.IsFinite(v))
+            return string.Empty;
+
+        var factor = Scale(v, unit ?? string.Empty).Factor;
+        var isWithin = IsWithin(v, lowerLimit, upperLimit);
+        var digits = 5;
+        while (digits < maxDigits)
+        {
+            var shown = double.Parse(Round(v / factor, digits, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture) * factor;
+            if (IsWithin(shown, lowerLimit, upperLimit) == isWithin)
+                break;
+            digits++;
+        }
+
+        return Format(v, unit, digits);
+    }
+
+    // The tolerance covers the rounding error of the scaling
+    private static bool IsWithin(double value, double? lowerLimit, double? upperLimit) =>
+        (lowerLimit is not { } l || value >= l - Math.Abs(l) * 1e-13) &&
+        (upperLimit is not { } u || value <= u + Math.Abs(u) * 1e-13);
+
+    /// <summary>A share as percentage, with more decimals if rounding would show it as 0 or 100 %.</summary>
+    public static string Percent(double share)
+    {
+        const int maxDecimals = 6;
+
+        var decimals = 1;
+        if (share is > 0 and < 1)
+        {
+            while (decimals < maxDecimals && Math.Round(share * 100, decimals) is 0 or 100)
+                decimals++;
+        }
+
+        return share.ToString("P" + decimals, CultureInfo.CurrentCulture);
+    }
+
+    /// <summary>Factor and SI prefix a value is shown with; none without a unit or with a unit in braces.</summary>
+    private static (double Factor, string Prefix) Scale(double v, string unit)
+    {
         if (unit.Length == 0 || IsUnscaled(unit))
-            return Round(v, significantDigits, culture) + DisplayUnit(unit);
+            return (1, "");
 
         var abs = Math.Abs(v);
         var (factor, prefix) = (1d, "");
@@ -42,7 +92,7 @@ public static class ValueFormatter
             }
         }
 
-        return Round(v / factor, significantDigits, culture) + prefix + unit;
+        return (factor, prefix);
     }
 
     /// <summary>
@@ -91,7 +141,7 @@ public static class ValueFormatter
     {
         // Digits before the decimal point; negative for leading zeros after it (0.0012 → -2)
         var integerDigits = value == 0 ? 1 : (int)Math.Floor(Math.Log10(Math.Abs(value))) + 1;
-        var decimals = Math.Clamp(significantDigits - integerDigits, 0, 12);
+        var decimals = Math.Clamp(significantDigits - integerDigits, 0, 20);
         return value.ToString("0." + new string('#', decimals), culture);
     }
 }

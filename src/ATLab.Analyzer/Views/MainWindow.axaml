@@ -189,14 +189,14 @@
                             <Border Classes="Panel">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="{loc:Localize Label_Yield}" Classes="Label"/>
-                                    <TextBlock Text="{Binding Summary.Yield, StringFormat={}{0:P1}, TargetNullValue=–}" Classes="Figure"/>
+                                    <TextBlock Text="{Binding YieldText}" Classes="Figure"/>
                                 </StackPanel>
                             </Border>
                             <Border Classes="Panel">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="{loc:Localize Label_FirstPassYieldDevices}" Classes="Label"
                                                ToolTip.Tip="{loc:Localize ToolTip_FirstPassYield}"/>
-                                    <TextBlock Text="{Binding Summary.FirstPassYield, StringFormat={}{0:P1}, TargetNullValue=–}" Classes="Figure"/>
+                                    <TextBlock Text="{Binding FirstPassYieldText}" Classes="Figure"/>
                                 </StackPanel>
                             </Border>
                         </UniformGrid>
@@ -249,7 +249,7 @@
                                                     <Grid ColumnDefinitions="2*,3*,100" Margin="8,5" IsHitTestVisible="False">
                                                         <StackPanel VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                                                            <TextBlock Text="{Binding Module}" Classes="Label" FontSize="11"/>
+                                                            <TextBlock Text="{Binding Location}" Classes="Label" FontSize="11"/>
                                                         </StackPanel>
                                                         <ProgressBar Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding FailShareOfMax}"
                                                                      Foreground="{StaticResource FailBrush}" VerticalAlignment="Center"
@@ -287,9 +287,10 @@
                         <!-- Fixed columns keep their width (MinWidth = Width): with the filling Step column the grid would
                              otherwise squeeze them to fit a narrow window instead of scrolling horizontally -->
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{loc:Localize Column_Module}" Binding="{Binding Module}" Width="140" MinWidth="140"/>
+                            <DataGridTextColumn Header="{loc:Localize Column_Project}" Binding="{Binding Project}" Width="110" MinWidth="110"/>
+                            <DataGridTextColumn Header="{loc:Localize Column_Module}" Binding="{Binding Module}" Width="110" MinWidth="110"/>
                             <DataGridTextColumn Header="{loc:Localize Column_Number}" Binding="{Binding Number}" Width="60" MinWidth="60"/>
-                            <DataGridTextColumn Header="{loc:Localize Column_Step}" Binding="{Binding Name}" Width="*" MinWidth="200"/>
+                            <DataGridTextColumn Header="{loc:Localize Column_Step}" Binding="{Binding Name}" Width="*" MinWidth="180"/>
                             <DataGridTextColumn Header="{loc:Localize Column_Executed}" Binding="{Binding Executed}" Width="80" MinWidth="80"/>
                             <DataGridTemplateColumn Header="{loc:Localize Column_Failed}" Width="70" MinWidth="70" SortMemberPath="Failed">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -299,12 +300,12 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="{loc:Localize Column_FailRate}" Binding="{Binding FailRateText}" SortMemberPath="FailRate" Width="80" MinWidth="80"/>
-                            <DataGridTextColumn Header="{loc:Localize Column_LowerLimit}" Binding="{Binding LowerLimitText}" SortMemberPath="LowerLimit" Width="100" MinWidth="100"/>
-                            <DataGridTextColumn Header="{loc:Localize Column_UpperLimit}" Binding="{Binding UpperLimitText}" SortMemberPath="UpperLimit" Width="100" MinWidth="100"/>
-                            <DataGridTextColumn Header="{loc:Localize Column_Mean}" Binding="{Binding MeanText}" SortMemberPath="Mean" Width="100" MinWidth="100"/>
-                            <DataGridTextColumn Header="{loc:Localize Column_StdDev}" Binding="{Binding StdDevText}" SortMemberPath="StdDev" Width="100" MinWidth="100"/>
-                            <DataGridTextColumn Header="{loc:Localize Column_Min}" Binding="{Binding MinText}" SortMemberPath="Min" Width="100" MinWidth="100"/>
-                            <DataGridTextColumn Header="{loc:Localize Column_Max}" Binding="{Binding MaxText}" SortMemberPath="Max" Width="100" MinWidth="100"/>
+                            <DataGridTextColumn Header="{loc:Localize Column_LowerLimit}" Binding="{Binding LowerLimitText}" SortMemberPath="LowerLimit" Width="88" MinWidth="88"/>
+                            <DataGridTextColumn Header="{loc:Localize Column_UpperLimit}" Binding="{Binding UpperLimitText}" SortMemberPath="UpperLimit" Width="88" MinWidth="88"/>
+                            <DataGridTextColumn Header="{loc:Localize Column_Mean}" Binding="{Binding MeanText}" SortMemberPath="Mean" Width="88" MinWidth="88"/>
+                            <DataGridTextColumn Header="{loc:Localize Column_StdDev}" Binding="{Binding StdDevText}" SortMemberPath="StdDev" Width="88" MinWidth="88"/>
+                            <DataGridTextColumn Header="{loc:Localize Column_Min}" Binding="{Binding MinText}" SortMemberPath="Min" Width="88" MinWidth="88"/>
+                            <DataGridTextColumn Header="{loc:Localize Column_Max}" Binding="{Binding MaxText}" SortMemberPath="Max" Width="88" MinWidth="88"/>
                             <DataGridTextColumn Header="{loc:Localize Column_Cp}" Binding="{Binding CpText}" SortMemberPath="Cp" Width="60" MinWidth="60"/>
                             <DataGridTemplateColumn Header="{loc:Localize Column_Cpk}" Width="60" MinWidth="60" SortMemberPath="Cpk">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -474,7 +475,7 @@
                             </ScrollViewer>
                         </Border>
 
-                        <DataGrid Grid.Row="2"
+                        <DataGrid Grid.Row="2" x:Name="RunStepsGrid"
                                   Classes="HorizontalScroll Compact"
                                   ItemsSource="{Binding SelectedRunSteps}"
                                   SelectionMode="Single"
@@ -509,8 +510,8 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="{loc:Localize Column_LowerLimit}" Binding="{Binding LowerLimitText}" Width="90"/>
-                                <DataGridTextColumn Header="{loc:Localize Column_UpperLimit}" Binding="{Binding UpperLimitText}" Width="90"/>
+                                <DataGridTextColumn Header="{loc:Localize Column_LowerLimit}" Binding="{Binding LowerLimitText}" SortMemberPath="LowerLimit" Width="90"/>
+                                <DataGridTextColumn Header="{loc:Localize Column_UpperLimit}" Binding="{Binding UpperLimitText}" SortMemberPath="UpperLimit" Width="90"/>
                                 <DataGridTextColumn Header="{loc:Localize Column_Deviation}" Binding="{Binding DeviationText}" SortMemberPath="Deviation" Width="85"/>
                                 <DataGridTemplateColumn Header="{loc:Localize Column_Details}" Width="200">
                                     <DataGridTemplateColumn.CellTemplate>

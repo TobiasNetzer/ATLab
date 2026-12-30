@@ -27,19 +27,20 @@ public sealed class StepRow
 
         LowerLimitText = ValueFormatter.Format(series.LowerLimit, unit);
         UpperLimitText = ValueFormatter.Format(series.UpperLimit, unit);
-        MinText = ValueFormatter.Format(Min, unit);
-        MaxText = ValueFormatter.Format(Max, unit);
+        MinText = ValueFormatter.FormatResult(Min, unit, series.LowerLimit, series.UpperLimit);
+        MaxText = ValueFormatter.FormatResult(Max, unit, series.LowerLimit, series.UpperLimit);
         MeanText = ValueFormatter.Format(Mean, unit);
         MedianText = ValueFormatter.Format(Median, unit);
         StdDevText = ValueFormatter.Format(StdDev, unit);
         CpText = Cp?.ToString("0.00") ?? string.Empty;
         CpkText = Cpk?.ToString("0.00") ?? string.Empty;
-        FailRateText = series.Executed > 0 ? series.FailRate.ToString("P1") : string.Empty;
+        FailRateText = series.Executed > 0 ? ValueFormatter.Percent(series.FailRate) : string.Empty;
     }
 
     public StepSeries Series { get; }
 
-    public string StepId => Series.StepId;
+    public StepKey Key => Series.Key;
+    public string Project => Series.Project;
     public string Module => Series.Module;
     public int Number => Series.Number;
     public string Name => Series.Name;
@@ -79,4 +80,7 @@ public sealed class StepRow
 
     /// <summary>Failures relative to the step with the most failures, for the bars of the failure Pareto.</summary>
     public double FailShareOfMax { get; set; }
+
+    /// <summary>Module, with the project if there are several, for the list of the most failing steps.</summary>
+    public string Location { get; set; } = string.Empty;
 }

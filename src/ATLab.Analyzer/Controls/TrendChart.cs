@@ -157,7 +157,7 @@ public sealed class TrendChart : ChartBase
             context.DrawLine(new Pen(MutedBrush, 1), new Point(center.X, plot.Top), new Point(center.X, plot.Bottom));
             if (plot.Contains(center))
                 context.DrawEllipse(null, new Pen(Foreground, 2), center, radius + 3, radius + 3);
-            DrawInfo(context, $"#{hovered + 1}  {points[hovered].Label}  {ValueFormatter.Format(values[hovered], Unit)}", plot);
+            DrawInfo(context, $"#{hovered + 1}  {points[hovered].Label}  {ValueFormatter.FormatResult(values[hovered], Unit, LowerLimit, UpperLimit)}", plot);
         }
         else
         {

@@ -122,13 +122,13 @@ public sealed class YieldChart : ChartBase
         if (hovered >= 0)
         {
             var b = buckets[hovered];
-            DrawInfo(context, Localizer.Format("Chart_YieldInfo", LongLabel(b), b.Runs, b.Failed, b.Yield.ToString("P1")), plot);
+            DrawInfo(context, Localizer.Format("Chart_YieldInfo", LongLabel(b), b.Runs, b.Failed, ValueFormatter.Percent(b.Yield)), plot);
         }
         else
         {
             var runs = buckets.Sum(b => b.Runs);
             var passed = buckets.Sum(b => b.Passed);
-            DrawInfo(context, Localizer.Format("Chart_YieldTotal", runs, ((double)passed / runs).ToString("P1")), plot);
+            DrawInfo(context, Localizer.Format("Chart_YieldTotal", runs, ValueFormatter.Percent((double)passed / runs)), plot);
         }
     }
 
