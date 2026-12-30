@@ -48,6 +48,7 @@ public partial class TestingTabViewModel : ViewModelBase
     private readonly List<TestStepViewModel> _completedExecutions = new();
 
     private readonly SystemVariables _systemVariables = new();
+    private readonly ApplicationState _applicationState;
     
     public IStatusService StatusService { get; }
     
@@ -204,8 +205,15 @@ public partial class TestingTabViewModel : ViewModelBase
         IStatusService statusService,
         BoardViewerViewModel boardViewer,
         ScopeViewerViewModel scopeViewer,
-        ResultDetailsDialogViewModel resultDetailsDialog)
+        ResultDetailsDialogViewModel resultDetailsDialog,
+        ApplicationState applicationState)
     {
+        _applicationState = applicationState;
+        _applicationState.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ApplicationState.IsScriptRunning))
+                NotifyCommandStates();
+        };
         _resultDetailsDialog = resultDetailsDialog;
         BoardViewer = boardViewer;
         ScopeViewer = scopeViewer;
@@ -768,7 +776,10 @@ public partial class TestingTabViewModel : ViewModelBase
     private bool CanRemoveAllBreakpoints() => IsDevelopmentIdle() && AllTestSteps.Any(s => s.IsBreakpoint);
     private bool IsModuleSelected() => IsProjectIdle() && SelectedModule != null;
     private bool IsDevelopmentIdle() => IsDevelopmentMode && IsProjectIdle();
-    private bool CanStartModuleTest() => IsDevelopmentMode && IsModuleSelected();
+    // A script run from the Scripting tab uses the devices
+    private bool CanStartTest() => IsProjectIdle() && !_applicationState.IsScriptRunning;
+    private bool CanStartDevelopmentTest() => IsDevelopmentMode && CanStartTest();
+    private bool CanStartModuleTest() => CanStartDevelopmentTest() && IsModuleSelected();
     private bool CanAddTestStep() => IsDevelopmentMode && IsModuleSelected();
     private bool CanPasteTestStep() => IsDevelopmentMode && IsModuleSelected() && _testStepEditor.CanPaste;
     private bool CanRemoveModule() => IsModuleSelected() && Modules.Count > 1;
@@ -1048,7 +1059,7 @@ public partial class TestingTabViewModel : ViewModelBase
             .ToList();
     }
     
-    [RelayCommand(CanExecute = nameof(IsProjectIdle))]
+    [RelayCommand(CanExecute = nameof(CanStartTest))]
     private async Task StartTestAsync()
     {
         CommitPendingInput?.Invoke();
@@ -1082,7 +1093,7 @@ public partial class TestingTabViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand(CanExecute = nameof(IsDevelopmentIdle))]
+    [RelayCommand(CanExecute = nameof(CanStartDevelopmentTest))]
     private async Task StartTestRepeat()
     {
         CommitPendingInput?.Invoke();
@@ -1117,7 +1128,7 @@ public partial class TestingTabViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand(CanExecute = nameof(IsDevelopmentIdle))]
+    [RelayCommand(CanExecute = nameof(CanStartDevelopmentTest))]
     private async Task StartTestFromSelection()
     {
         CommitPendingInput?.Invoke();
@@ -1191,7 +1202,7 @@ public partial class TestingTabViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand(CanExecute = nameof(IsDevelopmentIdle))]
+    [RelayCommand(CanExecute = nameof(CanStartDevelopmentTest))]
     private async Task StartSingleStepTest()
     {
         CommitPendingInput?.Invoke();

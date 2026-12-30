@@ -19,6 +19,7 @@ public class ProjectController : IProjectController
     private readonly ProjectModel _projectModel;
     private readonly IMessageBoxService _messageBoxService;
     private readonly IScriptRepository _scriptRepository;
+    private readonly IScriptService _scriptService;
     private readonly ApplicationState _applicationState;
 
     public ProjectController(
@@ -28,6 +29,7 @@ public class ProjectController : IProjectController
         ProjectModel projectModel,
         IMessageBoxService messageBoxService,
         IScriptRepository scriptRepository,
+        IScriptService scriptService,
         ApplicationState applicationState)
     {
         _applicationState = applicationState;
@@ -37,6 +39,7 @@ public class ProjectController : IProjectController
         _projectModel = projectModel;
         _messageBoxService = messageBoxService;
         _scriptRepository = scriptRepository;
+        _scriptService = scriptService;
 
         _scriptRepository.RepositoryFolderChanged += (_, folderPath) =>
         {
@@ -56,7 +59,7 @@ public class ProjectController : IProjectController
     /// <summary>Closes the project after asking about unsaved changes; the main window returns to the welcome screen.</summary>
     public async Task<bool> CloseProjectAsync()
     {
-        if (!await _projectDocumentService.CloseProjectAsync())
+        if (!await _scriptService.ConfirmUnsavedAsync() || !await _projectDocumentService.CloseProjectAsync())
             return false;
 
         _scriptRepository.SetRepositoryFolder(null);
@@ -70,7 +73,7 @@ public class ProjectController : IProjectController
     /// </summary>
     private async Task<bool> ResetProjectAsync()
     {
-        if (!await _projectDocumentService.NewProjectAsync())
+        if (!await _scriptService.ConfirmUnsavedAsync() || !await _projectDocumentService.NewProjectAsync())
             return false;
 
         _projectModel.CreateEmptyProject();

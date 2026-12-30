@@ -9,6 +9,10 @@ public partial class ApplicationState : ObservableObject
     [ObservableProperty]
     private bool isSimulationMode;
 
+    /// <summary>The script runner of the Scripting tab is running a script.</summary>
+    [ObservableProperty]
+    private bool isScriptRunning;
+
     /// <summary>The project file being opened, null otherwise. The main window shows a progress dialog meanwhile.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLoadingProject), nameof(LoadingProjectName))]

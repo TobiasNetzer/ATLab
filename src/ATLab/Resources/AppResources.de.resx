@@ -853,6 +853,19 @@
   <data name="Text_UnsavedChanges" xml:space="preserve">
     <value>Das Projekt hat ungespeicherte Änderungen. Speichern?</value>
   </data>
+  <data name="Text_UnsavedScripts" xml:space="preserve">
+    <value>Diese Skripte haben ungespeicherte Änderungen: {0}. Speichern?</value>
+  </data>
+  <data name="Text_ScriptSaveFailed" xml:space="preserve">
+    <value>Das Skript '{0}' konnte nicht gespeichert werden. Ihre Änderungen bleiben geöffnet.
+
+{1}</value>
+  </data>
+  <data name="Text_ScriptDeleteFailed" xml:space="preserve">
+    <value>Das Skript '{0}' konnte nicht gelöscht werden.
+
+{1}</value>
+  </data>
   <data name="Title_DeleteScript" xml:space="preserve">
     <value>Skript löschen</value>
   </data>

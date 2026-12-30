@@ -24,6 +24,7 @@ public partial class ScriptRunnerViewModel : ViewModelBase
     private readonly IScriptRunner _scriptRunner;
     private readonly ICommandExecutor _commandExecutor;
     private readonly ProjectModel _projectModel;
+    private readonly ApplicationState _applicationState;
 
     private CancellationTokenSource? _cts;
     private List<ScriptCommandResult> _lastResults = [];
@@ -63,8 +64,10 @@ public partial class ScriptRunnerViewModel : ViewModelBase
         IScriptRunner scriptRunner,
         ICommandExecutor commandExecutor,
         ITestExecutor testExecutor,
-        ProjectModel projectModel)
+        ProjectModel projectModel,
+        ApplicationState applicationState)
     {
+        _applicationState = applicationState;
         _scriptRunner = scriptRunner;
         _commandExecutor = commandExecutor;
         _projectModel = projectModel;
@@ -84,7 +87,15 @@ public partial class ScriptRunnerViewModel : ViewModelBase
         };
     }
 
-    partial void OnScriptChanged(ScriptViewModel? value) => ClearResults();
+    // The results belong to the script that was run
+    partial void OnScriptChanged(ScriptViewModel? value)
+    {
+        Stop();
+        ClearResults();
+    }
+
+    // No test can be started meanwhile, it would share the device
+    partial void OnIsRunningChanged(bool value) => _applicationState.IsScriptRunning = value;
 
     partial void OnDisplayModeChanged(ResponseDisplayMode value) => ShowResults();
 
@@ -101,6 +112,7 @@ public partial class ScriptRunnerViewModel : ViewModelBase
         _cts = new CancellationTokenSource();
 
         var results = new List<ScriptCommandResult>();
+        var runScript = Script;
         var script = Script.CreateSnapshot();
         var runtimeVariables = _projectModel.RuntimeVariables.Select(v => v.Clone())
             .Concat(SystemVariables.CreateWithoutTest(Environment.UserName, _projectModel.ProjectName).All)
@@ -113,6 +125,9 @@ public partial class ScriptRunnerViewModel : ViewModelBase
 
             // The panel does not hold the port between runs, the instrument stays usable for other tools
             await _commandExecutor.ReleaseDeviceAsync();
+
+            if (!ReferenceEquals(runScript, Script))
+                return;
 
             _lastResults = results;
             ShowResults();

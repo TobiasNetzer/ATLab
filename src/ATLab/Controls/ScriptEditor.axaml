@@ -337,7 +337,7 @@
                                 <DataGridTemplateColumn Header="{helpers:Localize Header_Evaluate}">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <RadioButton
+                                            <CheckBox
                                                 IsChecked="{Binding IsEvaluate}"
                                                 HorizontalAlignment="Center"
                                                 VerticalAlignment="Center"/>

@@ -141,7 +141,7 @@ Runs a script from the [script folder](07-scripting.md) on a device.
 
 Execution: all commands of the script are sent in order; the answer of the command marked **Evaluate** becomes the measured value. Commands with a [response check](07-scripting.md#response-checks) check their own answers; if one fails, the step fails even when the measured value is within the limits. Script variables are substituted first, then runtime variables, encodings and expressions are processed.
 
-If the script later gains new variables, they are added to the step with their default values when the step is opened; variables removed from the script are dropped from the step.
+If the saved script later gains new variables, they are added to the step with their default values when the step is opened or run; variables removed from the script are dropped from the step. A [renamed variable](07-scripting.md#variables) keeps the step's value in the open project.
 
 ## Interface Command
 

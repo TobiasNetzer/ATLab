@@ -13,18 +13,21 @@ Scripts are stored as individual JSON files (`<id>.json`) in a **script folder**
   - Windows: `%LOCALAPPDATA%\ATLab\Scripts`
   - Linux: `~/.local/share/ATLab/Scripts`
 - If the configured folder does not exist, ATLab tries to create it; if that fails it falls back to the default folder and logs a message.
+- Every script is one `.json` file, and its file name identifies it. A copied file is therefore a script of its own; steps keep using the original. Files that are not scripts are skipped.
 
 ## Toolbar
 
 | Button | Function |
 |--------|----------|
 | **New script** | Creates a new, empty script and saves it to the script folder immediately. |
-| **Save script** | Saves the selected script. |
+| **Save script** | Saves the selected script. If that fails, e.g. because the file is write-protected, a message says why and your changes stay open. |
 | **Delete script** | Permanently deletes the selected script file after confirmation. |
 | **Change script folder** | Selects another folder as script folder and reloads the list. |
 | **Reload script folder** | Re-reads all scripts from disk, e.g. after pulling changes from version control. |
 
 Scripts with unsaved changes are marked with `*` in the list, and the tab title shows **Scripting\*** while any script is unsaved. Script changes are **not** saved with the project — use **Save script**.
+
+Test steps always use the script **as last saved**. Before unsaved changes would be lost – when you reload or change the script folder, create, open or close a project, or close ATLab – ATLab asks whether to save them.
 
 ## Editing a script
 
@@ -39,10 +42,12 @@ Select a script in the **Scripts** list. On the right you can edit:
 
 | Column | Description |
 |--------|-------------|
-| **Variable Name** | Letters, digits and `_` only. |
+| **Variable Name** | Letters, digits and `_` only. Every name can be used only once per script; an empty or used name goes back to the previous one. |
 | **Default Value** | Value a step starts with when the script is first selected. |
 
 Use a variable in a command by writing its name in curly braces, e.g. `SENS:VOLT:DC:RANGE {Range}`. Each test step that uses the script gets its own copy of the variables and can override the values (see [Script evaluation](09-evaluation-sources.md#script)).
+
+If you rename a variable, also change it in the commands. When you save the script, the steps of the open project take over the new name and keep their values; save the project as well. Other projects that use the script are not updated: there, the renamed variable starts with its default value, and ATLab logs a warning with the old value when it adjusts a step.
 
 ### Commands
 
@@ -50,12 +55,12 @@ Use a variable in a command by writing its name in curly braces, e.g. `SENS:VOLT
 |--------|-------------|
 | **Command** | Text sent to the instrument. May contain script variables, runtime variables, encoding blocks and expressions ([chapter 10](10-commands-variables-expressions.md)). Empty commands are skipped. |
 | **Expect Response** | Send the command and wait for an answer (a query). If off, the command is only written. |
-| **Evaluate** | Use the answer of this command as the step's measured value. Only **one** command per script can be marked; marking another clears the previous one. Requires **Expect Response** to be on as well. |
+| **Evaluate** | Use the answer of this command as the step's measured value. Only **one** command per script can be marked; marking another clears the previous one. Marking a command also turns on its **Expect Response**; turning that off clears the mark. |
 | **Check** | Check the answer of this command with its own mask and limits, see [Response checks](#response-checks). Only for commands with **Expect Response** that are not marked **Evaluate**. |
 | **Delay (ms)** | Wait time **before** the command is sent. |
 | **Timeout (ms)** | How long to wait for the answer (default 1000 ms). Exceeding it ends the step with result `Timeout`. |
 
-Commands are executed from top to bottom. Add or remove commands with **+**/**−** or the context menu; a new command is inserted below the selected one.
+Commands are executed from top to bottom. Add or remove commands with **+**/**−** or the context menu; a new command is inserted below the selected one. An invalid or negative delay or timeout goes back to the previous value.
 
 ### Response checks
 
@@ -85,7 +90,7 @@ The **Evaluate** command itself has no check in the script; its answer is proces
 The **Script Runner** panel to the right of the script editor runs the selected script on a device, without a test step — handy while writing a script or designing its response checks.
 
 1. Choose the **Target Device** (from the Device Manager).
-2. Click **Run** (▶). **Stop** (■) aborts the run.
+2. Click **Run** (▶). **Stop** (■) aborts the run, also while it waits for an answer. Only a VISA query is waited for until its answer or timeout. Selecting another script stops the run as well.
 
 The script runs **as currently edited**, including unsaved changes, with the **default values** of its variables. Runtime variables in commands use their initial values from the project. System variables that only exist during a test, such as `{sys.SerialNumber}`, are sent as `-`.
 
@@ -104,7 +109,7 @@ Long commands, responses and messages end with "…"; hover over the cell to see
 
 The evaluated command's answer is shown raw; it is processed by the step's Response Processing panel only during test execution.
 
-The connection to the device is closed after each run, so the instrument stays free for other tools. While a test is running, **Run** is disabled.
+The connection to the device is closed after each run, so the instrument stays free for other tools. While a test is running, **Run** is disabled, and no test can be started while a script is running.
 
 ## Example: DC voltage measurement
 

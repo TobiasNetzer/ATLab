@@ -141,7 +141,7 @@ Führt ein Skript aus dem [Skriptordner](07-scripting.md) auf einem Gerät aus.
 
 Ausführung: Alle Befehle des Skripts werden der Reihe nach gesendet; die Antwort des mit **Auswertung** markierten Befehls wird zum Messwert. Befehle mit [Antwortprüfung](07-scripting.md#antwortprüfungen) prüfen ihre eigenen Antworten; schlägt eine fehl, ist der Schritt fehlgeschlagen, auch wenn der Messwert innerhalb der Grenzwerte liegt. Zuerst werden Skriptvariablen ersetzt, danach Laufzeitvariablen, Kodierungen und Ausdrücke verarbeitet.
 
-Erhält das Skript später neue Variablen, werden sie beim Öffnen des Schritts mit ihren Standardwerten ergänzt; aus dem Skript entfernte Variablen werden im Schritt gelöscht.
+Erhält das gespeicherte Skript später neue Variablen, werden sie beim Öffnen oder Ausführen des Schritts mit ihren Standardwerten ergänzt; aus dem Skript entfernte Variablen werden im Schritt gelöscht. Wird eine [Variable umbenannt](07-scripting.md#variablen), behält der Schritt im geöffneten Projekt seinen Wert.
 
 ## Schnittstellenbefehl
 

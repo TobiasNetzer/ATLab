@@ -1,6 +1,8 @@
-﻿using System.Globalization;
+﻿using System;
+using System.Globalization;
 using ATLab.Helpers;
 using ATLab.Models;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ATLab.ViewModels;
@@ -74,86 +76,80 @@ public partial class ScriptCommandViewModel : ViewModelBase
     }
 
     partial void OnCommandChanged(string value) => _model.Command = value;
-    partial void OnIsExpectResponseChanged(bool value) => _model.IsExpectResponse = value;
+    // Only a command with a response can be evaluated
+    partial void OnIsExpectResponseChanged(bool value)
+    {
+        _model.IsExpectResponse = value;
+
+        if (!value)
+            IsEvaluate = false;
+    }
+
     partial void OnIsEvaluateChanged(bool value)
     {
         _model.IsEvaluate = value;
 
-        if (value)
-            _parent?.ClearEvaluateExcept(this);
+        if (!value)
+            return;
+
+        IsExpectResponse = true;
+        _parent.ClearEvaluateExcept(this);
     }
 
     partial void OnDelayMsChanged(string value)
     {
-        if (int.TryParse(value, out var result))
-        {
+        if (TryParseCount(value, out var result))
             _model.DelayMs = result;
-        }
-        else
-        {
-            DelayMs = "0";
-            _model.DelayMs = 0;
-        }
+        ShowStored(() => DelayMs = _model.DelayMs.ToString());
     }
 
     partial void OnTimeoutMsChanged(string value)
     {
-        if (int.TryParse(value, out var result))
-        {
+        if (TryParseCount(value, out var result))
             _model.TimeoutMs = result;
-        }
-        else
-        {
-            TimeoutMs = "1000";
-            _model.TimeoutMs = 1000;
-        }
+        ShowStored(() => TimeoutMs = _model.TimeoutMs.ToString());
     }
+
+    private static bool TryParseCount(string value, out int result) => int.TryParse(value, out result) && result >= 0;
+
+    /// <summary>
+    /// Shows the stored value again after the field has written its text: an invalid entry goes back to the previous
+    /// value.
+    /// </summary>
+    private static void ShowStored(Action show) => Dispatcher.UIThread.Post(show);
 
     partial void OnIsCheckResponseChanged(bool value) => _model.IsCheckResponse = value;
 
     partial void OnCheckMaskChanged(string value) =>
         _model.CheckMask = string.IsNullOrWhiteSpace(value) ? null : value;
 
+    // Skip and length: an empty field is 0
     partial void OnCheckSkipChanged(string value)
     {
-        if (int.TryParse(value, out var result) && result >= 0)
-        {
+        if (TryParseCount(string.IsNullOrWhiteSpace(value) ? "0" : value, out var result))
             _model.CheckSkip = result;
-        }
-        else
-        {
-            CheckSkip = "0";
-            _model.CheckSkip = 0;
-        }
+        ShowStored(() => CheckSkip = _model.CheckSkip.ToString());
     }
 
     partial void OnCheckLengthChanged(string value)
     {
-        if (int.TryParse(value, out var result) && result >= 0)
-        {
+        if (TryParseCount(string.IsNullOrWhiteSpace(value) ? "0" : value, out var result))
             _model.CheckLength = result;
-        }
-        else
-        {
-            CheckLength = "0";
-            _model.CheckLength = 0;
-        }
+        ShowStored(() => CheckLength = _model.CheckLength.ToString());
     }
 
     partial void OnCheckLowerLimitChanged(string value)
     {
         if (NumberHelper.TryParseDecimal(value, out var result))
             _model.CheckLowerLimit = result;
-        else
-            CheckLowerLimit = FormatLimit(_model.CheckLowerLimit);
+        ShowStored(() => CheckLowerLimit = FormatLimit(_model.CheckLowerLimit));
     }
 
     partial void OnCheckUpperLimitChanged(string value)
     {
         if (NumberHelper.TryParseDecimal(value, out var result))
             _model.CheckUpperLimit = result;
-        else
-            CheckUpperLimit = FormatLimit(_model.CheckUpperLimit);
+        ShowStored(() => CheckUpperLimit = FormatLimit(_model.CheckUpperLimit));
     }
 
     private static string FormatLimit(double value) => value.ToString("G15", CultureInfo.CurrentCulture);

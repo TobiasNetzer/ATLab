@@ -856,6 +856,19 @@
   <data name="Text_UnsavedChanges" xml:space="preserve">
     <value>The project has unsaved changes. Save them?</value>
   </data>
+  <data name="Text_UnsavedScripts" xml:space="preserve">
+    <value>These scripts have unsaved changes: {0}. Save them?</value>
+  </data>
+  <data name="Text_ScriptSaveFailed" xml:space="preserve">
+    <value>The script '{0}' could not be saved. Your changes stay open.
+
+{1}</value>
+  </data>
+  <data name="Text_ScriptDeleteFailed" xml:space="preserve">
+    <value>The script '{0}' could not be deleted.
+
+{1}</value>
+  </data>
   <data name="Title_DeleteScript" xml:space="preserve">
     <value>Delete Script</value>
   </data>

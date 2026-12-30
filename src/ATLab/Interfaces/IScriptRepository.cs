@@ -15,5 +15,7 @@ public interface IScriptRepository
     Task<CustomScript?> LoadAsync(string id, CancellationToken ct = default);
     Task SaveAsync(CustomScript script, CancellationToken ct = default);
     Task DeleteAsync(string id, string name, CancellationToken ct = default);
-    Task ConfigureRepositoryFolderAsync();
+
+    /// <summary>Asks for a folder; null if the user cancels. The folder is not used yet.</summary>
+    Task<string?> PickFolderAsync();
 }

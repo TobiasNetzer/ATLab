@@ -15,6 +15,7 @@ public partial class ScriptSelectorViewModel : ViewModelBase
     private readonly IScriptService _scriptService;
     private readonly ISettingsService _settingsService;
     private readonly ProjectModel _projectModel;
+    private readonly ILoggingService _loggingService;
     
     public ObservableCollection<Device> Devices => _projectModel.Devices;
     public ObservableCollection<ScriptViewModel> Scripts => _scriptService.Scripts;
@@ -41,8 +42,10 @@ public partial class ScriptSelectorViewModel : ViewModelBase
     public ScriptSelectorViewModel(
         IScriptService scriptService,
         ISettingsService settingsService,
-        ProjectModel projectModel)
+        ProjectModel projectModel,
+        ILoggingService loggingService)
     {
+        _loggingService = loggingService;
         _scriptService = scriptService;
         _settingsService = settingsService;
         _projectModel = projectModel;
@@ -51,6 +54,16 @@ public partial class ScriptSelectorViewModel : ViewModelBase
 
         // The scripts are loaded in the background after a project was opened and when they are reloaded
         Scripts.CollectionChanged += (_, _) => RefreshScript();
+
+        // Variables that were added to the script or renamed
+        scriptService.ScriptSaved += script =>
+        {
+            if (_currentTestStep?.ScriptId != script.Id)
+                return;
+
+            using (_projectModel.SuppressDirtyTracking())
+                LoadScript();
+        };
     }
 
     private bool _isRefreshPending;
@@ -126,7 +139,7 @@ public partial class ScriptSelectorViewModel : ViewModelBase
             return;
         }
         
-        var stepVars = SelectedScript.Variables;
+        var stepVars = SelectedScript.SavedVariables;
         if (stepVars.Count == 0)
         {
             ScriptVariables = null;
@@ -136,7 +149,7 @@ public partial class ScriptSelectorViewModel : ViewModelBase
         ScriptVariables = new();
         foreach (var v in stepVars)
         {
-            ScriptVariables.Add(v);
+            ScriptVariables.Add(v.Clone());
         }
     }
 
@@ -172,12 +185,20 @@ public partial class ScriptSelectorViewModel : ViewModelBase
             return;
         }
 
-        var scriptVars = SelectedScript.Variables;
+        var scriptVars = SelectedScript.SavedVariables;
         var stepVars = _currentTestStep.ScriptVariables;
 
         // Remove variables that are no longer in the script
         var toRemove = stepVars.Where(sv => scriptVars.All(v => v.Name != sv.Name)).ToList();
-        foreach (var v in toRemove) stepVars.Remove(v);
+        foreach (var v in toRemove)
+        {
+            stepVars.Remove(v);
+
+            // The script was changed from another project: a renamed variable now has its default value here
+            if (_isSyncing)
+                _loggingService.Warning(
+                    $"Step '{_currentTestStep.Name}': the script '{SelectedScript.Name}' no longer has a variable '{v.Name}', its value '{v.Value}' is not used.");
+        }
 
         // Add or update variables from the script
         foreach (var v in scriptVars)

@@ -19,7 +19,9 @@ public partial class ScriptingTabViewModel : ViewModelBase
     private readonly IScriptService _scriptService;
     private readonly IScriptRepository _repository;
     private readonly IMessageBoxService _messageBoxService;
-    public string? ScriptFolderPath { get; private set; }
+
+    [ObservableProperty]
+    private string? _scriptFolderPath;
 
     public ObservableCollection<ScriptViewModel> Scripts => _scriptService.Scripts;
 
@@ -46,7 +48,7 @@ public partial class ScriptingTabViewModel : ViewModelBase
         
         _repository.RepositoryFolderChanged += async (_, folderPath) =>
         {
-            await ReloadScripts();
+            await LoadScripts();
             ScriptFolderPath = projectModel.ScriptFolderPath;
         };
     }
@@ -75,17 +77,25 @@ public partial class ScriptingTabViewModel : ViewModelBase
     [RelayCommand]
     private async Task ReloadScripts()
     {
-        foreach (var script in Scripts)
-            script.PropertyChanged -= Script_PropertyChanged;
+        if (await _scriptService.ConfirmUnsavedAsync())
+            await LoadScripts();
+    }
+
+    private async Task LoadScripts()
+    {
+        var selectedId = SelectedScript?.Id;
 
         await _scriptService.LoadAllAsync();
 
         foreach (var script in Scripts)
+        {
+            script.PropertyChanged -= Script_PropertyChanged;
             script.PropertyChanged += Script_PropertyChanged;
-        
+        }
+
         UpdateTitle();
 
-        SelectedScript ??= Scripts.FirstOrDefault();
+        SelectedScript = Scripts.FirstOrDefault(s => s.Id == selectedId) ?? Scripts.FirstOrDefault();
     }
 
     [RelayCommand]
@@ -113,11 +123,12 @@ public partial class ScriptingTabViewModel : ViewModelBase
         if (!confirm) return;
 
         var vmToRemove = SelectedScript;
-        SelectedScript = Scripts.FirstOrDefault(s => s != vmToRemove);
+        var index = Scripts.IndexOf(vmToRemove);
+
+        if (!await _scriptService.DeleteAsync(vmToRemove)) return;
 
         vmToRemove.PropertyChanged -= Script_PropertyChanged;
-
-        await _scriptService.DeleteAsync(vmToRemove);
+        SelectedScript = Scripts.ElementAtOrDefault(index) ?? Scripts.LastOrDefault();
         UpdateTitle();
     }
 
@@ -133,7 +144,8 @@ public partial class ScriptingTabViewModel : ViewModelBase
     [RelayCommand]
     private async Task ChangeRepository()
     {
-        await _repository.ConfigureRepositoryFolderAsync();
-        await ReloadScripts();
+        // Setting the folder loads its scripts
+        if (await _repository.PickFolderAsync() is { } folder && await _scriptService.ConfirmUnsavedAsync())
+            _repository.SetRepositoryFolder(folder);
     }
 }

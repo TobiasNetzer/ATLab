@@ -129,11 +129,11 @@ public class CommandExecutor : ICommandExecutor
                 switch (command.IsExpectResponse)
                 {
                     case true when command.IsEvaluate:
-                        queryResult = await client.QueryAsync(compiledCommand, command.TimeoutMs);
+                        queryResult = await QueryAsync(client, device, compiledCommand, command.TimeoutMs, token);
                         commandResult.Response = queryResult;
                         break;
                     case true:
-                        commandResult.Response = await client.QueryAsync(compiledCommand, command.TimeoutMs);
+                        commandResult.Response = await QueryAsync(client, device, compiledCommand, command.TimeoutMs, token);
 
                         if (command.IsResponseChecked)
                             CheckResponse(command, commandResult);
@@ -169,6 +169,35 @@ public class CommandExecutor : ICommandExecutor
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Waits for the answer or a cancellation. A canceled query closes the connection, so the late answer is not
+    /// taken as the answer to the next one. A blocking VISA read cannot be interrupted and is waited for.
+    /// </summary>
+    private async Task<byte[]> QueryAsync(TransportService client, Device device, byte[] command, int timeoutMs, CancellationToken token)
+    {
+        var query = client.QueryAsync(command, timeoutMs);
+        try
+        {
+            return await query.WaitAsync(token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested && !query.IsCompleted)
+        {
+            if (device.Type != DeviceType.VISA && _connections.TryGetValue(device.Id, out var connection))
+                await CloseAsync(device.Id, connection);
+
+            try
+            {
+                await query;
+            }
+            catch
+            {
+                // the run is canceled, the answer does not matter any more
+            }
+
+            throw;
         }
     }
 

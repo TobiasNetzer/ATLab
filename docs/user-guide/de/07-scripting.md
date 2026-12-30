@@ -13,18 +13,21 @@ Skripte werden als einzelne JSON-Dateien (`<id>.json`) in einem **Skriptordner**
   - Windows: `%LOCALAPPDATA%\ATLab\Scripts`
   - Linux: `~/.local/share/ATLab/Scripts`
 - Existiert der konfigurierte Ordner nicht, versucht ATLab, ihn anzulegen; gelingt das nicht, wird der Standardordner verwendet und eine Meldung protokolliert.
+- Jedes Skript ist eine `.json`-Datei und wird an ihrem Dateinamen erkannt. Eine kopierte Datei ist daher ein eigenes Skript; die Schritte verwenden weiterhin das Original. Dateien, die keine Skripte sind, werden übersprungen.
 
 ## Werkzeugleiste
 
 | Schaltfläche | Funktion |
 |--------------|----------|
 | **Neues Skript** | Legt ein neues, leeres Skript an und speichert es sofort im Skriptordner. |
-| **Skript speichern** | Speichert das ausgewählte Skript. |
+| **Skript speichern** | Speichert das ausgewählte Skript. Gelingt das nicht, etwa weil die Datei schreibgeschützt ist, nennt eine Meldung den Grund, und Ihre Änderungen bleiben geöffnet. |
 | **Skript löschen** | Löscht die Datei des ausgewählten Skripts nach Rückfrage dauerhaft. |
 | **Skriptordner ändern** | Wählt einen anderen Ordner als Skriptordner und lädt die Liste neu. |
 | **Skriptordner neu laden** | Liest alle Skripte erneut vom Datenträger, z. B. nach dem Abrufen von Änderungen aus der Versionsverwaltung. |
 
 Skripte mit ungespeicherten Änderungen sind in der Liste mit `*` markiert, und die Registerkarte heißt **Skripte\***, solange ein Skript ungespeichert ist. Skriptänderungen werden **nicht** mit dem Projekt gespeichert – verwenden Sie **Skript speichern**.
+
+Testschritte verwenden immer den **zuletzt gespeicherten** Stand eines Skripts. Bevor ungespeicherte Änderungen verloren gehen – beim Neuladen oder Ändern des Skriptordners, beim Anlegen, Öffnen oder Schließen eines Projekts und beim Beenden von ATLab –, fragt ATLab, ob sie gespeichert werden sollen.
 
 ## Ein Skript bearbeiten
 
@@ -39,10 +42,12 @@ Wählen Sie ein Skript in der Liste **Skripte**. Rechts können Sie bearbeiten:
 
 | Spalte | Beschreibung |
 |--------|--------------|
-| **Variablenname** | Nur Buchstaben, Ziffern und `_`. |
+| **Variablenname** | Nur Buchstaben, Ziffern und `_`. Jeder Name kann pro Skript nur einmal vorkommen; bei einem leeren oder bereits vergebenen Namen bleibt der bisherige. |
 | **Standardwert** | Wert, mit dem ein Schritt beginnt, wenn das Skript erstmals ausgewählt wird. |
 
 Verwenden Sie eine Variable in einem Befehl, indem Sie ihren Namen in geschweifte Klammern setzen, z. B. `SENS:VOLT:DC:RANGE {Range}`. Jeder Testschritt, der das Skript verwendet, erhält eine eigene Kopie der Variablen und kann die Werte überschreiben (siehe [Auswertung Skript](09-evaluation-sources.md#skript)).
+
+Wenn Sie eine Variable umbenennen, passen Sie sie auch in den Befehlen an. Beim Speichern des Skripts übernehmen die Schritte des geöffneten Projekts den neuen Namen und behalten ihre Werte; speichern Sie danach auch das Projekt. Andere Projekte mit diesem Skript werden nicht angepasst: Dort beginnt die umbenannte Variable mit ihrem Standardwert, und ATLab protokolliert beim Anpassen eines Schritts eine Warnung mit dem alten Wert.
 
 ### Befehle
 
@@ -50,12 +55,12 @@ Verwenden Sie eine Variable in einem Befehl, indem Sie ihren Namen in geschweift
 |--------|--------------|
 | **Befehl** | An das Gerät gesendeter Text. Kann Skriptvariablen, Laufzeitvariablen, Kodierungsblöcke und Ausdrücke enthalten ([Kapitel 10](10-commands-variables-expressions.md)). Leere Befehle werden übersprungen. |
 | **Antwort erwarten** | Befehl senden und auf eine Antwort warten (Abfrage). Ist die Option aus, wird nur geschrieben. |
-| **Auswertung** | Die Antwort dieses Befehls als Messwert des Schritts verwenden. Nur **ein** Befehl pro Skript kann markiert sein; das Markieren eines anderen hebt die vorherige Markierung auf. Erfordert, dass auch **Antwort erwarten** aktiv ist. |
+| **Auswertung** | Die Antwort dieses Befehls als Messwert des Schritts verwenden. Nur **ein** Befehl pro Skript kann markiert sein; das Markieren eines anderen hebt die vorherige Markierung auf. Beim Markieren wird auch **Antwort erwarten** eingeschaltet; wird es ausgeschaltet, entfällt die Markierung. |
 | **Prüfen** | Die Antwort dieses Befehls mit eigener Maske und eigenen Grenzwerten prüfen, siehe [Antwortprüfungen](#antwortprüfungen). Nur für Befehle mit **Antwort erwarten**, die nicht mit **Auswertung** markiert sind. |
 | **Verzögerung (ms)** | Wartezeit **vor** dem Senden des Befehls. |
 | **Timeout (ms)** | Wie lange auf die Antwort gewartet wird (Standard 1000 ms). Bei Überschreitung endet der Schritt mit dem Ergebnis `Timeout`. |
 
-Befehle werden von oben nach unten ausgeführt. Mit **+**/**−** oder über das Kontextmenü hinzufügen oder entfernen; ein neuer Befehl wird unter dem ausgewählten eingefügt.
+Befehle werden von oben nach unten ausgeführt. Mit **+**/**−** oder über das Kontextmenü hinzufügen oder entfernen; ein neuer Befehl wird unter dem ausgewählten eingefügt. Bei einer ungültigen oder negativen Verzögerung oder Timeout-Angabe bleibt der bisherige Wert.
 
 ### Antwortprüfungen
 
@@ -85,7 +90,7 @@ Der mit **Auswertung** markierte Befehl selbst hat keine Prüfung im Skript; sei
 Der Bereich **Skriptausführung** rechts neben dem Skripteditor führt das ausgewählte Skript ohne Testschritt auf einem Gerät aus – praktisch beim Schreiben eines Skripts oder beim Entwerfen seiner Antwortprüfungen.
 
 1. **Zielgerät** wählen (aus dem Gerätemanager).
-2. **Ausführen** (▶) klicken. **Stoppen** (■) bricht die Ausführung ab.
+2. **Ausführen** (▶) klicken. **Stoppen** (■) bricht die Ausführung ab, auch während auf eine Antwort gewartet wird. Nur bei einer VISA-Abfrage wird noch die Antwort oder der Timeout abgewartet. Auch die Auswahl eines anderen Skripts stoppt die Ausführung.
 
 Das Skript läuft **im aktuellen Bearbeitungsstand**, einschließlich ungespeicherter Änderungen, mit den **Standardwerten** seiner Variablen. Laufzeitvariablen in Befehlen verwenden ihre Anfangswerte aus dem Projekt. Systemvariablen, die es nur während eines Tests gibt, etwa `{sys.SerialNumber}`, werden als `-` gesendet.
 
@@ -104,7 +109,7 @@ Lange Befehle, Antworten und Meldungen enden mit „…“; beim Überfahren der
 
 Die Antwort des ausgewerteten Befehls wird unverarbeitet angezeigt; sie wird erst bei der Testausführung mit der Antwortverarbeitung des Schritts verarbeitet.
 
-Die Verbindung zum Gerät wird nach jeder Ausführung geschlossen, damit das Gerät für andere Werkzeuge frei bleibt. Während ein Test läuft, ist **Ausführen** gesperrt.
+Die Verbindung zum Gerät wird nach jeder Ausführung geschlossen, damit das Gerät für andere Werkzeuge frei bleibt. Während ein Test läuft, ist **Ausführen** gesperrt; umgekehrt lässt sich kein Test starten, solange ein Skript läuft.
 
 ## Beispiel: Gleichspannungsmessung
 

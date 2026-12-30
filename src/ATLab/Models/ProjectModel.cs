@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using ATLab.Helpers;
 using ATLab.Pcb.Fixture;
+using ATLab.Records;
 using ATLab.Services;
 using ATLab.Interfaces;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -497,6 +498,31 @@ public partial class ProjectModel : ObservableObject
         }
 
         return true;
+    }
+
+    /// <summary>Steps that use the script keep their values under the new names of its variables.</summary>
+    public void UpdateScriptVariables(string scriptId, ScriptVariableChanges changes)
+    {
+        if (changes.Renamed.Count == 0 && changes.Removed.Count == 0)
+            return;
+
+        IsUpdatingReferences = true;
+        try
+        {
+            foreach (var step in Modules.SelectMany(m => m.TestSteps).Where(s => s.ScriptId == scriptId))
+            {
+                foreach (var variable in step.ScriptVariables.Where(v => changes.Removed.Contains(v.Name)).ToList())
+                    step.ScriptVariables.Remove(variable);
+
+                foreach (var variable in step.ScriptVariables)
+                    if (changes.Renamed.TryGetValue(variable.Name, out var newName))
+                        variable.Name = newName;
+            }
+        }
+        finally
+        {
+            IsUpdatingReferences = false;
+        }
     }
 
     private void SubscribeToVariable(CustomVariable variable)

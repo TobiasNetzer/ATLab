@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly ISettingsService? _settingsService;
     private readonly IProjectDocumentService? _projectDocumentService;
     private readonly ProjectModel? _projectModel;
+    private readonly IScriptService? _scriptService;
 
     private const int ShadUiWidthOffset = 16;
     private const int ShadUiHeightOffset = 9;
@@ -33,8 +34,10 @@ public partial class MainWindow : Window
     public MainWindow(
         ISettingsService settingsService,
         IProjectDocumentService projectDocumentService,
+        IScriptService scriptService,
         ProjectModel projectModel) : this()
     {
+        _scriptService = scriptService;
         _settingsService = settingsService;
         _projectDocumentService = projectDocumentService;
         _projectModel = projectModel;
@@ -79,8 +82,9 @@ public partial class MainWindow : Window
         MainWindowViewModel vm,
         ISettingsService settingsService,
         IProjectDocumentService projectDocumentService,
+        IScriptService scriptService,
         ProjectModel projectModel)
-        : this(settingsService, projectDocumentService, projectModel)
+        : this(settingsService, projectDocumentService, scriptService, projectModel)
     {
         DataContext = vm;
         vm.ProjectOpened += () => _ = PrepareViewsAsync(vm);
@@ -119,6 +123,10 @@ public partial class MainWindow : Window
         }
     }
 
+    // The user has answered the questions about unsaved scripts and the project
+    private bool _isCloseConfirmed;
+    private bool _isConfirmingClose;
+
     private async void MainWindow_Closing(
         object? sender,
         System.ComponentModel.CancelEventArgs e)
@@ -126,19 +134,28 @@ public partial class MainWindow : Window
         // Text that is still being edited counts as a change
         FocusExtensions.CommitPendingText(this);
 
-        if (_projectDocumentService != null &&
-            _projectModel != null &&
-            _projectModel.IsDirty)
+        if (!_isCloseConfirmed && _projectDocumentService != null && _projectModel != null && _scriptService != null &&
+            (_projectModel.IsDirty || _scriptService.Scripts.Any(s => s.IsDirty)))
         {
             e.Cancel = true;
 
-            var shouldClose =
-                await _projectDocumentService.ConfirmAndContinueIfDirtyAsync();
+            if (_isConfirmingClose)
+                return;
 
-            if (shouldClose)
+            _isConfirmingClose = true;
+            try
             {
-                Close();
+                // The scripts first: saving one can change the project, when its variables were renamed
+                _isCloseConfirmed = await _scriptService.ConfirmUnsavedAsync()
+                                    && await _projectDocumentService.ConfirmAndContinueIfDirtyAsync();
             }
+            finally
+            {
+                _isConfirmingClose = false;
+            }
+
+            if (_isCloseConfirmed)
+                Close();
 
             return;
         }

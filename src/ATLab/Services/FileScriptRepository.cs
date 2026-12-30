@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -11,7 +11,8 @@ using ATLab.Models;
 namespace ATLab.Services;
 
 /// <summary>
-/// Stores each script as <id>.json in the script folder of the project, or in the default folder.
+/// Stores each script as <id>.json in the script folder of the project, or in the default folder. The file name is
+/// the id, so a copied file is a script of its own.
 /// </summary>
 public sealed class FileScriptRepository : IScriptRepository
 {
@@ -120,25 +121,27 @@ public sealed class FileScriptRepository : IScriptRepository
     public async Task<IReadOnlyList<CustomScript>> LoadAllAsync(
         CancellationToken ct = default)
     {
-        var folder = await GetFolderAsync();
-
         var result = new List<CustomScript>();
+        string[] files;
 
-        foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
+        try
+        {
+            files = Directory.GetFiles(await GetFolderAsync(), "*.json");
+        }
+        catch (Exception ex)
+        {
+            _loggingService.Error($"Failed to read the script folder. {ex.Message}");
+            files = [];
+        }
+
+        foreach (var file in files)
         {
             try
             {
-                await using var stream = File.OpenRead(file);
-
-                var script = await JsonSerializer.DeserializeAsync<CustomScript>(
-                    stream,
-                    CreateJsonOptions(),
-                    ct);
-
-                if (script != null)
-                {
+                if (await ReadAsync(file, ct) is { } script)
                     result.Add(script);
-                }
+                else
+                    _loggingService.Info($"Skipped '{Path.GetFileName(file)}' in the script folder, it is not a script.");
             }
             catch (Exception ex)
             {
@@ -162,6 +165,32 @@ public sealed class FileScriptRepository : IScriptRepository
         }
 
         return ordered;
+    }
+
+    /// <summary>Reads a script file; null if the file is something else, e.g. an instrument profile.</summary>
+    private static async Task<CustomScript?> ReadAsync(string path, CancellationToken ct)
+    {
+        var options = CreateJsonOptions();
+        await using var stream = File.OpenRead(path);
+        using var document = await JsonDocument.ParseAsync(stream, new JsonDocumentOptions
+        {
+            AllowTrailingCommas = options.AllowTrailingCommas,
+            CommentHandling = options.ReadCommentHandling
+        }, ct);
+
+        if (document.RootElement.ValueKind != JsonValueKind.Object
+            || !document.RootElement.TryGetProperty("commands", out var commands)
+            || commands.ValueKind != JsonValueKind.Array)
+            return null;
+
+        var script = document.Deserialize<CustomScript>(options)!;
+        script.Id = Path.GetFileNameWithoutExtension(path);
+
+        // Only a response can be evaluated, a file edited by hand may say otherwise
+        foreach (var command in script.Commands.Where(c => c.IsEvaluate))
+            command.IsExpectResponse = true;
+
+        return script;
     }
 
     public async Task<CustomScript?> LoadAsync(
@@ -189,12 +218,7 @@ public sealed class FileScriptRepository : IScriptRepository
 
         try
         {
-            await using var stream = File.OpenRead(path);
-
-            var script = await JsonSerializer.DeserializeAsync<CustomScript>(
-                stream,
-                CreateJsonOptions(),
-                ct);
+            var script = await ReadAsync(path, ct);
 
             if (script != null)
             {
@@ -236,13 +260,7 @@ public sealed class FileScriptRepository : IScriptRepository
 
             var path = GetPath(folder, script.Id);
 
-            await using var stream = File.Create(path);
-
-            await JsonSerializer.SerializeAsync(
-                stream,
-                script,
-                CreateJsonOptions(),
-                ct);
+            await File.WriteAllBytesAsync(path, JsonSerializer.SerializeToUtf8Bytes(script, CreateJsonOptions()), ct);
 
             lock (_cache)
             {
@@ -298,42 +316,9 @@ public sealed class FileScriptRepository : IScriptRepository
         }
     }
 
-    public async Task ConfigureRepositoryFolderAsync()
+    public async Task<string?> PickFolderAsync()
     {
-        await _semaphore.WaitAsync();
-
-        try
-        {
-            var storageFolder =
-                await _fileDialogService.OpenFolderAsync(
-                    "Select Script Folder");
-
-            if (storageFolder != null)
-            {
-                var folderPath = storageFolder.Path.LocalPath;
-
-                _explicitFolder = folderPath;
-                _folder = folderPath;
-
-                lock (_cache)
-                {
-                    _cache.Clear();
-                }
-
-                _loggingService.Info(
-                    $"Script folder set to '{folderPath}'.");
-
-                RepositoryFolderChanged?.Invoke(this, folderPath);
-            }
-            else
-            {
-                _loggingService.Info(
-                    "Script folder selection canceled.");
-            }
-        }
-        finally
-        {
-            _semaphore.Release();
-        }
+        var folder = await _fileDialogService.OpenFolderAsync("Select Script Folder");
+        return folder?.Path.LocalPath;
     }
 }

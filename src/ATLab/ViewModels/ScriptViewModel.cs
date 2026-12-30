@@ -1,20 +1,36 @@
-﻿using System.Collections.ObjectModel;
+﻿using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using ATLab.Interfaces;
 using ATLab.Models;
+using ATLab.Records;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace ATLab.ViewModels;
 
-/// <summary>A script being edited on the Scripting tab, with its commands and variables.</summary>
+/// <summary>
+/// A script being edited on the Scripting tab, with its commands and variables. The edits are a copy: test steps use
+/// the script as it was last saved.
+/// </summary>
 public partial class ScriptViewModel : ViewModelBase
 {
     private readonly IScriptRepository _repository;
-    private readonly CustomScript _model;
+
+    // The script as in its file, also used by the test steps
+    private CustomScript _saved;
+
+    // The variables with their name in the file, to find the ones that are renamed or removed when saving
+    private Dictionary<CustomVariable, string> _savedNames = new();
+
+    // The variables with their last valid name
+    private readonly Dictionary<CustomVariable, string> _validNames = new();
+
+    private string _name;
+    private string? _description;
 
     [ObservableProperty]
     private bool _isDirty;
@@ -33,16 +49,19 @@ public partial class ScriptViewModel : ViewModelBase
     [ObservableProperty]
     private int _selectedVariableIndex;
     
-    public string Id => _model.Id;
+    public string Id => _saved.Id;
+
+    /// <summary>The variables with their default values as last saved.</summary>
+    public IReadOnlyList<CustomVariable> SavedVariables => _saved.Variables;
 
     public string Name
     {
-        get => _model.Name;
+        get => _name;
         set
         {
-            if (_model.Name != value)
+            if (_name != value)
             {
-                _model.Name = value;
+                _name = value;
                 IsDirty = true;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(DisplayName));
@@ -52,12 +71,12 @@ public partial class ScriptViewModel : ViewModelBase
 
     public string? Description
     {
-        get => _model.Description;
+        get => _description;
         set
         {
-            if (_model.Description != value)
+            if (_description != value)
             {
-                _model.Description = value;
+                _description = value;
                 IsDirty = true;
                 OnPropertyChanged();
             }
@@ -66,17 +85,26 @@ public partial class ScriptViewModel : ViewModelBase
 
     public string DisplayName => IsDirty ? $"{Name}*" : Name;
 
-    public ScriptViewModel(IScriptRepository repository, CustomScript model)
+    public ScriptViewModel(IScriptRepository repository, CustomScript script, bool isNew = false)
     {
         _repository = repository;
-        _model = model;
-        
+        _saved = script;
+        _name = script.Name;
+        _description = script.Description;
+
         Commands.CollectionChanged += Commands_CollectionChanged;
         Variables.CollectionChanged += Variables_CollectionChanged;
 
-        LoadFromModel();
+        foreach (var command in script.Commands)
+            Commands.Add(new ScriptCommandViewModel(new ScriptCommand(command), this));
+
+        foreach (var variable in script.Variables)
+            Variables.Add(variable.Clone());
+
+        _savedNames = Variables.ToDictionary(v => v, v => v.Name);
+        IsDirty = isNew;
     }
-    
+
     public void ClearEvaluateExcept(ScriptCommandViewModel selected)
     {
         foreach (var cmd in Commands)
@@ -91,57 +119,74 @@ public partial class ScriptViewModel : ViewModelBase
         OnPropertyChanged(nameof(DisplayName));
     }
     
-    public void LoadFromModel()
-    {
-        foreach (var c in Commands)
-            c.PropertyChanged -= ChildChanged;
-
-        Commands.Clear();
-        foreach (var command in _model.Commands)
-        {
-            var vm = new ScriptCommandViewModel(command, this);
-            vm.PropertyChanged += ChildChanged;
-            Commands.Add(vm);
-        }
-        
-        foreach (var v in Variables)
-            v.PropertyChanged -= ChildChanged;
-
-        Variables.Clear();
-        foreach (var v in _model.Variables)
-        {
-            v.PropertyChanged += ChildChanged;
-            Variables.Add(v);
-        }
-
-        IsDirty = false;
-    }
-
     /// <summary>The script as currently edited, including unsaved changes, for the script runner.</summary>
     public CustomScript CreateSnapshot() => new()
     {
-        Id = _model.Id,
-        Name = _model.Name,
-        Description = _model.Description,
+        Id = Id,
+        Name = Name,
+        Description = Description,
         Commands = Commands.Select(c => new ScriptCommand(c.GetModel())).ToList(),
         Variables = Variables.Select(v => v.Clone()).ToList()
     };
 
-    private void ApplyToModel()
+    /// <summary>
+    /// Writes the script to its file. Returns how its variables have changed since the last save, so the steps that
+    /// use the script can follow.
+    /// </summary>
+    public async Task<ScriptVariableChanges> SaveAsync()
     {
-        _model.Commands = Commands.Select(c => c.GetModel()).ToList();
-        _model.Variables = Variables.ToList();
-    }
+        var script = CreateSnapshot();
+        var names = Variables.ToDictionary(v => v, v => v.Name);
 
-    public async Task SaveAsync()
-    {
-        ApplyToModel();
-        await _repository.SaveAsync(_model);
+        var renamed = new Dictionary<string, string>();
+        var removed = new HashSet<string>();
+        foreach (var (variable, savedName) in _savedNames.Where(v => v.Value.Length > 0))
+        {
+            if (!names.TryGetValue(variable, out var name))
+                removed.Add(savedName);
+            else if (name != savedName)
+                renamed.TryAdd(savedName, name);
+        }
+
+        // A variable that was removed and added again keeps the values of the steps
+        removed.ExceptWith(names.Where(v => !_savedNames.ContainsKey(v.Key)).Select(v => v.Value));
+
         IsDirty = false;
+        try
+        {
+            await _repository.SaveAsync(script);
+        }
+        catch
+        {
+            IsDirty = true;
+            throw;
+        }
+
+        _saved = script;
+        _savedNames = names;
+        return new ScriptVariableChanges(renamed, removed);
     }
 
-    private void ChildChanged(object? sender, PropertyChangedEventArgs e)
+    private void CommandChanged(object? sender, PropertyChangedEventArgs e) => IsDirty = true;
+
+    private void VariableChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(CustomVariable.Name) && sender is CustomVariable variable)
+        {
+            var previous = _validNames[variable];
+            if (variable.Name == previous)
+                return;
+
+            // Steps and commands know a variable by its name: an empty or used one goes back to the previous one
+            if (variable.Name.Length == 0 || Variables.Any(v => !ReferenceEquals(v, variable) && v.Name == variable.Name))
+            {
+                variable.Name = previous;
+                return;
+            }
+
+            _validNames[variable] = variable.Name;
+        }
+
         IsDirty = true;
     }
 
@@ -150,13 +195,13 @@ public partial class ScriptViewModel : ViewModelBase
         if (e.OldItems != null)
         {
             foreach (ScriptCommandViewModel old in e.OldItems)
-                old.PropertyChanged -= ChildChanged;
+                old.GetModel().PropertyChanged -= CommandChanged;
         }
 
         if (e.NewItems != null)
         {
             foreach (ScriptCommandViewModel added in e.NewItems)
-                added.PropertyChanged += ChildChanged;
+                added.GetModel().PropertyChanged += CommandChanged;
         }
 
         OnPropertyChanged(nameof(SelectedCommand));
@@ -168,13 +213,16 @@ public partial class ScriptViewModel : ViewModelBase
         if (e.OldItems != null)
         {
             foreach (CustomVariable old in e.OldItems)
-                old.PropertyChanged -= ChildChanged;
+                old.PropertyChanged -= VariableChanged;
         }
 
         if (e.NewItems != null)
         {
             foreach (CustomVariable added in e.NewItems)
-                added.PropertyChanged += ChildChanged;
+            {
+                _validNames[added] = added.Name;
+                added.PropertyChanged += VariableChanged;
+            }
         }
 
         IsDirty = true;
@@ -188,12 +236,8 @@ public partial class ScriptViewModel : ViewModelBase
 
         var newCommand = new ScriptCommand();
 
-        var vm = new ScriptCommandViewModel(newCommand, this);
-        vm.PropertyChanged += ChildChanged;
-
-        Commands.Insert(index, vm);
+        Commands.Insert(index, new ScriptCommandViewModel(newCommand, this));
         SelectedCommandIndex = index;
-        IsDirty = true;
     }
 
     [RelayCommand]
@@ -202,25 +246,21 @@ public partial class ScriptViewModel : ViewModelBase
         if (SelectedCommandIndex < 0 || SelectedCommandIndex >= Commands.Count)
             return;
         
-        var vm = Commands[SelectedCommandIndex];
-        vm.PropertyChanged -= ChildChanged;
-
         Commands.RemoveAt(SelectedCommandIndex);
-        IsDirty = true;
     }
 
     [RelayCommand]
     private void AddVariable()
     {
-        var index = SelectedVariableIndex <= 0 ? 0 : SelectedVariableIndex + 1;
+        var index = SelectedVariableIndex < 0 ? 0 : SelectedVariableIndex + 1;
         if (index > Variables.Count) index = Variables.Count;
 
-        var newVar = new CustomVariable();
-        newVar.PropertyChanged += ChildChanged;
+        var number = 1;
+        while (Variables.Any(v => v.Name == $"Var{number}"))
+            number++;
 
-        Variables.Insert(index, newVar);
+        Variables.Insert(index, new CustomVariable { Name = $"Var{number}" });
         SelectedVariableIndex = index;
-        IsDirty = true;
     }
 
     [RelayCommand]
@@ -229,10 +269,6 @@ public partial class ScriptViewModel : ViewModelBase
         if (SelectedVariableIndex < 0 || SelectedVariableIndex >= Variables.Count)
             return;
         
-        var v = Variables[SelectedVariableIndex];
-        v.PropertyChanged -= ChildChanged;
-
         Variables.RemoveAt(SelectedVariableIndex);
-        IsDirty = true;
     }
 }
