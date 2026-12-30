@@ -11,7 +11,7 @@ public static class UnitParser
         result = 0;
         if (string.IsNullOrWhiteSpace(input)) return false;
 
-        input = input.Trim();
+        input = TrimParentheses(input);
 
         // A unit in braces is shown without them, so it is also entered without them
         if (unit != null && unit.StartsWith('{') && unit.EndsWith('}'))
@@ -19,7 +19,7 @@ public static class UnitParser
         
         if (!string.IsNullOrEmpty(unit) && EndsWithUnit(input, unit))
         {
-            input = input.Substring(0, input.Length - unit.Length).Trim();
+            input = TrimParentheses(input.Substring(0, input.Length - unit.Length));
         }
 
         var multiplier = 1.0;
@@ -61,16 +61,25 @@ public static class UnitParser
             input = input.Substring(0, input.Length - 1);
         }
 
-        input = input.Replace(',', '.');
+        input = TrimParentheses(input).Replace(',', '.');
 
         if (!double.TryParse(
                 input,
-                NumberStyles.Any,
+                NumberStyles.Float,
                 CultureInfo.InvariantCulture,
-                out var value)) return false;
+                out var value) || !double.IsFinite(value)) return false;
         result = NumberHelper.RoundToSignificantDigits(value * multiplier);
         return true;
 
+    }
+
+    // ({Ref}) with Ref = 5 is 5
+    private static string TrimParentheses(string input)
+    {
+        input = input.Trim();
+        while (input.StartsWith('(') && input.EndsWith(')'))
+            input = input[1..^1].Trim();
+        return input;
     }
 
     // The unit is also accepted in the wrong case (5v), unless it reads as an SI prefix: with unit N, 5n means 5 nN

@@ -33,7 +33,7 @@ Skriptvariablen werden zuerst ersetzt. Namen dürfen Buchstaben, Ziffern und `_`
 
 Eine Variable kann auch Text enthalten: *Ergebnis einer Variable zuweisen* schreibt `Timeout`, `NACK`, `No signal`, `Pin mismatch` oder `Overflow`, wenn ein Schritt so endet. Eine solche oder eine leere Variable kann nicht verwendet werden, wo eine Zahl erwartet wird. In der Bewertungsquelle Ausdruck oder in einem Grenzwert, Sollwert oder einer Verzögerung ist das ein Ausführungsfehler und **der Test stoppt**, mit einer Meldung, die die Variable nennt, z. B. *Variable 'Reg' holds 'NACK', which is not a number.* Behandeln Sie diese Ergebnisse mit der Fehlgeschlagen-Aktion des Schritts, der sie erzeugt (z. B. *Wiederholen* oder *Springe zu*), bevor ein späterer Schritt die Variable verwendet.
 
-Ein Messwert, der in einer Variable gespeichert ist, wird in Befehlen und in der Befehlszeile externer Programme immer mit Dezimalpunkt gesendet (`3.3`), unabhängig von der Spracheinstellung. Kommentare zeigen ihn im Format Ihres Systems, z. B. `3,3`. Werte, die Sie selbst in die Variablentabelle eintragen, werden unverändert verwendet.
+Ein Messwert, der in einer Variable gespeichert ist, wird in Befehlen und in der Befehlszeile externer Programme immer mit Dezimalpunkt gesendet (`3.3`), unabhängig von der Spracheinstellung. Kommentare zeigen ihn im Format Ihres Systems, z. B. `3,3`. Werte, die Sie selbst in die Variablentabelle eintragen, werden unverändert verwendet. In einer Berechnung zählt eine Variable immer als ein Wert: Mit `Sum` = `10+5` ergibt `{Sum}*2` den Wert 30.
 
 ### Systemvariablen
 
@@ -68,20 +68,22 @@ Beispiel – Seriennummer per UART an den Prüfling senden: `SN={sys.SerialNumbe
 
 ## Kodierungsblöcke
 
-Ein Kodierungsblock hat die Form `{kodierung:inhalt}`. Der Inhalt darf selbst Variablen enthalten.
+Ein Kodierungsblock hat die Form `{kodierung:inhalt}`. Der Inhalt darf selbst Variablen und weitere Blöcke enthalten, z. B. `{u8:{len:{Text}}}` für die Länge eines Textes als ein Byte. Blöcke funktionieren auch innerhalb von Anführungszeichen.
 
 | Block | Ergebnis | Beispiel | Gesendet / erzeugt |
 |-------|----------|----------|--------------------|
-| `{hex:…}` | Rohbytes aus Hexadezimal. Leerzeichen, `-` und `0x` werden ignoriert. | `{hex:0A 1F}` | Bytes `0x0A 0x1F` |
+| `{hex:…}` | Rohbytes aus Hexadezimal. Bytes lassen sich durch Leerzeichen, `-` oder `0x` trennen; eine einzelne Ziffer ist ein Byte (`{hex:1 2}` → `0x01 0x02`). | `{hex:0A 1F}` | Bytes `0x0A 0x1F` |
 | `{bin:…}` | Rohbytes aus Binärziffern (auf ganze Bytes aufgefüllt). | `{bin:10100101}` | Byte `0xA5` |
-| `{ascii:…}` | Text unverändert. | `{ascii:ABC}` | `ABC` |
+| `{ascii:…}` | Text unverändert, auch mit Leerzeichen. | `{ascii:ABC}` | `ABC` |
 | `{upper:…}` | Text in Großbuchstaben. | `{upper:{Mode}}` | `DC` |
 | `{lower:…}` | Text in Kleinbuchstaben. | `{lower:VOLT}` | `volt` |
 | `{len:…}` | Länge des Texts. | `{len:HELLO}` | `5` |
 | `{expr:…}` | Ergebnis eines arithmetischen Ausdrucks. | `{expr:{Range}*2}` | `200` |
 | `{u16be:…}` usw. | Zahl als binärer Rohwert, siehe [Binäre Zahlen](#binäre-zahlen). | `{u16be:1000}` | Bytes `0x03 0xE8` |
 
-Text außerhalb von Klammern wird als ASCII gesendet. Blöcke lassen sich beliebig kombinieren:
+Text außerhalb von Klammern wird als ASCII gesendet. Ein Zeichen, das es in ASCII nicht gibt, z. B. `°` oder `Ü`, ist ein Ausführungsfehler; senden Sie seine Bytes mit `{hex:…}`. Geschweifte Klammern, die weder Variable noch Block sind, gelten als normaler Text. JSON wie `{"on":true}` lässt sich also direkt senden. Ein unbekannter Blockname (`{hxe:0A}`) ist ein Ausführungsfehler.
+
+Blöcke lassen sich beliebig kombinieren:
 
 ```text
 WRITE{hex:00 FF}{Value}
@@ -131,12 +133,12 @@ Operatoren, von der stärksten zur schwächsten Bindung – in derselben Reihenf
 | `-x` `+x` | Vorzeichen (unäres Minus / Plus) |
 | `*` `/` `%` | Multiplikation, Division, Rest |
 | `+` `-` | Addition, Subtraktion |
-| `<<` `>>` | Bitverschiebung links/rechts (Ganzzahlen) |
+| `<<` `>>` | Bitverschiebung links/rechts um 0 bis 63 Bit (Ganzzahlen) |
 | `&` | Bitweises UND (Ganzzahlen) |
 | `^` | Bitweises XOR (Ganzzahlen) |
 | `\|` | Bitweises ODER (Ganzzahlen) |
 
-Operatoren derselben Stufe werden von links nach rechts ausgewertet. Beispielsweise ergibt `1 + 2 << 1` den Wert `(1 + 2) << 1 = 6` und `1 | 2 * 3` den Wert `1 | (2 * 3) = 7`. Klammern machen gemischte Bit-/Rechenausdrücke trotzdem leichter lesbar.
+Operatoren derselben Stufe werden von links nach rechts ausgewertet. Beispielsweise ergibt `1 + 2 << 1` den Wert `(1 + 2) << 1 = 6` und `1 | 2 * 3` den Wert `1 | (2 * 3) = 7`. Klammern machen gemischte Bit-/Rechenausdrücke trotzdem leichter lesbar. Bitoperationen schneiden die Nachkommastellen ihrer Operanden ab.
 
 Zahlen können dezimal (`3.3`), wissenschaftlich (`1.5e-3`) oder hexadezimal (`0x3F`) geschrieben werden. Sowohl `.` als auch `,` werden unabhängig von der eingestellten Sprache als Dezimaltrennzeichen akzeptiert (`1,5` und `1.5` ergeben beide 1,5).
 
@@ -153,7 +155,7 @@ Beispiele:
 
 Das Ergebnis eines `{expr:…}`-Blocks wird mit höchstens 15 signifikanten Stellen eingesetzt, damit keine Gleitkomma-Ungenauigkeiten in Befehlen landen: `{expr:0.1+0.2}` ergibt `0.3`, nicht `0.30000000000000004`.
 
-Lässt sich ein Ausdruck in einem Befehl nicht auswerten, bleibt der Block unverändert. Enthält er eine leere Variable, ist das ein Ausführungsfehler. In einem **Ausdruck**-Schritt und unter **Ausdruck anwenden** ist ein ungültiger Ausdruck ein Ausführungsfehler.
+Lässt sich ein Block in einem Befehl nicht berechnen, z. B. wegen eines Tippfehlers, einer Variable ohne Zahl oder einer Division durch null, ist das ein Ausführungsfehler, und es wird nichts gesendet. Das gilt auch für Grenzwerte, Sollwert und Verzögerung sowie für einen ungültigen oder leeren Ausdruck in einem **Ausdruck**-Schritt. In einem Kommentar bleibt der Block als Text stehen; Ergebnisse erscheinen dort im Zahlenformat Ihres Systems.
 
 ## Einheiten und SI-Präfixe
 

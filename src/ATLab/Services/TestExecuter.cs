@@ -695,6 +695,11 @@ public class TestExecutor : ITestExecutor
         if (delaySeconds.IsFailure)
             return OperationResult.Failure(delaySeconds.ErrorMessage);
 
+        // -1 ms would wait forever
+        if (delaySeconds.Value is < 0 or > int.MaxValue / 1000)
+            return OperationResult.Failure(
+                $"The delay must be between 0 and {int.MaxValue / 1000} s, is {delaySeconds.Value.ToString("G15", CultureInfo.CurrentCulture)} s.");
+
         // Checked before the step measures, its result would otherwise be lost
         if (stepModel.IsAssignResultToVariable && !string.IsNullOrEmpty(stepModel.VariableName)
             && runtimeVariables.All(v => v.Name != stepModel.VariableName))
@@ -729,7 +734,10 @@ public class TestExecutor : ITestExecutor
             if (UnitParser.TryParse(resolved, out var result, unit))
                 return OperationResult<double>.Success(result);
 
-            var hint = CommandProcessor.DescribeNonNumericVariable(expression, runtimeVariables);
+            var format = CultureInfo.CurrentCulture.NumberFormat;
+            var hint = resolved.Contains(format.PositiveInfinitySymbol) || resolved.Contains(format.NaNSymbol)
+                ? "The calculation divides by zero."
+                : CommandProcessor.DescribeNonNumericVariable(expression, runtimeVariables);
             return OperationResult<double>.Failure($"Failed to resolve {name} '{expression}'. Resolved to: '{resolved}'. {hint}".TrimEnd());
         }
         

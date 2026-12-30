@@ -133,10 +133,12 @@ public class TestStepRunner : ITestStepRunner
 
     private static OperationResult<double> Calculate(string expression, List<CustomVariable> variables)
     {
-        var resolved = CommandProcessor.EvaluateExpression(expression, variables);
-        if (double.TryParse(resolved, NumberStyles.Float, CultureInfo.InvariantCulture, out var result))
+        if (string.IsNullOrWhiteSpace(expression))
+            return OperationResult<double>.Failure("The expression is empty.");
+
+        if (CommandProcessor.TryEvaluate(expression, variables, out var result, out var resolved))
             // A division by zero is an overflow. Negative infinity must not get out, it means "nothing to evaluate"
-            return OperationResult<double>.Success(double.IsFinite(result) ? result : double.PositiveInfinity);
+            return OperationResult<double>.Success(double.IsFinite(result) ? NumberHelper.RoundToSignificantDigits(result) : double.PositiveInfinity);
 
         var hint = CommandProcessor.DescribeNonNumericVariable(expression, variables);
         return OperationResult<double>.Failure($"Failed to evaluate expression: {expression}. Resolved to: {resolved}. {hint}".TrimEnd());

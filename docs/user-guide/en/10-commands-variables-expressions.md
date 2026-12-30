@@ -33,7 +33,7 @@ Script variables are replaced first. Names may contain letters, digits and `_`. 
 
 A variable can also hold text: *Assign Result to Variable* writes `Timeout`, `NACK`, `No signal`, `Pin mismatch` or `Overflow` when a step ends that way. Such a variable, or an empty one, cannot be used where a number is needed. In the Expression evaluation source or a limit, nominal value or delay it is an execution error and **the test stops**, with a message that names the variable, e.g. *Variable 'Reg' holds 'NACK', which is not a number.* Handle these results with the Fail-Action of the step that produced them (e.g. *Repeat* or *Jump To*), before a later step uses the variable.
 
-A measured value stored in a variable is always sent with a decimal point (`3.3`) in commands and external program command lines, whatever the language setting. Comments show it in the format of your system, e.g. `3,3`. Values you enter in the variable table yourself are used exactly as entered.
+A measured value stored in a variable is always sent with a decimal point (`3.3`) in commands and external program command lines, whatever the language setting. Comments show it in the format of your system, e.g. `3,3`. Values you enter in the variable table yourself are used exactly as entered. In a calculation, a variable always counts as one value: with `Sum` = `10+5`, `{Sum}*2` is 30.
 
 ### System variables
 
@@ -68,20 +68,22 @@ Example – write the serial number to the DUT over UART: `SN={sys.SerialNumber}
 
 ## Encoding blocks
 
-An encoding block has the form `{encoding:content}`. The content can itself contain variables.
+An encoding block has the form `{encoding:content}`. The content can itself contain variables and other blocks, e.g. `{u8:{len:{Text}}}` for the length of a text as one byte. Blocks also work inside quotation marks.
 
 | Block | Result | Example | Sent / produced |
 |-------|--------|---------|-----------------|
-| `{hex:…}` | Raw bytes from hexadecimal. Spaces, `-` and `0x` are ignored. | `{hex:0A 1F}` | bytes `0x0A 0x1F` |
+| `{hex:…}` | Raw bytes from hexadecimal. Bytes can be separated by spaces, `-` or `0x`; a single digit is one byte (`{hex:1 2}` → `0x01 0x02`). | `{hex:0A 1F}` | bytes `0x0A 0x1F` |
 | `{bin:…}` | Raw bytes from binary digits (padded to whole bytes). | `{bin:10100101}` | byte `0xA5` |
-| `{ascii:…}` | Text as is. | `{ascii:ABC}` | `ABC` |
+| `{ascii:…}` | Text as is, including spaces. | `{ascii:ABC}` | `ABC` |
 | `{upper:…}` | Text in upper case. | `{upper:{Mode}}` | `DC` |
 | `{lower:…}` | Text in lower case. | `{lower:VOLT}` | `volt` |
 | `{len:…}` | Length of the text. | `{len:HELLO}` | `5` |
 | `{expr:…}` | Result of an arithmetic expression. | `{expr:{Range}*2}` | `200` |
 | `{u16be:…}` etc. | Number as raw binary value, see [Binary numbers](#binary-numbers). | `{u16be:1000}` | bytes `0x03 0xE8` |
 
-Text outside braces is sent as ASCII. Blocks can be mixed freely:
+Text outside braces is sent as ASCII. A character that ASCII does not have, such as `°` or `Ü`, is an execution error; send its bytes with `{hex:…}`. Braces that are neither a variable nor a block are normal text, so JSON such as `{"on":true}` can be sent as it is. An unknown block name (`{hxe:0A}`) is an execution error.
+
+Blocks can be mixed freely:
 
 ```text
 WRITE{hex:00 FF}{Value}
@@ -131,12 +133,12 @@ Operators, from the most tightly binding to the least — the same order as in C
 | `-x` `+x` | Sign (unary minus / plus) |
 | `*` `/` `%` | Multiply, divide, remainder |
 | `+` `-` | Add, subtract |
-| `<<` `>>` | Bit shift left/right (integers) |
+| `<<` `>>` | Bit shift left/right by 0 to 63 bits (integers) |
 | `&` | Bitwise AND (integers) |
 | `^` | Bitwise XOR (integers) |
 | `\|` | Bitwise OR (integers) |
 
-Operators of the same level are evaluated left to right. For example `1 + 2 << 1` is `(1 + 2) << 1 = 6`, and `1 | 2 * 3` is `1 | (2 * 3) = 7`. Parentheses still make mixed bitwise/arithmetic expressions easier to read.
+Operators of the same level are evaluated left to right. For example `1 + 2 << 1` is `(1 + 2) << 1 = 6`, and `1 | 2 * 3` is `1 | (2 * 3) = 7`. Parentheses still make mixed bitwise/arithmetic expressions easier to read. Bit operations cut off the decimals of their operands.
 
 Numbers can be written as decimal (`3.3`), scientific (`1.5e-3`) or hexadecimal (`0x3F`). Both `.` and `,` are accepted as decimal separator, regardless of the language setting (`1,5` and `1.5` are both 1.5).
 
@@ -153,7 +155,7 @@ Examples:
 
 The result of an `{expr:…}` block is inserted with up to 15 significant digits, so floating-point noise does not end up in commands: `{expr:0.1+0.2}` becomes `0.3`, not `0.30000000000000004`.
 
-If an expression inside a command cannot be evaluated, the block is left unchanged. If it uses an empty variable, it is an execution error. In an **Expression** step or in **Apply Expression**, an invalid expression is an execution error.
+If a block in a command cannot be calculated, e.g. because of a typing error, a variable without a number or a division by zero, it is an execution error and nothing is sent. The same applies to limits, nominal value and delay, and to an invalid or empty expression in an **Expression** step. In a comment, the block stays visible as text, and results are shown in the number format of your system.
 
 ## Units and SI prefixes
 

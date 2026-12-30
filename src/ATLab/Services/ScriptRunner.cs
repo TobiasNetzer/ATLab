@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using ATLab.Helpers;
@@ -143,8 +142,9 @@ public class ScriptRunner : IScriptRunner
         try
         {
             // Clone and apply variables to commands
+            var variables = scriptVariables.ToList();
             var preparedCommands = script.Commands
-                .Select(c => ApplyVariables(c, scriptVariables))
+                .Select(c => ApplyVariables(c, variables))
                 .ToList();
 
             return await _commandExecutor.ExecuteAsync(preparedCommands, deviceId, token, runtimeVariables, commandResults);
@@ -161,23 +161,12 @@ public class ScriptRunner : IScriptRunner
 
     private static ScriptCommand ApplyVariables(
         ScriptCommand original,
-        IEnumerable<CustomVariable> variables)
+        IReadOnlyCollection<CustomVariable> variables)
     {
         var clone = new ScriptCommand(original);
 
-        var commandText = clone.Command;
-        if (!string.IsNullOrWhiteSpace(commandText))
-        {
-            foreach (var v in variables)
-            {
-                if (!string.IsNullOrEmpty(v.Name))
-                {
-                    commandText = Regex.Replace(commandText, $@"\{{\s*{Regex.Escape(v.Name)}\s*\}}", _ => v.Value);
-                }
-            }
-
-            clone.Command = commandText;
-        }
+        if (!string.IsNullOrWhiteSpace(clone.Command))
+            clone.Command = CommandProcessor.InsertScriptVariables(clone.Command, variables);
 
         return clone;
     }

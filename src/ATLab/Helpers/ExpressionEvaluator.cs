@@ -136,7 +136,7 @@ public static class ExpressionEvaluator
                 continue;
             }
 
-            throw new Exception($"Unexpected character '{c}'");
+            throw new FormatException($"Unexpected character '{c}'");
         }
 
         return tokens;
@@ -155,9 +155,19 @@ public static class ExpressionEvaluator
     {
         var output = new List<Token>();
         var stack = new Stack<Token>();
+        var isOperandExpected = true;
 
         foreach (var t in tokens)
         {
+            // Operands and operators must alternate, otherwise "5 3 +" would be calculated too
+            var startsOperand = t.Type is TokenType.NUMBER or TokenType.LEFT_PAREN || t.Value is UnaryMinus or UnaryPlus;
+            if (startsOperand != isOperandExpected)
+                throw new FormatException(isOperandExpected
+                    ? $"Invalid expression: missing operand before '{t.Value}'"
+                    : $"Invalid expression: missing operator before '{t.Value}'");
+
+            isOperandExpected = t.Type is TokenType.OPERATOR or TokenType.LEFT_PAREN;
+
             switch (t.Type)
             {
                 case TokenType.NUMBER:
@@ -188,7 +198,7 @@ public static class ExpressionEvaluator
                         output.Add(stack.Pop());
 
                     if (stack.Count == 0)
-                        throw new Exception("Mismatched parentheses");
+                        throw new FormatException("Mismatched parentheses");
 
                     stack.Pop();
                     break;
@@ -196,11 +206,14 @@ public static class ExpressionEvaluator
             }
         }
 
+        if (isOperandExpected)
+            throw new FormatException("Invalid expression: missing operand at the end");
+
         while (stack.Count > 0)
         {
             var t = stack.Pop();
             if (t.Type == TokenType.LEFT_PAREN)
-                throw new Exception("Mismatched parentheses");
+                throw new FormatException("Mismatched parentheses");
 
             output.Add(t);
         }
@@ -232,7 +245,7 @@ public static class ExpressionEvaluator
             if (t.Value is UnaryMinus or UnaryPlus)
             {
                 if (stack.Count < 1)
-                    throw new Exception("Invalid expression: missing operand");
+                    throw new FormatException("Invalid expression: missing operand");
 
                 var operand = stack.Pop();
                 stack.Push(t.Value == UnaryMinus ? -operand : operand);
@@ -240,7 +253,7 @@ public static class ExpressionEvaluator
             }
 
             if (stack.Count < 2)
-                throw new Exception($"Invalid expression: missing operand for '{t.Value}'");
+                throw new FormatException($"Invalid expression: missing operand for '{t.Value}'");
 
             var b = stack.Pop();
             var a = stack.Pop();
@@ -253,19 +266,39 @@ public static class ExpressionEvaluator
                 "/"  => a / b,
                 "%"  => a % b,
 
-                "<<" => (long)a << (int)b,
-                ">>" => (long)a >> (int)b,
-                "&"  => (long)a & (long)b,
-                "|"  => (long)a | (long)b,
-                "^"  => (long)a ^ (long)b,
+                "<<" => ToInteger(a) << ToShift(b),
+                ">>" => ToInteger(a) >> ToShift(b),
+                "&"  => ToInteger(a) & ToInteger(b),
+                "|"  => ToInteger(a) | ToInteger(b),
+                "^"  => ToInteger(a) ^ ToInteger(b),
 
-                _ => throw new Exception($"Unknown operator {t.Value}")
+                _ => throw new FormatException($"Unknown operator {t.Value}")
             });
         }
 
         if (stack.Count != 1)
-            throw new Exception("Invalid expression");
+            throw new FormatException("Invalid expression");
 
         return stack.Pop();
     }
+
+    /// <summary>
+    /// Operand of a bit operation. The rounding error of a calculation is removed before the decimals are cut off:
+    /// 0.29*100 is 28.999999999999996, but means 29.
+    /// </summary>
+    private static long ToInteger(double value)
+    {
+        if (value != Math.Truncate(value))
+            value = NumberHelper.RoundToSignificantDigits(value);
+
+        if (!double.IsFinite(value) || value < long.MinValue || value >= -(double)long.MinValue)
+            throw new OverflowException($"{value} is too large for a bit operation");
+
+        return (long)value;
+    }
+
+    private static int ToShift(double value) =>
+        ToInteger(value) is var shift and >= 0 and <= 63
+            ? (int)shift
+            : throw new OverflowException($"Cannot shift by {value} bits, only by 0 to 63");
 }

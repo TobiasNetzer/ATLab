@@ -250,7 +250,7 @@ Berechnet einen Wert. Das Feld **Ausdruck** darf Zahlen, Laufzeitvariablen und O
 0x3F & {Status}
 ```
 
-Die unterstützten Operatoren sind in [Kapitel 10](10-commands-variables-expressions.md#ausdrücke) aufgeführt. Kombiniert mit *Ergebnis einer Variable zuweisen* lassen sich abgeleitete Werte, Zähler oder Flags berechnen. Ein nicht auswertbarer Ausdruck ist ein Ausführungsfehler. Eine Division durch null ergibt `Overflow`.
+Die unterstützten Operatoren sind in [Kapitel 10](10-commands-variables-expressions.md#ausdrücke) aufgeführt. Kombiniert mit *Ergebnis einer Variable zuweisen* lassen sich abgeleitete Werte, Zähler oder Flags berechnen. Ein leerer oder nicht auswertbarer Ausdruck ist ein Ausführungsfehler. Eine Division durch null ergibt `Overflow`.
 
 Soll nur der Messwert eines einzelnen Schritts umgerechnet werden, z. B. eine Shunt-Spannung in einen Strom, genügt in diesem Schritt die Einstellung [Ausdruck anwenden](08-building-test-sequences.md#ausdruck-anwenden).
 

@@ -22,35 +22,40 @@ public static class CommandProcessor
     private static readonly Regex NumericEncodingRegex =
         new(@"^(?<type>[uif])(?<bits>\d+)(?<order>be|le)?$", RegexOptions.Compiled);
     
-    /// <summary>Compiles a command for sending: variables first, then expressions, then encodings.</summary>
-    public static byte[] CompileToBytes(string command, IEnumerable<CustomVariable>? vars)
-    {
-        var blocks = CompileInternal(command, vars, isCommand: true);
-        return EncodeBlocks(blocks);
-    }
+    // {hex:…}, {expr:…}; anything else before the colon, e.g. "key" in JSON, is no block
+    private static readonly Regex BlockNameRegex =
+        new(@"\G\{\s*([A-Za-z][A-Za-z0-9]*)\s*:", RegexOptions.Compiled);
+
+    // A number without sign, which can be used in a calculation without parentheses
+    private static readonly Regex UnsignedNumberRegex =
+        new(@"^\s*(0[xX][0-9A-Fa-f]+|[0-9.,]+([eE][+-]?[0-9]+)?)\s*$", RegexOptions.Compiled);
+
+    private static readonly string[] TextEncodings = ["ascii", "upper", "lower", "len", "hex", "bin"];
 
     /// <summary>
-    /// Compiles a text: comments show measured numbers in the culture of the user, commands (e.g. of external
-    /// programs) get them with a decimal point.
+    /// Compiles a command for sending. A variable that does not exist, an unknown block or a calculation without a
+    /// result is an error, so a wrong command is never sent.
     /// </summary>
-    public static string CompileToString(string command, IEnumerable<CustomVariable>? vars, bool isCommand = false)
+    /// <exception cref="FormatException">The command cannot be compiled.</exception>
+    public static byte[] CompileToBytes(string command, IEnumerable<CustomVariable>? vars) =>
+        EncodeBlocks(Compile(command, vars, isCommand: true));
+
+    /// <summary>
+    /// Compiles a text. Comments show numbers in the culture of the user, and what cannot be resolved stays visible;
+    /// commands (e.g. of external programs) get numbers with a decimal point and the errors of
+    /// <see cref="CompileToBytes"/>.
+    /// </summary>
+    public static string CompileToString(string command, IEnumerable<CustomVariable>? vars, bool isCommand = false) =>
+        Concat(Compile(command, vars, isCommand));
+
+    /// <summary>Calculates an expression. The result is infinite or NaN after a division by zero.</summary>
+    /// <param name="resolved">The expression with the values of the variables, for error messages.</param>
+    public static bool TryEvaluate(string expression, IEnumerable<CustomVariable>? vars, out double result, out string resolved)
     {
-        var blocks = CompileInternal(command, vars, isCommand);
-        return string.Concat(blocks.Select(b => b.Value));
+        resolved = Concat(Compile(expression, vars, isCommand: false, isCalculated: true));
+        return TryCalculate(resolved, out result);
     }
 
-    public static string EvaluateExpression(string expression, IEnumerable<CustomVariable>? vars)
-    {
-        if (string.IsNullOrWhiteSpace(expression)) return "0";
-        
-        var blocks = new List<Block> { new(BlockType.ENCODED, expression, "expr") };
-
-        ResolveVariables(blocks, vars);
-        EvaluateInlineExpression(blocks);
-
-        return blocks[0].Value;
-    }
-    
     /// <summary>
     /// Explains why an expression did not give a number: names the first variable it uses that does not exist, is
     /// empty or holds text, e.g. a step result like NACK or Timeout. Null if all variables are numbers.
@@ -89,173 +94,208 @@ public static class CommandProcessor
 
     private static string DescribeEmpty(string name) => $"Variable '{name}' is empty, which is not a number.";
 
-    private static bool IsNumber(string value)
+    private static bool IsNumber(string value) => TryCalculate(value, out _);
+
+    private static bool TryCalculate(string expression, out double result)
     {
         try
         {
-            ExpressionEvaluator.Evaluate(value.Replace(',', '.'));
+            // ',' is always accepted as decimal separator, independent of the culture, as it has no other meaning in
+            // expressions
+            result = ExpressionEvaluator.Evaluate(expression
+                .Replace(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, ".")
+                .Replace(',', '.'));
             return true;
         }
-        catch
+        catch (Exception ex) when (ex is FormatException or OverflowException or ArgumentException)
         {
+            result = 0;
             return false;
         }
     }
-    
-    private static List<Block> CompileInternal(string command, IEnumerable<CustomVariable>? vars, bool isCommand)
-    {
-        var blocks = Tokenize(command);
-        
-        ResolveVariables(blocks, vars, isCommand);
-        
-        EvaluateInlineExpression(blocks);
-        
-        ApplyFormatting(blocks);
 
-        return blocks;
-    }
-    
-    private static List<Block> Tokenize(string input)
-    {
-        var blocks = new List<Block>();
-        var i = 0;
+    /// <summary>
+    /// Inserts script variables, which can themselves refer to other script and runtime variables. In a calculation
+    /// each one counts as one value.
+    /// </summary>
+    public static string InsertScriptVariables(string command, IReadOnlyCollection<CustomVariable> scriptVariables) =>
+        InsertScriptVariables(command, scriptVariables, isCalculated: false);
 
-        while (i < input.Length)
+    private static string InsertScriptVariables(string text, IReadOnlyCollection<CustomVariable> variables, bool isCalculated)
+    {
+        var output = new StringBuilder();
+
+        for (var i = 0; i < text.Length;)
         {
-            // A quotation mark without a second one is normal text, e.g. 5" for inches
-            if (input[i] == '"' && input.IndexOf('"', i + 1) is var end and >= 0)
+            if (VariableAt(text, i) is { } reference)
             {
-                var text = input.Substring(i, end - i + 1);
-                blocks.Add(new Block(BlockType.ASCII, text, "ascii"));
-                i = end + 1;
-            }
-            else if (input[i] == '{')
-            {
-                var close = -1;
-                var depth = 0;
-                for (var j = i; j < input.Length; j++)
+                var variable = variables.FirstOrDefault(v => v.Name == reference.Groups[1].Value);
+                if (variable == null)
                 {
-                    if (input[j] == '{') depth++;
-                    else if (input[j] == '}')
-                    {
-                        depth--;
-                        if (depth != 0)
-                            continue;
-                        
-                        close = j;
-                        break;
-                    }
-                }
-
-                if (close < 0)
-                {
-                    blocks.Add(new Block(BlockType.ASCII, input[i].ToString(), "ascii"));
-                    i++;
-                    continue;
-                }
-
-                var inner = input.Substring(i + 1, close - i - 1);
-                var parts = inner.Split(':', 2);
-
-                if (parts.Length == 2)
-                {
-                    // {enc:content} (enc can be hex/bin/ascii/upper/lower/len/expr or a numeric type like u16be)
-                    blocks.Add(new Block(BlockType.ENCODED, parts[1].Trim(), parts[0].Trim().ToLowerInvariant()));
+                    output.Append(reference.Value);
                 }
                 else
                 {
-                    // {Var} → preserve braces so VarRegex can match
-                    var name = parts[0].Trim();
-                    blocks.Add(new Block(BlockType.ENCODED, "{" + name + "}", "ascii"));
+                    // Without the variable itself, so two variables that refer to each other do not go on forever
+                    var others = variables.Where(v => v != variable).ToList();
+                    var value = InsertScriptVariables(variable.Value, others, isCalculated: false);
+                    output.Append(isCalculated ? AsOperand(value) : value);
                 }
 
-                i = close + 1;
+                i += reference.Length;
+            }
+            else if (BlockAt(text, i) is { } block && IsKnownBlock(block.Name))
+            {
+                output.Append(text, i, block.ContentStart - i)
+                    .Append(InsertScriptVariables(text[block.ContentStart..block.End], variables, IsCalculation(block.Name)))
+                    .Append('}');
+                i = block.End + 1;
             }
             else
             {
-                blocks.Add(new Block(BlockType.ASCII, input[i].ToString(), "ascii"));
-                i++;
+                output.Append(text[i++]);
             }
         }
+
+        return output.ToString();
+    }
+
+    /// <summary>
+    /// The value of a variable as one operand: "10+5" becomes "(10+5)", so {Sum}*2 is 30. Text stays as it is, e.g. "A"
+    /// in 0x{Reg}.
+    /// </summary>
+    private static string AsOperand(string value)
+    {
+        if (UnsignedNumberRegex.IsMatch(value) || VariableAt(value, 0)?.Length == value.Length)
+            return value;
+
+        return value.Contains('{') || IsNumber(value) ? $"({value})" : value;
+    }
+
+    private static Match? VariableAt(string text, int index) =>
+        text.Length > index && text[index] == '{' && VarRegex.Match(text, index) is { Success: true } match && match.Index == index
+            ? match
+            : null;
+
+    /// <summary>The block {name:content} that starts at the index; End is the index of its closing brace.</summary>
+    private static (string Name, int ContentStart, int End)? BlockAt(string text, int index)
+    {
+        if (text[index] != '{' || BlockNameRegex.Match(text, index) is not { Success: true } name)
+            return null;
+
+        var depth = 0;
+        for (var i = index; i < text.Length; i++)
+        {
+            if (text[i] == '{')
+                depth++;
+            else if (text[i] == '}' && --depth == 0)
+                return (name.Groups[1].Value.ToLowerInvariant(), index + name.Length, i);
+        }
+
+        return null;
+    }
+
+    private static bool IsKnownBlock(string name) => TextEncodings.Contains(name) || IsCalculation(name);
+
+    private static bool IsCalculation(string name) => name == "expr" || GetNumericEncoding(name) != null;
+
+    /// <summary>
+    /// Resolves variables and blocks from the outside in. In a command everything that cannot be resolved is an error,
+    /// in other texts it stays as it is written. Braces that are neither, e.g. in JSON, are normal text.
+    /// </summary>
+    /// <param name="isCalculated">The text is a calculation: every variable is one operand with a decimal point.</param>
+    private static List<Block> Compile(string text, IEnumerable<CustomVariable>? vars, bool isCommand, bool isCalculated = false)
+    {
+        var blocks = new List<Block>();
+        var plain = new StringBuilder();
+
+        for (var i = 0; i < text.Length;)
+        {
+            if (VariableAt(text, i) is { } reference)
+            {
+                plain.Append(ResolveVariable(reference, vars, isCommand, isCalculated));
+                i += reference.Length;
+            }
+            else if (BlockAt(text, i) is { } block && (isCommand || IsKnownBlock(block.Name)))
+            {
+                if (!IsKnownBlock(block.Name))
+                    throw new FormatException(
+                        $"Unknown block '{{{block.Name}:…}}'. Supported: expr, {string.Join(", ", TextEncodings)}, u8, i8, u16, i16, u32, i32, f32 (with optional be/le suffix).");
+
+                if (plain.Length > 0)
+                    blocks.Add(new Block("ascii", plain.ToString()));
+                plain.Clear();
+
+                var source = text[i..(block.End + 1)];
+                blocks.Add(CompileBlock(block.Name, text[block.ContentStart..block.End], source, vars, isCommand, isCalculated));
+                i = block.End + 1;
+            }
+            else
+            {
+                plain.Append(text[i++]);
+            }
+        }
+
+        if (plain.Length > 0)
+            blocks.Add(new Block("ascii", plain.ToString()));
 
         return blocks;
     }
-    
-    /// <summary>
-    /// Replaces the variable references. A variable that does not exist, or an empty one in a calculation, is an
-    /// error in a command; elsewhere the reference stays as text, which is no number.
-    /// </summary>
-    private static void ResolveVariables(List<Block> blocks, IEnumerable<CustomVariable>? vars, bool isCommand = false)
+
+    private static string ResolveVariable(Match reference, IEnumerable<CustomVariable>? vars, bool isCommand, bool isCalculated)
     {
-        foreach (var block in blocks)
+        var name = reference.Groups[1].Value;
+        var variable = vars?.FirstOrDefault(v => v.Name == name);
+
+        if (variable == null || isCalculated && string.IsNullOrWhiteSpace(variable.Value))
         {
-            var isCalculated = IsCalculated(block);
-            block.Value = VarRegex.Replace(block.Value, m =>
-            {
-                var name = m.Groups[1].Value;
-                var variable = vars?.FirstOrDefault(v => v.Name == name);
-
-                if (variable != null && !(isCalculated && string.IsNullOrWhiteSpace(variable.Value)))
-                    return isCommand ? variable.GetCommandValue() : variable.Value;
-
-                if (isCommand)
-                    throw new FormatException(variable == null ? DescribeMissing(name) : DescribeEmpty(name));
-
-                return m.Value;
-            });
+            return isCommand
+                ? throw new FormatException(variable == null ? DescribeMissing(name) : DescribeEmpty(name))
+                : reference.Value;
         }
+
+        if (isCalculated)
+            return AsOperand(variable.GetCommandValue());
+
+        return isCommand ? variable.GetCommandValue() : variable.Value;
     }
 
-    private static bool IsCalculated(Block block) =>
-        block.Encoding == "expr" || GetNumericEncoding(block.Encoding) != null;
-
-    private static void EvaluateInlineExpression(List<Block> blocks)
+    /// <param name="source">The block as written, shown when it cannot be calculated.</param>
+    private static Block CompileBlock(string name, string content, string source, IEnumerable<CustomVariable>? vars,
+        bool isCommand, bool isInCalculation)
     {
-        foreach (var block in blocks)
+        var isCalculation = IsCalculation(name);
+        var value = Concat(Compile(content, vars, isCommand, isCalculation));
+
+        if (!isCalculation)
         {
-            if (!IsCalculated(block))
-                continue;
-
-            var expr = block.Value;
-
-            try
+            return name switch
             {
-                // Normalize decimal separator to dot for internal math evaluation. ',' is always
-                // accepted, independent of the culture, as it has no other meaning in expressions
-                expr = expr
-                    .Replace(CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, ".")
-                    .Replace(',', '.');
-
-                var result = ExpressionEvaluator.Evaluate(expr);
-                block.Value = result.ToString("G15", CultureInfo.InvariantCulture);
-            }
-            catch
-            {
-                // if math fails, keep original block value
-            }
-        }
-    }
-
-    private static void ApplyFormatting(List<Block> blocks)
-    {
-        foreach (var block in blocks)
-        {
-            if (block.Type != BlockType.ENCODED)
-                continue;
-
-            var v = block.Value;
-
-            block.Value = block.Encoding switch
-            {
-                "ascii"  => v,
-                "upper"  => v.ToUpperInvariant(),
-                "lower"  => v.ToLowerInvariant(),
-                "len"    => v.Length.ToString(CultureInfo.InvariantCulture),
-                _        => v
+                "upper" => new Block("ascii", value.ToUpperInvariant()),
+                "lower" => new Block("ascii", value.ToLowerInvariant()),
+                "len" => new Block("ascii", value.Length.ToString(CultureInfo.InvariantCulture)),
+                _ => new Block(name, value)
             };
         }
+
+        if (!TryCalculate(value, out var number))
+        {
+            return isCommand
+                ? throw new FormatException(
+                    $"{{{name}:…}}: '{value.Trim()}' cannot be calculated. {DescribeNonNumericVariable(content, vars)}".TrimEnd())
+                : new Block("ascii", source);
+        }
+
+        if (isCommand && !double.IsFinite(number))
+            throw new FormatException($"{{{name}:…}}: '{value.Trim()}' has no finite result, e.g. because of a division by zero.");
+
+        var culture = isCommand || isInCalculation ? CultureInfo.InvariantCulture : CultureInfo.CurrentCulture;
+        var result = number.ToString("G15", culture);
+        return new Block(name == "expr" ? "ascii" : name, isInCalculation ? AsOperand(result) : result);
     }
-    
+
+    private static string Concat(List<Block> blocks) => string.Concat(blocks.Select(b => b.Value));
+
     private static byte[] EncodeBlocks(List<Block> blocks)
     {
         var output = new List<byte>();
@@ -277,7 +317,7 @@ public static class CommandProcessor
                     break;
 
                 default:
-                    output.AddRange(Encoding.ASCII.GetBytes(block.Value));
+                    output.AddRange(EncodeText(block.Value));
                     break;
             }
         }
@@ -285,25 +325,41 @@ public static class CommandProcessor
         return output.ToArray();
     }
     
+    private static byte[] EncodeText(string text)
+    {
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (!rune.IsAscii)
+                throw new FormatException(
+                    $"The character '{rune}' is not ASCII and cannot be sent as text. Send its bytes with {{hex:…}}.");
+        }
+
+        return Encoding.ASCII.GetBytes(text);
+    }
+
+    /// <summary>Groups are separated by spaces, "-" or "0x"; each one gives whole bytes, so "1 2" is 01 02.</summary>
     private static byte[] ParseHex(string hex)
     {
-        hex = hex.Replace("0x", "", StringComparison.OrdinalIgnoreCase)
-                 .Replace(" ", "")
-                 .Replace("-", "");
+        var bytes = new List<byte>();
 
-        if (hex.Length % 2 != 0)
-            hex = "0" + hex;
+        foreach (var group in hex.Replace("0x", " ", StringComparison.OrdinalIgnoreCase)
+                     .Split([' ', '-', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!group.All(char.IsAsciiHexDigit))
+                throw new FormatException($"{{hex:…}}: '{group}' is not hexadecimal.");
 
-        var bytes = new byte[hex.Length / 2];
-        for (var i = 0; i < bytes.Length; i++)
-            bytes[i] = Convert.ToByte(hex.Substring(i * 2, 2), 16);
+            bytes.AddRange(Convert.FromHexString(group.Length % 2 == 0 ? group : "0" + group));
+        }
 
-        return bytes;
+        return bytes.ToArray();
     }
 
     private static byte[] ParseBinary(string bin)
     {
         bin = bin.Replace(" ", "");
+
+        if (bin.Any(c => c is not ('0' or '1')))
+            throw new FormatException($"{{bin:…}}: '{bin}' is not binary.");
 
         if (bin.Length % 8 != 0)
             bin = bin.PadLeft(((bin.Length / 8) + 1) * 8, '0');
@@ -315,6 +371,7 @@ public static class CommandProcessor
         return bytes;
     }
 
+    /// <summary>Null if the name is no supported number type.</summary>
     private static NumericEncoding? GetNumericEncoding(string encoding)
     {
         var match = NumericEncodingRegex.Match(encoding);
@@ -322,15 +379,14 @@ public static class CommandProcessor
             return null;
 
         var type = match.Groups["type"].Value[0];
-        var bits = int.Parse(match.Groups["bits"].Value, CultureInfo.InvariantCulture);
+        var bits = int.TryParse(match.Groups["bits"].Value, CultureInfo.InvariantCulture, out var size) ? size : 0;
 
         var supported = type == 'f'
             ? bits == 32
             : bits is 8 or 16 or 32;
 
         if (!supported)
-            throw new FormatException(
-                $"Unknown encoding '{encoding}'. Supported: u8, i8, u16, i16, u32, i32, f32 (with optional be/le suffix).");
+            return null;
 
         return new NumericEncoding(type, bits, match.Groups["order"].Value != "le");
     }
@@ -344,6 +400,9 @@ public static class CommandProcessor
 
         if (numeric.Type == 'f')
         {
+            if (!float.IsFinite((float)number))
+                throw new FormatException($"{{{encoding}:…}}: {value} is out of range.");
+
             if (numeric.BigEndian)
                 BinaryPrimitives.WriteSingleBigEndian(bytes, (float)number);
             else
@@ -374,19 +433,6 @@ public static class CommandProcessor
 
     private sealed record NumericEncoding(char Type, int Bits, bool BigEndian);
 
-    private enum BlockType { ASCII, ENCODED }
-
-    private sealed class Block
-    {
-        public BlockType Type { get; }
-        public string Encoding { get; }
-        public string Value { get; set; }
-
-        public Block(BlockType type, string value, string encoding)
-        {
-            Type = type;
-            Value = value;
-            Encoding = encoding;
-        }
-    }
+    /// <summary>A piece of a compiled command and how it is encoded: as text ("ascii"), hex, bin or a number type.</summary>
+    private sealed record Block(string Encoding, string Value);
 }

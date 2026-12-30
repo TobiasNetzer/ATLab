@@ -27,6 +27,8 @@ public sealed class ExternalProgramRunner : IExternalProgramRunner
         {
             var parsedCommand = CommandProcessor.CompileToString(externalProgram.Command, runtimeVariables, isCommand: true);
             ParseExeAndArgs(parsedCommand, out var exe, out var args);
+            if (string.IsNullOrWhiteSpace(exe))
+                return OperationResult<double>.Failure("No program is given in the command.");
 
             var psi = new ProcessStartInfo
             {
@@ -135,7 +137,7 @@ public sealed class ExternalProgramRunner : IExternalProgramRunner
         else
         {
             var parts = command.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-            exe = parts[0];
+            exe = parts.Length > 0 ? parts[0] : "";
             args = parts.Length > 1 ? parts[1] : "";
         }
     }
