@@ -68,7 +68,21 @@ public class TestStepRunner : ITestStepRunner
     /// </summary>
     public async Task<OperationResult<double>> ExecuteAsync(TestStepViewModel step, List<CustomVariable> runtimeVariables, CancellationToken token)
     {
-        var measured = await MeasureAsync(step, runtimeVariables, token);
+        var mask = step.TestStep.ResponseMask;
+        var previousResponse = mask.RawOriginal;
+        OperationResult<double> measured;
+        try
+        {
+            measured = await MeasureAsync(step, runtimeVariables, token);
+        }
+        finally
+        {
+            // No response processed (Timeout, NACK, stopped): the preview must not show the one of an earlier run.
+            // Cleared only now, so it does not flicker while a step repeats
+            if (previousResponse != null && ReferenceEquals(mask.RawOriginal, previousResponse))
+                mask.ClearResponse();
+        }
+
         if (!measured.IsSuccess)
             return measured;
 

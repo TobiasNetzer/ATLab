@@ -71,13 +71,13 @@ public static class ResponseProcessor
 
         var ascii = Encoding.ASCII.GetString(processedInput);
 
-        var asciiCursor = 0;
+        var textCursor = 0;
         var byteCursor = 0;
 
         var matched = true;
 
         // position right after the match rule preceding the extraction; ASCII decoding maps one byte to one
-        // char, so text and byte cursors share the same positions
+        // char, so byte positions are also positions in the text
         int? extractionStart = null;
 
         for (var r = 0; r < parsed.MatchRules.Count; r++)
@@ -86,7 +86,7 @@ public static class ResponseProcessor
 
             matched = rule switch
             {
-                AsciiMatchRule ar => ar.IsMatch(ascii, ref asciiCursor),
+                TextMatchRule tr => tr.IsMatch(processedInput, ref textCursor),
                 ByteSequenceMatchRule br => br.IsMatch(processedInput, ref byteCursor),
                 _ => true
             };
@@ -95,7 +95,7 @@ public static class ResponseProcessor
                 break;
 
             if (r == parsed.ExtractionAfterRule)
-                extractionStart = rule is AsciiMatchRule ? asciiCursor : byteCursor;
+                extractionStart = rule is TextMatchRule ? textCursor : byteCursor;
         }
 
         if (!matched)
@@ -270,8 +270,10 @@ public static class ResponseProcessor
 
     private static readonly Regex FloatToken = new(@"^\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?)", RegexOptions.Compiled);
     private static readonly Regex DecToken = new(@"^\s*([+-]?\d+)", RegexOptions.Compiled);
-    private static readonly Regex HexToken = new(@"^\s*(?:0[xX])?([0-9A-Fa-f]+)", RegexOptions.Compiled);
-    private static readonly Regex BinToken = new(@"^\s*([01]+)", RegexOptions.Compiled);
+
+    // A letter or digit right after the number means it is none: "FAIL" is not 0xFA, "1029" is not binary 10
+    private static readonly Regex HexToken = new(@"^\s*(?:0[xX])?([0-9A-Fa-f]+)(?![0-9A-Za-z])", RegexOptions.Compiled);
+    private static readonly Regex BinToken = new(@"^\s*([01]+)(?![0-9A-Za-z])", RegexOptions.Compiled);
     
     private static string ReadNumberToken(string text, NumericExtractionType type)
     {
@@ -355,28 +357,47 @@ internal sealed class NumericExtractionSpec
 /// <summary>A rule that must match at the current position of the response.</summary>
 internal interface IMatchRule { }
 
-/// <summary>Mask rule that requires a text at the current position, e.g. "U1=".</summary>
-internal sealed class AsciiMatchRule : IMatchRule
+/// <summary>
+/// Mask rule that requires a text after the previous text rule, e.g. "U1=". Compares bytes: characters outside ASCII
+/// such as ° and µ are found in UTF-8 and in Latin-1 responses.
+/// </summary>
+internal sealed class TextMatchRule : IMatchRule
 {
-    private readonly string _needle;
+    private readonly List<byte[]> _encodings;
 
-    public AsciiMatchRule(string needle)
+    public TextMatchRule(string text)
     {
-        _needle = needle;
+        _encodings = [Encoding.UTF8.GetBytes(text)];
+
+        // The same bytes for plain ASCII text
+        if (text.Any(c => c > 0x7F) && text.All(c => c <= 0xFF))
+            _encodings.Add(Encoding.Latin1.GetBytes(text));
     }
 
-    public bool IsMatch(string ascii, ref int cursor)
+    public bool IsMatch(byte[] input, ref int cursor)
     {
-        var index = ascii.IndexOf(_needle, cursor, StringComparison.Ordinal);
-        if (index < 0)
+        var end = -1;
+        var first = int.MaxValue;
+
+        foreach (var bytes in _encodings)
+        {
+            var index = input.AsSpan(cursor).IndexOf(bytes);
+            if (index < 0 || index >= first)
+                continue;
+
+            first = index;
+            end = cursor + index + bytes.Length;
+        }
+
+        if (end < 0)
             return false;
 
-        cursor = index + _needle.Length;
+        cursor = end;
         return true;
     }
 }
 
-/// <summary>Mask rule that requires a byte sequence at the current position.</summary>
+/// <summary>Mask rule that requires a byte sequence after the previous byte rule.</summary>
 internal sealed class ByteSequenceMatchRule : IMatchRule
 {
     private readonly byte[] _sequence;
@@ -388,20 +409,12 @@ internal sealed class ByteSequenceMatchRule : IMatchRule
 
     public bool IsMatch(byte[] input, ref int cursor)
     {
-        for (var i = cursor; i <= input.Length - _sequence.Length; i++)
-        {
-            var match = !_sequence
-                .Where((t, j) => input[i + j] != t)
-                .Any();
+        var index = input.AsSpan(cursor).IndexOf(_sequence);
+        if (index < 0)
+            return false;
 
-            if (!match) 
-                continue;
-            
-            cursor = i + _sequence.Length;
-            return true;
-        }
-
-        return false;
+        cursor += index + _sequence.Length;
+        return true;
     }
 }
 
@@ -414,7 +427,10 @@ internal sealed class ParsedMask
     public int ExtractionAfterRule { get; set; } = -1;
 }
 
-/// <summary>Parses the mask syntax of the response processing.</summary>
+/// <summary>
+/// Parses the mask syntax of the response processing. Anything it does not understand is an error: a rule that is
+/// skipped silently could let a wrong response pass.
+/// </summary>
 internal static class MaskParser
 {
     public static ParsedMask Parse(string pattern)
@@ -435,7 +451,7 @@ internal static class MaskParser
                 case '"':
                 {
                     var literal = ParseQuotedString(pattern, ref i);
-                    result.MatchRules.Add(new AsciiMatchRule(literal));
+                    result.MatchRules.Add(new TextMatchRule(literal));
                     break;
                 }
                 case '0' when i + 1 < pattern.Length && (pattern[i + 1] == 'x' || pattern[i + 1] == 'X'):
@@ -447,13 +463,21 @@ internal static class MaskParser
                 case '{':
                 {
                     var spec = ParseNumericExtraction(pattern, ref i);
+                    if (result.NumericExtraction != null)
+                        throw new FormatException("only one numeric extraction is allowed");
+
                     result.NumericExtraction = spec;
                     result.ExtractionAfterRule = result.MatchRules.Count - 1;
                     break;
                 }
                 default:
-                    i++;
-                    break;
+                {
+                    var start = i;
+                    while (i < pattern.Length && !char.IsWhiteSpace(pattern[i]))
+                        i++;
+                    throw new FormatException(
+                        $"unexpected '{pattern[start..i]}', texts need quotes (\"OK\") and bytes 0x without spaces (0xAA55)");
+                }
             }
         }
 
@@ -474,12 +498,13 @@ internal static class MaskParser
         while (i < s.Length && s[i] != '"')
             i++;
 
+        if (i >= s.Length)
+            throw new FormatException("closing quote is missing");
+
         var literal = s.Substring(start, i - start);
+        i++;
 
-        if (i < s.Length && s[i] == '"')
-            i++;
-
-        return literal;
+        return literal.Length > 0 ? literal : throw new FormatException("text between the quotes is empty");
     }
 
     private static byte[] ParseHexBytes(string s, ref int i)
@@ -491,6 +516,9 @@ internal static class MaskParser
             i++;
 
         var hex = s.Substring(start, i - start);
+
+        if (hex.Length == 0)
+            throw new FormatException("hexadecimal digits are missing after 0x");
 
         if (hex.Length % 2 != 0)
             hex = "0" + hex;
@@ -520,10 +548,11 @@ internal static class MaskParser
         while (i < s.Length && s[i] != '}')
             i++;
 
-        var content = s.Substring(start, i - start);
+        if (i >= s.Length)
+            throw new FormatException("closing brace is missing");
 
-        if (i < s.Length && s[i] == '}')
-            i++;
+        var content = s.Substring(start, i - start);
+        i++;
 
         // {name} or {name:option,option,…}
         var colon = content.IndexOf(':');

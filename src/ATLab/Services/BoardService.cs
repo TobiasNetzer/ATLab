@@ -167,7 +167,7 @@ public partial class BoardService : ObservableObject
             Board = board;
             LoadError = string.Empty;
 
-            // A board set before its checksum was stored is the reference from now on
+            // A newly selected board has no checksum yet: it is the reference from now on
             if (string.IsNullOrEmpty(_project.Board.BoardHash))
             {
                 using (_project.SuppressDirtyTracking())
@@ -254,7 +254,7 @@ public partial class BoardService : ObservableObject
                 nets.Add(new NetHighlight(net, color));
 
             foreach (var probe in pinNet?.Probes ?? [])
-                if (Board?.FindPad(Pad.PadKeyOf(probe.Reference, probe.Pad), probe.X is { } x && probe.Y is { } y ? new Point2(x, y) : null) is { } pad)
+                if (Board?.FindPad(Pad.PadKeyOf(probe.Reference, probe.Pad), new Point2(probe.X, probe.Y)) is { } pad)
                     probes.Add(new StepProbeMarker(probe, pad, color));
         }
 

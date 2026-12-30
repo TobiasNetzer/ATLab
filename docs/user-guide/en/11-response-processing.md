@@ -33,20 +33,22 @@ After the step has run, the panel's **Received Sequence** area shows:
 - **Processed:** the part left after Skip/Length,
 - **Result:** the value passed on to limit evaluation.
 
-Run the step with **Execute single step** (`F3`) while designing a mask to see these values immediately. Switch **Display Mode** to `HEX` for binary protocols.
+Run the step with **Execute single step** (`F3`) while designing a mask to see these values immediately. Switch **Display Mode** to `HEX` for binary protocols. The area stays empty if the last run got no answer, e.g. after a timeout.
 
 ## Mask syntax
 
-A mask is a sequence of elements separated by spaces.
+A mask is a sequence of elements separated by spaces. Text always needs quotes, and the bytes of a sequence are written without spaces (`0xAA55`, not `0xAA 55`). Anything else makes the mask invalid.
 
 ### Match rules
 
 | Element | Matches | Example |
 |---------|---------|---------|
-| `"text"` | The ASCII text appears in the data | `"OK"` |
+| `"text"` | The text appears in the data | `"OK"` |
 | `0x…` | The byte sequence appears in the data | `0xAA55` |
 
 Several match rules must all be found. Text rules are searched **in the given order**, e.g. `"ID:" ";OK"` requires `ID:` followed later by `;OK`; the same applies among byte-sequence rules. (Text and byte rules are tracked separately, so the order between a text rule and a byte rule is not enforced.)
+
+Characters such as `°` or `µ` are found in UTF-8 and in Latin-1 answers. In `ASCII` display mode they appear as `?`; write the real character in the mask, or use a byte rule.
 
 ### Numeric extraction
 
@@ -63,11 +65,13 @@ Several match rules must all be found. Text rules are searched **in the given or
 | `{f32}` | the first 4 raw bytes as a 32-bit float (IEEE 754), big-endian | `0x40 0x53 0x33 0x33` → 3.3 |
 | `{f32:le}` | same, little-endian | `0x33 0x33 0x53 0x40` → 3.3 |
 
-Only one numeric extraction is used per mask. Where it reads depends on its position in the mask:
+`{byte:7}` and `{byte:8}` can return numbers with more than 15 digits, which are rounded. To check a long value such as a 64-bit ID exactly, use a byte rule, e.g. `0x0123456789ABCDEF` with limits `1 … 1`.
+
+A mask can contain only one numeric extraction. Where it reads depends on its position in the mask:
 
 - **Extraction first** (no match rule before it, e.g. `{float}` or `{dec} "OK"`): the extraction works on the **complete processed part** (after Skip/Length).
 - **Extraction after a match rule** (e.g. `"U3=" {float}`): the extraction starts **directly after the text or byte sequence** found by the last match rule before it.
-  - Text extractions (`{float}`, `{dec}`, `{hex}`, `{bin}`) read only the number at that point; leading spaces are skipped, and everything after the number is ignored. `{hex}` also accepts a `0x` prefix.
+  - Text extractions (`{float}`, `{dec}`, `{hex}`, `{bin}`) read only the number at that point; leading spaces are skipped, and everything after the number is ignored. `{hex}` also accepts a `0x` prefix. For `{hex}` and `{bin}`, no letter or digit may follow the number directly: `FAIL` is not read as `FA`, but causes an execution error.
   - Binary extractions (`{byte:N}`, `{f32}`) read the bytes directly following the match.
 
 #### Reading a number after a label
@@ -107,7 +111,7 @@ The step reports an **execution error** (instead of a result) if
 - the answer is shorter than **Skip** + **Length** (with Length > 0), e.g. a truncated frame,
 - no data is left after **Skip**, or the answer is empty,
 - the numeric extraction fails, e.g. `{dec}` on `4.2`, or `{byte:2}` on a single byte,
-- the mask is invalid, e.g. an unknown extraction such as `{foo}`.
+- the mask is invalid, e.g. text without quotes (`OK`), a missing closing quote, bytes with spaces (`0xAA 55`), two extractions or an unknown one such as `{foo}`.
 
 The error message names the cause, e.g. *Response too short: expected 5 bytes after skipping 2, but only 3 available*.
 

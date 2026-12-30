@@ -33,20 +33,22 @@ Nach der Ausführung des Schritts zeigt der Bereich **Empfangene Sequenz**:
 - **Verarbeitet:** den nach Überspringen/Länge verbleibenden Teil,
 - **Ergebnis:** den an die Grenzwertbewertung übergebenen Wert.
 
-Führen Sie den Schritt beim Entwerfen einer Maske mit **Einzelschritt ausführen** (`F3`) aus, um diese Werte sofort zu sehen. Schalten Sie für binäre Protokolle den **Anzeigemodus** auf `HEX`.
+Führen Sie den Schritt beim Entwerfen einer Maske mit **Einzelschritt ausführen** (`F3`) aus, um diese Werte sofort zu sehen. Schalten Sie für binäre Protokolle den **Anzeigemodus** auf `HEX`. Kam bei der letzten Ausführung keine Antwort an, z. B. nach einem Timeout, bleibt der Bereich leer.
 
 ## Maskensyntax
 
-Eine Maske ist eine Folge von Elementen, getrennt durch Leerzeichen.
+Eine Maske ist eine Folge von Elementen, getrennt durch Leerzeichen. Text steht immer in Anführungszeichen, und die Bytes einer Folge werden ohne Leerzeichen geschrieben (`0xAA55`, nicht `0xAA 55`). Alles andere macht die Maske ungültig.
 
 ### Prüfregeln
 
 | Element | Trifft zu, wenn | Beispiel |
 |---------|-----------------|----------|
-| `"Text"` | der ASCII-Text in den Daten vorkommt | `"OK"` |
+| `"Text"` | der Text in den Daten vorkommt | `"OK"` |
 | `0x…` | die Bytefolge in den Daten vorkommt | `0xAA55` |
 
 Alle Prüfregeln müssen gefunden werden. Textregeln werden **in der angegebenen Reihenfolge** gesucht, z. B. verlangt `"ID:" ";OK"` ein `ID:`, auf das später `;OK` folgt; dasselbe gilt für Bytefolgen untereinander. (Text- und Byteregeln werden getrennt verfolgt; die Reihenfolge zwischen einer Text- und einer Byteregel wird daher nicht geprüft.)
+
+Zeichen wie `°` oder `µ` werden in UTF-8- und in Latin-1-Antworten gefunden. Im Anzeigemodus `ASCII` erscheinen sie als `?`. Schreiben Sie in die Maske das echte Zeichen oder verwenden Sie eine Byteregel.
 
 ### Zahlenextraktion
 
@@ -63,11 +65,13 @@ Alle Prüfregeln müssen gefunden werden. Textregeln werden **in der angegebenen
 | `{f32}` | die ersten 4 Rohbytes als 32-Bit-Gleitkommazahl (IEEE 754), Big-Endian | `0x40 0x53 0x33 0x33` → 3,3 |
 | `{f32:le}` | wie `{f32}`, Little-Endian | `0x33 0x33 0x53 0x40` → 3,3 |
 
-Pro Maske wird nur eine Zahlenextraktion verwendet. Wo sie liest, hängt von ihrer Position in der Maske ab:
+`{byte:7}` und `{byte:8}` können Zahlen mit mehr als 15 Stellen liefern, die dann gerundet werden. Um einen langen Wert wie eine 64-Bit-ID exakt zu prüfen, verwenden Sie eine Byteregel, z. B. `0x0123456789ABCDEF` mit den Grenzwerten `1 … 1`.
+
+Eine Maske darf nur eine Zahlenextraktion enthalten. Wo sie liest, hängt von ihrer Position in der Maske ab:
 
 - **Extraktion zuerst** (keine Prüfregel davor, z. B. `{float}` oder `{dec} "OK"`): Die Extraktion arbeitet auf dem **gesamten verarbeiteten Teil** (nach Überspringen/Länge).
 - **Extraktion nach einer Prüfregel** (z. B. `"U3=" {float}`): Die Extraktion beginnt **direkt hinter dem Text bzw. der Bytefolge**, die die letzte Prüfregel davor gefunden hat.
-  - Textextraktionen (`{float}`, `{dec}`, `{hex}`, `{bin}`) lesen nur die Zahl an dieser Stelle; führende Leerzeichen werden übersprungen, alles nach der Zahl wird ignoriert. `{hex}` akzeptiert zusätzlich ein Präfix `0x`.
+  - Textextraktionen (`{float}`, `{dec}`, `{hex}`, `{bin}`) lesen nur die Zahl an dieser Stelle; führende Leerzeichen werden übersprungen, alles nach der Zahl wird ignoriert. `{hex}` akzeptiert zusätzlich ein Präfix `0x`. Bei `{hex}` und `{bin}` darf direkt hinter der Zahl kein Buchstabe und keine Ziffer stehen: `FAIL` wird nicht als `FA` gelesen, sondern führt zu einem Ausführungsfehler.
   - Binäre Extraktionen (`{byte:N}`, `{f32}`) lesen die Bytes direkt hinter der Fundstelle.
 
 #### Zahl hinter einer Bezeichnung lesen
@@ -107,7 +111,7 @@ Der Schritt meldet einen **Ausführungsfehler** (statt eines Ergebnisses), wenn
 - die Antwort kürzer ist als **Überspringen** + **Länge** (bei Länge > 0), z. B. bei einem abgeschnittenen Frame,
 - nach dem **Überspringen** keine Daten übrig bleiben oder die Antwort leer ist,
 - die Zahlenextraktion fehlschlägt, z. B. `{dec}` auf `4.2` oder `{byte:2}` auf ein einzelnes Byte,
-- die Maske ungültig ist, z. B. eine unbekannte Extraktion wie `{foo}`.
+- die Maske ungültig ist, z. B. bei Text ohne Anführungszeichen (`OK`), fehlendem schließendem Anführungszeichen, Bytes mit Leerzeichen (`0xAA 55`), zwei Extraktionen oder einer unbekannten wie `{foo}`.
 
 Die Fehlermeldung nennt die Ursache, z. B. *Response too short: expected 5 bytes after skipping 2, but only 3 available*.
 

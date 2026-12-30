@@ -45,6 +45,16 @@ public partial class ResponseMask : ObservableObject
     {
         
     }
+
+    /// <summary>Removes the last response from the editor's preview.</summary>
+    public void ClearResponse()
+    {
+        RawOriginal = null;
+        RawProcessed = null;
+        OriginalResponse = string.Empty;
+        ProcessedInput = string.Empty;
+        Result = string.Empty;
+    }
     
     public ResponseMask(ResponseMask other)
     {
