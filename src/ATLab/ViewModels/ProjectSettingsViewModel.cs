@@ -4,7 +4,6 @@ using ATLab.Pcb.Controls;
 using ATLab.Pcb.Rendering;
 using ATLab.Services;
 using Avalonia.Threading;
-using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using ATLab.Enums;
@@ -26,13 +25,13 @@ public partial class ProjectSettingsViewModel : ViewModelBase
     public ProjectSettings Settings { get; }
 
     [ObservableProperty]
-    private string _serialNumberValidationLengthString = string.Empty;
+    private decimal? _serialNumberLength;
     
     [ObservableProperty]
-    private string? _toleranceString = "10";
+    private decimal? _tolerance = 10;
     
     [ObservableProperty]
-    private string? _displayedDecimalPlacesString = "3";
+    private decimal? _decimalPlaces = 3;
 
     // ----- Layers of the board pictures in the report -----
 
@@ -155,21 +154,21 @@ public partial class ProjectSettingsViewModel : ViewModelBase
                 
                 case nameof(Settings.SerialNumberValidationLength):
                     
-                    SerialNumberValidationLengthString = Settings.SerialNumberValidationLength == 0
-                        ? string.Empty
-                        : Settings.SerialNumberValidationLength.ToString();
+                    SerialNumberLength = Settings.SerialNumberValidationLength > 0
+                        ? Settings.SerialNumberValidationLength
+                        : null;
                     
                     break;
                 
                 case nameof(Settings.DisplayedDecimalPlaces):
                     
-                    DisplayedDecimalPlacesString = Settings.DisplayedDecimalPlaces.ToString();
+                    DecimalPlaces = Settings.DisplayedDecimalPlaces;
                     
                     break;
                 
                 case nameof(Settings.ToleranceValue):
                     
-                    ToleranceString = Settings.ToleranceValue.ToString(CultureInfo.CurrentCulture);
+                    Tolerance = (decimal)Settings.ToleranceValue;
                     
                     break;
                 
@@ -177,31 +176,26 @@ public partial class ProjectSettingsViewModel : ViewModelBase
         };
     }
 
-    partial void OnToleranceStringChanged(string? value)
+    // An emptied field shows the value in use again
+    partial void OnToleranceChanged(decimal? value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return;
-        
-        if (double.TryParse(value, CultureInfo.CurrentCulture, out var result) ||
-            double.TryParse(value, CultureInfo.InvariantCulture, out result))
-        {
-            Settings.ToleranceValue = result;
-        }
+        if (value is { } tolerance)
+            Settings.ToleranceValue = (double)tolerance;
+        else
+            Dispatcher.UIThread.Post(() => Tolerance ??= (decimal)Settings.ToleranceValue);
     }
 
-    partial void OnDisplayedDecimalPlacesStringChanged(string? value)
+    partial void OnDecimalPlacesChanged(decimal? value)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return;
-        
-        Settings.DisplayedDecimalPlaces = int.Parse(value);
+        if (value is { } places)
+            Settings.DisplayedDecimalPlaces = (int)places;
+        else
+            Dispatcher.UIThread.Post(() => DecimalPlaces ??= Settings.DisplayedDecimalPlaces);
     }
 
-    partial void OnSerialNumberValidationLengthStringChanged(string value)
-    {
-        if (int.TryParse(value, out var parsed))
-            Settings.SerialNumberValidationLength = parsed;
-    }
+    /// <summary>Empty means any length.</summary>
+    partial void OnSerialNumberLengthChanged(decimal? value) =>
+        Settings.SerialNumberValidationLength = (int)(value ?? 0);
     
     [RelayCommand]
     private async Task SelectCsvOutputPath()

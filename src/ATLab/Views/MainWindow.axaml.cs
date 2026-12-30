@@ -44,30 +44,19 @@ public partial class MainWindow : Window
 
         var s = _settingsService.Settings;
 
-        var screen = Screens.Primary;
-        var screenWidth = screen?.Bounds.Width ?? 800;
-        var screenHeight = screen?.Bounds.Height ?? 600;
+        var (restorePosition, restoreSize) = WindowPlacement.Fit(
+            new PixelPoint((int)Math.Round(s.WindowX), (int)Math.Round(s.WindowY)),
+            new Size(
+                Math.Max(0, (s.WindowWidth > 0 ? s.WindowWidth : Width) - ShadUiWidthOffset),
+                Math.Max(0, (s.WindowHeight > 0 ? s.WindowHeight : Height) - ShadUiHeightOffset)),
+            Screens.All.Select(m => new WindowPlacement.Monitor(m.WorkingArea, m.Scaling, m.IsPrimary)).ToList());
 
-        Width = Math.Min(
-            (s?.WindowWidth > 0 ? s.WindowWidth : Width) - ShadUiWidthOffset,
-            screenWidth);
+        Width = restoreSize.Width;
+        Height = restoreSize.Height;
 
-        Height = Math.Min(
-                (s?.WindowHeight > 0 ? s.WindowHeight : Height) - ShadUiHeightOffset,
-                screenHeight);
-
-        var windowX = s?.WindowX ?? 0;
-        var windowY = s?.WindowY ?? 0;
-
-        var restorePosition = new PixelPoint(
-            (int)Math.Round(Math.Max(0, Math.Min(windowX, screenWidth - Width))),
-            (int)Math.Round(Math.Max(0, Math.Min(windowY, screenHeight - Height)))
-        );
-
-        if (s != null)
-        {
-            WindowState = s.WindowState;
-        }
+        // Set before the state: a maximized window fills the monitor it is on
+        Position = restorePosition;
+        WindowState = s.WindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal;
 
         Opened += (_, _) =>
         {
@@ -168,6 +157,15 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.Maximized)
         {
             settings.WindowState = WindowState.Maximized;
+
+            // Tells the monitor
+            settings.WindowX = Position.X;
+            settings.WindowY = Position.Y;
+        }
+        else if (WindowState == WindowState.Minimized)
+        {
+            // A minimized window has no usable position, the last one stays
+            settings.WindowState = WindowState.Normal;
         }
         else
         {

@@ -134,4 +134,6 @@ Die Datei wächst mit der Zeit; Sie können sie löschen, während ATLab geschlo
 
 Fensterposition, Design, Sprache, die Einstellung *Nur Simulation*, das Passwort für den Entwicklungsmodus, letzte Schnittstelle und letztes Projekt werden in `settings.json` gespeichert (siehe [Dateiablage](19-reference.md#dateiablage)). ATLab schließen und die Datei löschen, um zu den Standardwerten zurückzukehren; dabei wird auch das Passwort für den Entwicklungsmodus entfernt. Projekte und Skripte sind davon nicht betroffen.
 
+Ist `settings.json` beschädigt, startet ATLab mit den Standardwerten, vermerkt das im Ereignisprotokoll und behält die beschädigte Datei als `settings.damaged.json` im selben Ordner.
+
 Ist nur das Passwort für den Entwicklungsmodus vergessen, stattdessen `IsDevelopmentModePasswordEnabled` in `settings.json` auf `false` setzen (siehe [settings.json](19-reference.md#settingsjson)).

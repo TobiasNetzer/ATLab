@@ -232,6 +232,11 @@
             <Setter Property="Padding" Value="8,6"/>
         </Style>
 
+        <!-- ShadUI's filter drops the comma, NumberInput accepts comma and point -->
+        <Style Selector="NumericUpDown">
+            <Setter Property="themes:NumericUpDownAssist.NumericOnly" Value="False"/>
+        </Style>
+
         <!-- Cell text of a template column that ends in "…" when it does not fit, with the full text as tooltip -->
         <Style Selector="DataGridCell TextBlock.TrimmedCell">
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>

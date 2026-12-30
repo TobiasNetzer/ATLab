@@ -134,4 +134,6 @@ The file grows over time; you can delete it while ATLab is closed. Error message
 
 Window position, theme, language, the *Simulation only* setting, the development mode password, last port and last project are stored in `settings.json` (see [File locations](19-reference.md#file-locations)). Close ATLab and delete the file to return to defaults; this also removes the development mode password. Projects and scripts are not affected.
 
+If `settings.json` is damaged, ATLab starts with the defaults, notes this in the event log and keeps the damaged file as `settings.damaged.json` in the same folder.
+
 If only the development mode password is forgotten, set `IsDevelopmentModePasswordEnabled` to `false` in `settings.json` instead (see [settings.json](19-reference.md#settingsjson)).

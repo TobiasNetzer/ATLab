@@ -1485,6 +1485,14 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   <data name="ToolTip_SelectPdfOutputPath" xml:space="preserve">
     <value>Ordner für die PDF-Testberichte wählen</value>
   </data>
+  <data name="Title_ProjectNotSaved" xml:space="preserve">
+    <value>Projekt nicht gespeichert</value>
+  </data>
+  <data name="Text_ProjectNotSaved" xml:space="preserve">
+    <value>„{0}“ konnte nicht gespeichert werden: {1}
+
+Das Projekt bleibt mit seinen Änderungen geöffnet.</value>
+  </data>
   <data name="Title_WrongTestHardware" xml:space="preserve">
     <value>Falsche Test-Hardware</value>
   </data>

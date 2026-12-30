@@ -220,6 +220,7 @@
                                    Maximum="60000"
                                    Increment="10"
                                    FormatString="0"
+                                   ParsingNumberStyle="Integer"
                                    Width="140"/>
                 </Grid>
             </StackPanel>

@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using ATLab.Helpers;
 using ATLab.Interfaces;
 using ATLab.Models;
 using ATLab.Services;
@@ -26,6 +27,7 @@ public class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        NumberInput.Register();
     }
 
     /// <summary>
@@ -50,6 +52,11 @@ public class App : Application
         
         var settingsService = _services.GetRequiredService<ISettingsService>();
         
+        var loggingService = _services.GetRequiredService<ILoggingService>();
+        if (settingsService.LoadProblem is { } problem)
+            loggingService.Error(problem);
+        settingsService.SaveFailed += message => loggingService.Error(message);
+
         var localizationService = _services.GetRequiredService<ILocalizationService>();
 
         if (!string.IsNullOrWhiteSpace(settingsService.Settings.Language))

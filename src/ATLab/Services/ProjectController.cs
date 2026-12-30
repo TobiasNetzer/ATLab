@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using ATLab.Interfaces;
@@ -49,9 +50,11 @@ public class ProjectController : IProjectController
 
     public async Task<bool> NewProjectAsync()
     {
-        if (!await ResetProjectAsync())
+        if (!await _scriptService.ConfirmUnsavedAsync() || !await _projectDocumentService.NewProjectAsync())
             return false;
 
+        _projectModel.CreateEmptyProject();
+        _scriptRepository.SetRepositoryFolder(null);
         _projectModel.IsProjectOpen = true;
         return true;
     }
@@ -67,91 +70,68 @@ public class ProjectController : IProjectController
         return true;
     }
 
-    /// <summary>
-    /// Replaces the project with an empty one after asking about unsaved changes. Leaves the open state alone, so a
-    /// canceled or failed open from the welcome screen stays there.
-    /// </summary>
-    private async Task<bool> ResetProjectAsync()
+    public async Task SaveFileAsync() => await _projectDocumentService.SaveAsync();
+
+    public async Task SaveFileAsAsync() => await _projectDocumentService.SaveAsAsync();
+
+    public async Task<bool> LoadFileWithDialogAsync()
     {
-        if (!await _scriptService.ConfirmUnsavedAsync() || !await _projectDocumentService.NewProjectAsync())
-            return false;
-
-        _projectModel.CreateEmptyProject();
-        _scriptRepository.SetRepositoryFolder(null);
-        return true;
-    }
-
-    public async Task SaveFileAsync()
-    {
-        await _projectDocumentService.SaveAsync(_projectModel.ToDto());
-    }
-
-    public async Task SaveFileAsAsync()
-    {
-        await _projectDocumentService.SaveAsAsync(_projectModel.ToDto());
-    }
-
-    public async Task LoadFileWithDialogAsync()
-    {
-        if (!await ResetProjectAsync())
-            return;
-
         try
         {
             var path = await _projectDocumentService.PickProjectFileAsync();
-            if (path != null)
-                await OpenPathAsync(path);
+            return path != null && await OpenPathAsync(path);
         }
         catch (Exception ex)
         {
             _loggingService.Error("Failed to load file: " + ex.Message);
+            return false;
         }
     }
 
-    /// <summary>
-    /// Reads the project file and takes it over. The main window shows the progress dialog meanwhile; reading a file
-    /// on a network share can take a while.
-    /// </summary>
-    private async Task OpenPathAsync(string path)
-    {
-        _applicationState.LoadingProjectPath = path;
-        try
-        {
-            var dto = await _projectDocumentService.OpenAsync(path);
-            if (dto != null)
-            {
-                await CheckForHardwareCompatibility(_hardwareInfo, dto);
-                ApplyDto(dto);
-                _projectModel.IsProjectOpen = true;
-            }
-        }
-        finally
-        {
-            _applicationState.LoadingProjectPath = null;
-        }
-    }
-
-    public async Task LoadFileAsync(string path)
+    public async Task<bool> LoadFileAsync(string path)
     {
         try
         {
-            if (!await ResetProjectAsync())
-                return;
-
-            await OpenPathAsync(path);
+            return await OpenPathAsync(Path.GetFullPath(path));
         }
         catch (Exception ex)
         {
             _loggingService.Error($"Failed to load file {path}: " + ex.Message);
+            return false;
         }
     }
 
-    private void ApplyDto(AtlabFileDto dto)
+    /// <summary>
+    /// Reads the project file and takes it over; the open project is only replaced once the file was read. Unsaved
+    /// changes are asked about before reading, the file may be the open project itself. The main window shows the
+    /// progress dialog meanwhile; reading a file on a network share can take a while.
+    /// </summary>
+    private async Task<bool> OpenPathAsync(string path)
     {
-        using (_projectModel.SuppressDirtyTracking())
+        if (!await _scriptService.ConfirmUnsavedAsync() || !await _projectDocumentService.ConfirmAndContinueIfDirtyAsync())
+            return false;
+
+        _applicationState.LoadingProjectPath = path;
+        try
         {
-            _projectModel.Load(dto);
-            _scriptRepository.SetRepositoryFolder(_projectModel.ScriptFolderPath);
+            var dto = await _projectDocumentService.OpenAsync(path);
+            if (dto == null)
+                return false;
+
+            await CheckForHardwareCompatibility(_hardwareInfo, dto);
+
+            using (_projectModel.SuppressDirtyTracking())
+            {
+                _projectDocumentService.Apply(dto, path);
+                _scriptRepository.SetRepositoryFolder(_projectModel.ScriptFolderPath);
+            }
+
+            _projectModel.IsProjectOpen = true;
+            return true;
+        }
+        finally
+        {
+            _applicationState.LoadingProjectPath = null;
         }
     }
 

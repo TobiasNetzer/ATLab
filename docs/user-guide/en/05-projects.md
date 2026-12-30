@@ -21,12 +21,14 @@ The project buttons are the first four icons in the Test Execution toolbar.
 | Button | Shortcut | Action |
 |--------|----------|--------|
 | **New project** | `Ctrl+N` | Starts an empty, untitled project. |
-| **Open project** | `Ctrl+O` | Opens an existing `.atlab` project file. |
+| **Open project** | `Ctrl+O` | Opens an existing `.atlab` project file. The current project stays open if you cancel or the file cannot be opened. |
 | **Save project** | `Ctrl+S` | Saves to the current project file. For an untitled project this behaves like *Save project as*. |
-| **Save project as** | `Ctrl+Shift+S` | Saves under a new name. The default suggestion is `Test.atlab`. |
+| **Save project as** | `Ctrl+Shift+S` | Saves under a new name. The current name is suggested, `Untitled.atlab` for a new project. |
 | **Close project** | `Ctrl+W` | Closes the project and returns to the welcome screen. Unsaved changes are asked about first. The next start also shows the welcome screen. |
 
 Project commands are disabled while a test is running.
+
+If a project cannot be saved, for example because the file is write-protected or in use by another program, a message shows the reason and the project stays open with its changes. Use *Save project as* to save it somewhere else. The old file is only replaced once the new one is completely written, so an interrupted save does not damage it.
 
 ## Unsaved changes
 
@@ -42,7 +44,7 @@ Running a test does not mark the project as modified.
 
 ## Which project opens at start-up
 
-1. If ATLab was started with a file path as its first argument (for example by double-clicking an `.atlab` file on Windows), that file is opened.
+1. If ATLab was started with a file path as its first argument (for example by double-clicking an `.atlab` file on Windows), that file is opened. A relative path starts at the current folder.
 2. Otherwise the last opened or saved project is reopened.
 3. If neither exists or the file cannot be opened, ATLab shows a welcome screen with **New project** and **Open project**. Until a project is open, only the *Test Execution* and *About* tabs are shown.
 
@@ -65,6 +67,8 @@ When a project is saved, any referenced file **inside the project folder (or a s
 - the **output folders** of the test result exports.
 
 Paths outside the project folder are stored as absolute paths.
+
+*Save project as* in another folder does not copy the referenced files: the project keeps using them at their old location.
 
 Relative paths always use `/` as separator, so a project can be saved on Windows and opened on Linux (and vice versa). Absolute paths are not portable between operating systems — a path like `D:\Results` cannot be resolved on Linux.
 

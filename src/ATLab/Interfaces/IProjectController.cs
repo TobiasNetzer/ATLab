@@ -9,6 +9,8 @@ public interface IProjectController
     Task<bool> CloseProjectAsync();
     Task SaveFileAsync();
     Task SaveFileAsAsync();
-    Task LoadFileWithDialogAsync();
-    Task LoadFileAsync(string path);
+
+    /// <summary>True if the project was replaced; the open project stays if the user canceled or the file cannot be opened.</summary>
+    Task<bool> LoadFileWithDialogAsync();
+    Task<bool> LoadFileAsync(string path);
 }

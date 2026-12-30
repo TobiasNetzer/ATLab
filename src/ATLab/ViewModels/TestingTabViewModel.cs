@@ -795,11 +795,17 @@ public partial class TestingTabViewModel : ViewModelBase
     private async Task NewFile()
     {
         CommitPendingInput?.Invoke();
-        await _projectController.NewProjectAsync();
+        ShowReplacedProject(await _projectController.NewProjectAsync());
+    }
 
-        SelectFirstModule();
-        
-        ResetTestCounters();
+    /// <summary>The selection and the counters stay when the user canceled or the file could not be opened.</summary>
+    private void ShowReplacedProject(bool isReplaced)
+    {
+        if (isReplaced || SelectedModule == null)
+            SelectFirstModule();
+
+        if (isReplaced)
+            ResetTestCounters();
     }
     
     [RelayCommand(CanExecute = nameof(IsProjectIdle))]
@@ -828,22 +834,14 @@ public partial class TestingTabViewModel : ViewModelBase
     private async Task LoadFileWithDialog()
     {
         CommitPendingInput?.Invoke();
-        await _projectController.LoadFileWithDialogAsync();
-
-        SelectFirstModule();
-        
-        ResetTestCounters();
+        ShowReplacedProject(await _projectController.LoadFileWithDialogAsync());
     }
     
     [RelayCommand(CanExecute = nameof(IsNotTestRunning))]
     public async Task LoadFile(string path)
     {
         CommitPendingInput?.Invoke();
-        await _projectController.LoadFileAsync(path);
-
-        SelectFirstModule();
-        
-        ResetTestCounters();
+        ShowReplacedProject(await _projectController.LoadFileAsync(path));
     }
 
     [RelayCommand(CanExecute = nameof(CanAddTestStep))]

@@ -1,4 +1,5 @@
-﻿using ATLab.Models;
+﻿using System;
+using ATLab.Models;
 
 namespace ATLab.Interfaces;
 
@@ -8,5 +9,12 @@ namespace ATLab.Interfaces;
 public interface ISettingsService
 {
     AppSettings Settings { get; }
+
+    /// <summary>Why settings.json could not be used at start; null if it could. The defaults apply then.</summary>
+    string? LoadProblem { get; }
+
+    /// <summary>Raised with a message for the log when settings.json could not be written.</summary>
+    event Action<string>? SaveFailed;
+
     void Save();
 }

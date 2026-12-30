@@ -21,12 +21,14 @@ Die Projektbefehle sind die ersten vier Symbole der Werkzeugleiste auf der Regis
 | Schaltfläche | Kürzel | Aktion |
 |--------------|--------|--------|
 | **Neues Projekt** | `Strg+N` | Beginnt ein leeres, unbenanntes Projekt. |
-| **Projekt öffnen** | `Strg+O` | Öffnet eine vorhandene `.atlab`-Projektdatei. |
+| **Projekt öffnen** | `Strg+O` | Öffnet eine vorhandene `.atlab`-Projektdatei. Beim Abbrechen oder wenn sich die Datei nicht öffnen lässt, bleibt das aktuelle Projekt geöffnet. |
 | **Projekt speichern** | `Strg+S` | Speichert in die aktuelle Projektdatei. Bei einem unbenannten Projekt wie *Projekt speichern unter*. |
-| **Projekt speichern unter** | `Strg+Umschalt+S` | Speichert unter neuem Namen. Vorschlag ist `Test.atlab`. |
+| **Projekt speichern unter** | `Strg+Umschalt+S` | Speichert unter neuem Namen. Vorgeschlagen wird der aktuelle Name, bei einem neuen Projekt `Untitled.atlab`. |
 | **Projekt schließen** | `Strg+W` | Schließt das Projekt und kehrt zum Willkommensbildschirm zurück. Bei ungespeicherten Änderungen wird vorher nachgefragt. Auch der nächste Start zeigt den Willkommensbildschirm. |
 
 Während ein Test läuft, sind die Projektbefehle gesperrt.
+
+Lässt sich ein Projekt nicht speichern, etwa weil die Datei schreibgeschützt ist oder von einem anderen Programm verwendet wird, nennt eine Meldung den Grund und das Projekt bleibt mit seinen Änderungen geöffnet. Mit *Projekt speichern unter* können Sie es an einem anderen Ort speichern. Die alte Datei wird erst ersetzt, wenn die neue vollständig geschrieben ist; ein unterbrochenes Speichern beschädigt sie also nicht.
 
 ## Ungespeicherte Änderungen
 
@@ -42,7 +44,7 @@ Das Ausführen eines Tests markiert das Projekt nicht als geändert.
 
 ## Welches Projekt beim Start geöffnet wird
 
-1. Wurde ATLab mit einem Dateipfad als erstem Argument gestartet (z. B. per Doppelklick auf eine `.atlab`-Datei unter Windows), wird diese Datei geöffnet.
+1. Wurde ATLab mit einem Dateipfad als erstem Argument gestartet (z. B. per Doppelklick auf eine `.atlab`-Datei unter Windows), wird diese Datei geöffnet. Ein relativer Pfad gilt ab dem aktuellen Ordner.
 2. Andernfalls wird das zuletzt geöffnete oder gespeicherte Projekt erneut geöffnet.
 3. Gibt es keines davon oder lässt sich die Datei nicht öffnen, zeigt ATLab einen Willkommensbildschirm mit **Neues Projekt** und **Projekt öffnen**. Solange kein Projekt geöffnet ist, sind nur die Registerkarten *Testausführung* und *Info* sichtbar.
 
@@ -65,6 +67,8 @@ Beim Speichern werden alle referenzierten Dateien **innerhalb des Projektordners
 - die **Ausgabeordner** der Testergebnis-Exporte.
 
 Pfade außerhalb des Projektordners werden absolut gespeichert.
+
+*Projekt speichern unter* kopiert die referenzierten Dateien nicht in den neuen Ordner: Das Projekt verwendet sie weiterhin am alten Ort.
 
 Relative Pfade verwenden immer `/` als Trennzeichen, sodass ein unter Windows gespeichertes Projekt auch unter Linux geöffnet werden kann (und umgekehrt). Absolute Pfade sind nicht zwischen Betriebssystemen übertragbar – ein Pfad wie `D:\Results` kann unter Linux nicht aufgelöst werden.
 

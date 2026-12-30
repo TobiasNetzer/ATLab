@@ -1485,6 +1485,14 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="ToolTip_SelectPdfOutputPath" xml:space="preserve">
     <value>Select folder for the PDF test reports</value>
   </data>
+  <data name="Title_ProjectNotSaved" xml:space="preserve">
+    <value>Project Not Saved</value>
+  </data>
+  <data name="Text_ProjectNotSaved" xml:space="preserve">
+    <value>'{0}' could not be saved: {1}
+
+The project stays open with its changes.</value>
+  </data>
   <data name="Title_WrongTestHardware" xml:space="preserve">
     <value>Wrong Test Hardware</value>
   </data>

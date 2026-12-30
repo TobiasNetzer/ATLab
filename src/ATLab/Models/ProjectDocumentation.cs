@@ -83,7 +83,11 @@ public partial class ProjectDocumentation : ObservableObject
     {
         for (var i = 0; i < ImagePaths.Count; i++)
         {
-            ImagePaths[i] = pathService.ToAbsolute(ImagePaths[i]);
+            var path = pathService.ToAbsolute(ImagePaths[i]);
+
+            // Every assignment loads the picture again
+            if (path != ImagePaths[i])
+                ImagePaths[i] = path;
         }
 
         foreach (var attachment in Attachments)

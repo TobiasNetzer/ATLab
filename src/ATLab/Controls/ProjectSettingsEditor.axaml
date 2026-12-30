@@ -423,10 +423,14 @@
                                            Text="{helpers:Localize Label_Length}"
                                            VerticalAlignment="Center"/>
                             
-                                <TextBox Grid.Row="2"
-                                         Grid.Column="1"
-                                         Width="150"
-                                         Text="{Binding SerialNumberValidationLengthString}"/>
+                                <NumericUpDown Grid.Row="2"
+                                               Grid.Column="1"
+                                               Width="150"
+                                               Minimum="0"
+                                               Maximum="1000"
+                                               FormatString="0"
+                                               ParsingNumberStyle="Integer"
+                                               Value="{Binding SerialNumberLength}"/>
                                 
                                 <TextBlock Grid.Row="3"
                                            Grid.Column="0"
@@ -487,7 +491,7 @@
 
                                 <NumericUpDown Grid.Row="1"
                                                Grid.Column="1"
-                                               Value="{Binding ToleranceString, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                               Value="{Binding Tolerance, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                Minimum="0"
                                                Maximum="100"
                                                Width="150"/>
@@ -499,9 +503,11 @@
 
                                 <NumericUpDown Grid.Row="2"
                                                Grid.Column="1"
-                                               Value="{Binding DisplayedDecimalPlacesString, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                               Value="{Binding DecimalPlaces, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                Minimum="0"
                                                Maximum="10"
+                                               FormatString="0"
+                                               ParsingNumberStyle="Integer"
                                                Increment="1"
                                                Width="150"/>
                                 

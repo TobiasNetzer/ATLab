@@ -138,6 +138,7 @@
                                                Maximum="30000"
                                                Increment="100"
                                                FormatString="0"
+                                               ParsingNumberStyle="Integer"
                                                IsEnabled="{Binding IsNotConnected}"/>
                             </StackPanel>
 
@@ -365,6 +366,7 @@
                                                        Minimum="0"
                                                        Maximum="64"
                                                        FormatString="0"
+                                                       ParsingNumberStyle="Integer"
                                                        IsEnabled="{Binding SelectedDevice?.IsIrLengthEditable, FallbackValue=False}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="2">
@@ -896,6 +898,7 @@
                                                        Minimum="1"
                                                        Maximum="32"
                                                        FormatString="0"
+                                                       ParsingNumberStyle="Integer"
                                                        Width="140"/>
                                     </StackPanel>
                                 </StackPanel>

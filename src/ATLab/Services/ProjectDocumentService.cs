@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Threading.Tasks;
 using ATLab.Enums;
 using ATLab.Interfaces;
@@ -40,12 +41,6 @@ public class ProjectDocumentService : IProjectDocumentService
         _projectModel = projectModel;
     }
 
-    public async Task<AtlabFileDto?> OpenFileAsync()
-    {
-        var path = await PickProjectFileAsync();
-        return path is null ? null : await OpenAsync(path);
-    }
-
     public async Task<string?> PickProjectFileAsync()
     {
         var file = await _fileDialogService.OpenFileAsync("ATLab files", new[] { "atlab" });
@@ -58,13 +53,16 @@ public class ProjectDocumentService : IProjectDocumentService
         if (dto == null)
             return dto;
 
-        // Checked before the file becomes the current project, so a refused project cannot be overwritten by Save
         if (!await IsForActiveTestHardwareAsync(dto, path))
             return null;
-        
-        _projectModel.MarkSaved(path);
-        _settingsService.Settings.LastOpenedFile = path;
+
         return dto;
+    }
+
+    public void Apply(AtlabFileDto dto, string path)
+    {
+        _projectModel.Load(dto, path);
+        _settingsService.Settings.LastOpenedFile = path;
     }
 
     /// <summary>
@@ -91,27 +89,52 @@ public class ProjectDocumentService : IProjectDocumentService
         return false;
     }
 
-    public async Task<bool> SaveAsync(AtlabFileDto dto)
+    public async Task<bool> SaveAsync()
     {
         if (string.IsNullOrWhiteSpace(_projectModel.FilePath))
-            return await SaveAsAsync(dto);
-        
-        await _projectFileService.SaveAsync(_projectModel.FilePath, dto);
-        _projectModel.MarkSaved();
-        _settingsService.Settings.LastOpenedFile = _projectModel.FilePath;
-        return true;
+            return await SaveAsAsync();
+
+        return await WriteAsync(_projectModel.FilePath);
     }
 
-    public async Task<bool> SaveAsAsync(AtlabFileDto dto)
+    public async Task<bool> SaveAsAsync()
     {
-        var file = await _fileDialogService.SaveFileAsync("ATLab files", "Untitled.atlab", "atlab", new[] { "atlab" });
+        var suggestedName = string.IsNullOrWhiteSpace(_projectModel.FilePath)
+            ? "Untitled.atlab"
+            : Path.GetFileName(_projectModel.FilePath);
+        var file = await _fileDialogService.SaveFileAsync("ATLab files", suggestedName, "atlab", new[] { "atlab" });
 
         if (file is null)
             return false;
-        
-        await _projectFileService.SaveAsync(file.Path.LocalPath, dto);
-        _projectModel.MarkSaved(file.Path.LocalPath);
-        _settingsService.Settings.LastOpenedFile = file.Path.LocalPath;
+
+        // Typed relative paths start at the folder the project had until now
+        _projectModel.MakePathsAbsolute();
+        return await WriteAsync(file.Path.LocalPath);
+    }
+
+    private async Task<bool> WriteAsync(string path)
+    {
+        // Cleared before writing, so a change made meanwhile marks the project again
+        var wasDirty = _projectModel.IsDirty;
+        try
+        {
+            var dto = _projectModel.ToDto(path);
+            _projectModel.MarkSaved();
+            await _projectFileService.SaveAsync(path, dto);
+        }
+        catch (Exception ex)
+        {
+            if (wasDirty)
+                _projectModel.MarkDirty();
+
+            await _messageBoxService.ShowMessageAsync(
+                LocalizationService.Instance["Title_ProjectNotSaved"],
+                string.Format(LocalizationService.Instance["Text_ProjectNotSaved"], Path.GetFileName(path), ex.Message));
+            return false;
+        }
+
+        _projectModel.FilePath = path;
+        _settingsService.Settings.LastOpenedFile = path;
         return true;
     }
 
@@ -153,14 +176,15 @@ public class ProjectDocumentService : IProjectDocumentService
             switch (choice)
             {
                 case SaveChangesChoice.Save:
-                    if (!await SaveAsync(_projectModel.ToDto()))
+                    if (!await SaveAsync())
                         return false;
                     break;
                 case SaveChangesChoice.Cancel:
                     return false;
             }
         }
-        _projectModel.MarkSaved();
+
+        // Discarded changes stay marked until the project is replaced, in case that fails
         return true;
     }
 }

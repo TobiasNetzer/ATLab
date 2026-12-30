@@ -147,11 +147,13 @@ public partial class ProjectModel : ObservableObject
     /// <summary>
     /// Creates the serializable form of the project. Paths inside the project folder are stored relative.
     /// </summary>
-    public AtlabFileDto ToDto()
+    /// <param name="filePath">File the project is written to; null for its current file.</param>
+    public AtlabFileDto ToDto(string? filePath = null)
     {
-        var pathService = string.IsNullOrWhiteSpace(FilePath) 
-            ? null 
-            : new PathService(FilePath);
+        filePath ??= FilePath;
+        var pathService = string.IsNullOrWhiteSpace(filePath)
+            ? null
+            : new PathService(filePath);
 
         var modulesClone = Modules.Select(module => module.Clone(true)).ToList();
         var documentationClone = Documentation.Clone();
@@ -213,31 +215,88 @@ public partial class ProjectModel : ObservableObject
     }
     
     /// <summary>
-    /// Takes over a loaded project file, restores absolute paths and the runtime state of the steps.
+    /// Makes the paths typed relative to the project folder absolute, before the project moves to another folder.
     /// </summary>
-    public void Load(AtlabFileDto dto)
+    public void MakePathsAbsolute()
     {
-        var pathService = !string.IsNullOrWhiteSpace(FilePath)
-            ? new PathService(FilePath)
-            : null;
+        if (string.IsNullOrWhiteSpace(FilePath))
+            return;
 
-        TargetTestHardwareId = TestHardwareIdFormat.Parse(dto.TargetTestHardwareId);
+        var pathService = new PathService(FilePath);
+        using (SuppressDirtyTracking())
+        {
+            foreach (var step in Modules.SelectMany(m => m.TestSteps))
+                step.RestoreAfterLoad(pathService);
+            foreach (var device in Devices)
+                device.RestoreAfterLoad(pathService);
 
-        Modules.Clear();
+            Settings.RestoreAfterLoad(pathService);
+            Documentation.RestoreAfterLoad(pathService);
+            BoundaryScan.RestoreAfterLoad(pathService);
+            Board.RestoreAfterLoad(pathService);
+            if (!string.IsNullOrWhiteSpace(ScriptFolderPath))
+                ScriptFolderPath = pathService.ToAbsolute(ScriptFolderPath);
+        }
+    }
+
+    /// <summary>
+    /// Replaces the project with a loaded project file, restores absolute paths and the runtime state of the steps.
+    /// The current project stays if the file turns out to be unusable.
+    /// </summary>
+    public void Load(AtlabFileDto dto, string filePath)
+    {
+        var board = dto.Board ?? new BoardLink();
+        var pathService = new PathService(filePath);
+        PrepareLoaded(dto, board, pathService);
+        var scriptFolder = pathService.ToAbsolute(dto.ScriptFolderPath ?? string.Empty);
+
+        using (SuppressDirtyTracking())
+        {
+            try
+            {
+                Reset();
+                TakeOver(dto, board, scriptFolder);
+                MarkSaved(filePath);
+            }
+            catch
+            {
+                // Half a project must not be saved over the file
+                CreateEmptyProject();
+                throw;
+            }
+        }
+    }
+
+    /// <summary>Everything that can fail with an unusable file, done before the current project is given up.</summary>
+    private void PrepareLoaded(AtlabFileDto dto, BoardLink board, PathService pathService)
+    {
         foreach (var module in dto.Modules)
         {
             foreach (var step in module.TestSteps)
             {
-                if (pathService != null)
-                    step.RestoreAfterLoad(pathService);
-
+                step.RestoreAfterLoad(pathService);
                 TestStepRuntimeInitializer.InitializeRuntimeValues(step);
                 step.InitializeRuntimeState(HardwareInfo);
             }
 
             module.Renumber();
-            Modules.Add(module);
         }
+
+        foreach (var device in dto.Devices)
+            device.RestoreAfterLoad(pathService);
+
+        dto.ProjectSettings.RestoreAfterLoad(pathService);
+        dto.ProjectDocumentation.RestoreAfterLoad(pathService);
+        dto.BoundaryScan.RestoreAfterLoad(pathService);
+        board.RestoreAfterLoad(pathService);
+    }
+
+    private void TakeOver(AtlabFileDto dto, BoardLink board, string scriptFolder)
+    {
+        TargetTestHardwareId = TestHardwareIdFormat.Parse(dto.TargetTestHardwareId);
+
+        foreach (var module in dto.Modules)
+            Modules.Add(module);
 
         if (Modules.Count == 0)
         {
@@ -247,15 +306,9 @@ public partial class ProjectModel : ObservableObject
             });
         }
         
-        Devices.Clear();
         foreach (var device in dto.Devices)
-        {
-            if (pathService != null)
-                device.RestoreAfterLoad(pathService);
             Devices.Add(device);
-        }
-        
-        RuntimeVariables.Clear();
+
         foreach (var variable in dto.RuntimeVariables)
             RuntimeVariables.Add(variable);
         
@@ -263,29 +316,15 @@ public partial class ProjectModel : ObservableObject
         ApplyRelayChannelNames(ExtStimChannelNames, dto.ExtStimChannelNames);
         ApplyRelayChannelNames(MeasChannelNames, dto.MeasChannelNames);
         
-        ScriptFolderPath = pathService != null && !string.IsNullOrWhiteSpace(dto.ScriptFolderPath)
-            ? pathService.ToAbsolute(dto.ScriptFolderPath)
-            : dto.ScriptFolderPath;
-
-        if (pathService != null)
-        {
-            dto.ProjectSettings.RestoreAfterLoad(pathService);
-            dto.ProjectDocumentation.RestoreAfterLoad(pathService);
-            dto.BoundaryScan.RestoreAfterLoad(pathService);
-        }
+        ScriptFolderPath = scriptFolder.Length > 0 ? scriptFolder : null;
 
         Settings.CopyFrom(dto.ProjectSettings);
         Documentation.CopyFrom(dto.ProjectDocumentation);
         DeviceUnderTestInfo.CopyFrom(dto.DeviceUnderTestInfo);
         BoundaryScan.CopyFrom(dto.BoundaryScan);
 
-        var board = dto.Board ?? new BoardLink();
-        if (pathService != null)
-            board.RestoreAfterLoad(pathService);
         Board.CopyFrom(board);
         ApplyNetChannelLabels();
-
-        IsDirty = false;
     }
     
     /// <summary>
