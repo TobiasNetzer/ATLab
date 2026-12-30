@@ -265,6 +265,7 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
 
     private static bool IsVariableExpression(string text) => text.Contains("{");
 
+    // Limits, nominal value and delay: an empty field means 0, a text that is no number keeps the previous value
     partial void OnNominalValueTextChanged(string value)
     {
         if (TestStepViewModel?.TestStep == null || IsInternalChange) return;
@@ -277,7 +278,7 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
                 step.NominalValue = result;
                 step.NominalValueExpression = result.ToString(CultureInfo.InvariantCulture);
             }
-            else
+            else if (string.IsNullOrWhiteSpace(value))
             {
                 step.NominalValue = 0;
                 step.NominalValueExpression = "0";
@@ -305,7 +306,7 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
                     step.LowerLimit = parsed;
                     step.LowerLimitExpression = parsed.ToString(CultureInfo.InvariantCulture);
                 }
-                else
+                else if (string.IsNullOrWhiteSpace(value))
                 {
                     step.LowerLimit = 0;
                     step.LowerLimitExpression = "0";
@@ -319,7 +320,7 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
                     step.LowerLimit = Math.Min(result, nominal);
                     step.LowerLimitExpression = step.LowerLimit.ToString(CultureInfo.InvariantCulture);
                 }
-                else
+                else if (string.IsNullOrWhiteSpace(value))
                 {
                     step.LowerLimit = 0;
                     step.LowerLimitExpression = "0";
@@ -349,7 +350,7 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
                     step.UpperLimit = parsed;
                     step.UpperLimitExpression = parsed.ToString(CultureInfo.InvariantCulture);
                 }
-                else
+                else if (string.IsNullOrWhiteSpace(value))
                 {
                     step.UpperLimit = 0;
                     step.UpperLimitExpression = "0";
@@ -363,7 +364,7 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
                     step.UpperLimit = Math.Max(result, nominal);
                     step.UpperLimitExpression = step.UpperLimit.ToString(CultureInfo.InvariantCulture);
                 }
-                else
+                else if (string.IsNullOrWhiteSpace(value))
                 {
                     step.UpperLimit = 0;
                     step.UpperLimitExpression = "0";
@@ -391,9 +392,10 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
                 step.Delay = (int)Math.Round(result * 1000);
                 step.DelayExpression = result.ToString(CultureInfo.InvariantCulture);
             }
-            else
+            else if (string.IsNullOrWhiteSpace(value))
             {
                 step.Delay = 0;
+                step.DelayExpression = "0";
             }
         }
         else

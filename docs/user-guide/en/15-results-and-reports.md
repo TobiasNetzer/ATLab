@@ -68,7 +68,7 @@ Despite the `.csv` extension, the file is **tab-separated** (UTF-8). It opens di
 | Measured Value | Measured value, or `Timeout` / `NACK` / `No signal` / `Overflow` |
 | Upper Limit | Upper limit |
 | Unit | Unit text (braces removed) |
-| Deviation (%) | Deviation from nominal |
+| Deviation (%) | Deviation from nominal, empty if the nominal value is 0 |
 | Result | `Pass` or `Fail` |
 | Details | Additional messages of the step, e.g. failed response checks or boundary scan pins, separated by `; `, empty if there are none. The same lines as `steps[].details` in the JSON file. |
 

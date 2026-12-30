@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Globalization;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ATLab.Models;
@@ -17,6 +18,24 @@ public partial class CustomVariable : ObservableObject
     // System variables use reserved names (e.g. "sys.Date") that bypass normalization
     public bool IsSystem { get; init; }
 
+    // Set while the value is a measured number: the same number with a decimal point
+    private string? _invariantNumber;
+
+    partial void OnValueChanged(string value) => _invariantNumber = null;
+
+    /// <summary>Stores a measured number, shown in the culture of the user.</summary>
+    public void SetNumber(double number)
+    {
+        Value = number.ToString("G15", CultureInfo.CurrentCulture);
+        _invariantNumber = number.ToString("G15", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// The value for commands: measured numbers always have a decimal point, a value entered by the user is used as
+    /// it is (e.g. the channel list "1,2").
+    /// </summary>
+    public string GetCommandValue() => _invariantNumber ?? Value;
+
     partial void OnNameChanged(string value)
     {
         if (IsSystem)
@@ -30,5 +49,10 @@ public partial class CustomVariable : ObservableObject
             Name = normalized;
     }
 
-    public CustomVariable Clone() => new() { IsSystem = IsSystem, Name = Name, Value = Value };
+    public CustomVariable Clone()
+    {
+        var clone = new CustomVariable { IsSystem = IsSystem, Name = Name, Value = Value };
+        clone._invariantNumber = _invariantNumber;
+        return clone;
+    }
 }

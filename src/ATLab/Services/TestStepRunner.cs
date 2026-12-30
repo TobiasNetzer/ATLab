@@ -69,7 +69,16 @@ public class TestStepRunner : ITestStepRunner
     public async Task<OperationResult<double>> ExecuteAsync(TestStepViewModel step, List<CustomVariable> runtimeVariables, CancellationToken token)
     {
         var measured = await MeasureAsync(step, runtimeVariables, token);
-        return measured.IsSuccess ? ApplyResultExpression(step, measured, runtimeVariables) : measured;
+        if (!measured.IsSuccess)
+            return measured;
+
+        // Only these sources can have nothing to evaluate. From any other one, negative infinity is an answer that
+        // must not pass as "nothing to evaluate"
+        if (double.IsNegativeInfinity(measured.Value)
+            && step.TestStep.EvaluationSource is not (TestEvaluationSource.NONE or TestEvaluationSource.BOUNDARY_SCAN))
+            return OperationResult<double>.Success(double.PositiveInfinity);
+
+        return ApplyResultExpression(step, measured, runtimeVariables);
     }
 
     /// <summary>

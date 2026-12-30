@@ -77,12 +77,13 @@ The top panel on the right edits the basic properties of the selected step. If n
 | **Upper Limit** | Largest value that passes. |
 | **Unit** | Unit symbol such as `V`, `A`, `Ohm`, `Hz`. Used for display and when parsing entered values. |
 
-A step **passes** when `Lower Limit ≤ measured value ≤ Upper Limit`. Value and limits are compared with 15 significant digits, so tiny floating-point errors (e.g. `0.1 + 0.2` giving `0.30000000000000004`) do not turn a value that equals a limit into a failure. The **deviation** is `(measured − nominal) / nominal × 100 %`; if the nominal is 0, the absolute difference is shown instead.
+A step **passes** when `Lower Limit ≤ measured value ≤ Upper Limit`. Value and limits are compared with 15 significant digits, so tiny floating-point errors (e.g. `0.1 + 0.2` giving `0.30000000000000004`) do not turn a value that equals a limit into a failure. The **deviation** is `(measured − nominal) / nominal × 100 %`; if the nominal is 0, there is no deviation and the field stays empty.
 
 **Entering values**
 
-- SI prefixes are understood: `p` (10⁻¹²), `n` (10⁻⁹), `u` (10⁻⁶), `m` (10⁻³), `k` (10³), `M` (10⁶). Examples with unit `V`: `3.3`, `3.3V`, `500mV`, `0.5`.
+- SI prefixes are understood: `p` (10⁻¹²), `n` (10⁻⁹), `u` or `µ` (10⁻⁶), `m` (10⁻³), `k` (10³), `M` (10⁶), `G` (10⁹). Examples with unit `V`: `3.3`, `3.3V`, `500mV`, `0.5`.
 - Both `.` and `,` are accepted as decimal separator.
+- If an entry is not a number, the field returns to its previous value. An empty field is set to `0`.
 - When you enter a **Nominal** value, the lower and upper limits are recalculated from the project's **Default Tolerance** (e.g. nominal `12` with 10 % → `10.8` … `13.2`). Enter the nominal value first, then adjust the limits.
 - A literal lower limit cannot be greater than the nominal value, and a literal upper limit cannot be less than it; ATLab corrects such entries.
 - To check for an exact value, set all three to the same number (e.g. `1` for a user confirmation or a match).
@@ -159,7 +160,7 @@ Notes:
 - A repeating step can be ended manually with the **Continue test execution** button in the toolbar (or `Enter`). The sequence then proceeds with the next step.
 - Without a delay, repeated steps run as fast as possible (with a minimal pause to keep the UI responsive). Add a delay to limit the polling rate.
 - Jumping to a deleted or ignored step, or to a step in a disabled module, logs an error, marks the step as failed and ends the test.
-- Each repetition overwrites the previous result; only the final one counts.
+- Each repetition overwrites the previous result; only the final one counts. This also applies to attempts that end with `Timeout`, `NACK` or `No signal`.
 - An execution error (e.g. a device that cannot be reached) ends the test without applying the Fail-Action, so it is never inverted into a pass.
 
 **Example – wait for a supply to come up (max. ~10 s):**

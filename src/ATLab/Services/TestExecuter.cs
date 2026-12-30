@@ -430,8 +430,9 @@ public class TestExecutor : ITestExecutor
                     ? null
                     : await EvaluateNextStepIndex(steps, i, step, runtimeVariables);
 
-                // A step that repeats until a device acknowledges stays quiet until its last attempt
-                if (i == nextIndex && (stepExecutionResult.IsSuccess || stepExecutionResult.IsNack))
+                // Only the last attempt of a repeating step counts and is logged, whatever the others ended with
+                // (a value, NACK, Timeout or No signal)
+                if (i == nextIndex)
                 {
                     OnStepRepeated();
                     
@@ -470,12 +471,11 @@ public class TestExecutor : ITestExecutor
                 if (nextIndex == null)
                     break; // END_TEST
 
+                // Minimum delay when a step repeats or jumps back, a loop without any delay would lock up the UI
+                if (nextIndex <= i && step.TestStep.Delay <= 0)
+                    await Task.Delay(MinRepeatDelayMs, token);
+
                 i = nextIndex.Value - 1;
-                
-                if ((step.TestStep.OnPass.Mode == PassFailMode.REPEAT && step.TestStep.Delay <= 0) || (step.TestStep.OnFail.Mode == PassFailMode.REPEAT && step.TestStep.Delay <= 0))
-                {
-                    await Task.Delay(MinRepeatDelayMs, token); // minimum delay between repeats to prevent UI lockup
-                }
             }
             catch (OperationCanceledException)
             {
@@ -526,9 +526,9 @@ public class TestExecutor : ITestExecutor
         step.ResultNoFormatting = value.ToString("G15", CultureInfo.CurrentCulture);
 
         var evaluation = _evaluator.Evaluate(step.TestStep, value);
-        step.Deviation = $"{evaluation.Deviation:F2} %";
+        step.Deviation = evaluation.Deviation is { } deviation ? $"{deviation:F2} %" : string.Empty;
         step.IsPassed = evaluation.IsValid && !step.IsResponseCheckFailed;
-        variable?.Value = step.ResultNoFormatting;
+        variable?.SetNumber(value);
     }
     
     // Called once the step has finished, also after repeats, so a step that repeats until a device answers only

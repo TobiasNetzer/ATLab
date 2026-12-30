@@ -68,7 +68,7 @@ Trotz der Endung `.csv` ist die Datei **tabulatorgetrennt** (UTF-8). Sie lässt 
 | Measured Value | Messwert oder `Timeout` / `NACK` / `No signal` / `Overflow` |
 | Upper Limit | Obergrenze |
 | Unit | Einheitentext (ohne Klammern) |
-| Deviation (%) | Abweichung vom Sollwert |
+| Deviation (%) | Abweichung vom Sollwert, leer bei Sollwert 0 |
 | Result | `Pass` oder `Fail` |
 | Details | Zusätzliche Meldungen des Schritts, z. B. fehlgeschlagene Antwortprüfungen oder Boundary-Scan-Pins, getrennt durch `; `, leer, wenn keine vorhanden sind. Dieselben Zeilen wie `steps[].details` in der JSON-Datei. |
 

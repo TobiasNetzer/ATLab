@@ -12,6 +12,10 @@ public static class UnitParser
         if (string.IsNullOrWhiteSpace(input)) return false;
 
         input = input.Trim();
+
+        // A unit in braces is shown without them, so it is also entered without them
+        if (unit != null && unit.StartsWith('{') && unit.EndsWith('}'))
+            unit = unit.Trim('{', '}');
         
         if (!string.IsNullOrEmpty(unit) && input.EndsWith(unit, StringComparison.OrdinalIgnoreCase))
         {
@@ -30,7 +34,8 @@ public static class UnitParser
             multiplier = 1e-9;
             input = input.Substring(0, input.Length - 1);
         }
-        else if (input.EndsWith('u'))
+        // Micro sign and Greek mu
+        else if (input.EndsWith('u') || input.EndsWith('\u00B5') || input.EndsWith('\u03BC'))
         {
             multiplier = 1e-6;
             input = input.Substring(0, input.Length - 1);
@@ -48,6 +53,11 @@ public static class UnitParser
         else if (input.EndsWith('M'))
         {
             multiplier = 1e6;
+            input = input.Substring(0, input.Length - 1);
+        }
+        else if (input.EndsWith('G'))
+        {
+            multiplier = 1e9;
             input = input.Substring(0, input.Length - 1);
         }
 

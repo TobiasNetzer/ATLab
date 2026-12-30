@@ -33,6 +33,8 @@ Script variables are replaced first. Names may contain letters, digits and `_`. 
 
 A variable can also hold text: *Assign Result to Variable* writes `Timeout`, `NACK`, `No signal` or `Overflow` when a step ends that way. Such a variable cannot be used where a number is needed. In the Expression evaluation source or a limit, nominal value or delay it is an execution error and **the test stops**, with a message that names the variable, e.g. *Variable 'Reg' holds 'NACK', which is not a number.* Handle these results with the Fail-Action of the step that produced them (e.g. *Repeat* or *Jump To*), before a later step uses the variable.
 
+A measured value stored in a variable is always sent with a decimal point (`3.3`) in commands and external program command lines, whatever the language setting. Comments show it in the format of your system, e.g. `3,3`. Values you enter in the variable table yourself are used exactly as entered.
+
 ### System variables
 
 System variables start with `sys.` and are read-only. They can be used everywhere runtime variables can, but they cannot be selected under *Assign Result to Variable*.
@@ -161,10 +163,11 @@ Wherever ATLab parses a number entered by you (limits, nominal, delay), the foll
 |--------|--------|
 | `p` | 10⁻¹² |
 | `n` | 10⁻⁹ |
-| `u` | 10⁻⁶ |
+| `u`, `µ` | 10⁻⁶ |
 | `m` | 10⁻³ |
 | `k` | 10³ |
 | `M` | 10⁶ |
+| `G` | 10⁹ |
 
 The step's unit may follow the number (`4.7kOhm` with unit `Ohm`). For the delay, the unit is always seconds (`250ms`).
 

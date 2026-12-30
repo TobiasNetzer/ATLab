@@ -25,13 +25,17 @@ public static class CommandProcessor
     /// <summary>Compiles a command for sending: variables first, then expressions, then encodings.</summary>
     public static byte[] CompileToBytes(string command, IEnumerable<CustomVariable>? vars)
     {
-        var blocks = CompileInternal(command, vars);
+        var blocks = CompileInternal(command, vars, isCommand: true);
         return EncodeBlocks(blocks);
     }
 
-    public static string CompileToString(string command, IEnumerable<CustomVariable>? vars)
+    /// <summary>
+    /// Compiles a text: comments show measured numbers in the culture of the user, commands (e.g. of external
+    /// programs) get them with a decimal point.
+    /// </summary>
+    public static string CompileToString(string command, IEnumerable<CustomVariable>? vars, bool isCommand = false)
     {
-        var blocks = CompileInternal(command, vars);
+        var blocks = CompileInternal(command, vars, isCommand);
         return string.Concat(blocks.Select(b => b.Value));
     }
 
@@ -78,11 +82,11 @@ public static class CommandProcessor
         }
     }
     
-    private static List<Block> CompileInternal(string command, IEnumerable<CustomVariable>? vars)
+    private static List<Block> CompileInternal(string command, IEnumerable<CustomVariable>? vars, bool isCommand)
     {
         var blocks = Tokenize(command);
         
-        ResolveVariables(blocks, vars);
+        ResolveVariables(blocks, vars, isCommand);
         
         EvaluateInlineExpression(blocks);
         
@@ -159,7 +163,7 @@ public static class CommandProcessor
         return blocks;
     }
     
-    private static void ResolveVariables(List<Block> blocks, IEnumerable<CustomVariable>? vars)
+    private static void ResolveVariables(List<Block> blocks, IEnumerable<CustomVariable>? vars, bool isCommand = false)
     {
         foreach (var block in blocks)
         {
@@ -167,7 +171,7 @@ public static class CommandProcessor
             {
                 var name = m.Groups[1].Value;
                 var variable = vars?.FirstOrDefault(v => v.Name == name);
-                return variable?.Value ?? "0.0";
+                return (isCommand ? variable?.GetCommandValue() : variable?.Value) ?? "0.0";
             });
         }
     }

@@ -25,7 +25,7 @@ public sealed class ExternalProgramRunner : IExternalProgramRunner
     {
         try
         {
-            var parsedCommand = CommandProcessor.CompileToString(externalProgram.Command, runtimeVariables);
+            var parsedCommand = CommandProcessor.CompileToString(externalProgram.Command, runtimeVariables, isCommand: true);
             ParseExeAndArgs(parsedCommand, out var exe, out var args);
 
             var psi = new ProcessStartInfo

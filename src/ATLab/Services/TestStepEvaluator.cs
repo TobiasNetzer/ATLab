@@ -31,10 +31,10 @@ public class TestStepEvaluator : ITestStepEvaluator
         var isValid = roundedValue >= NumberHelper.RoundToSignificantDigits(testStep.LowerLimit)
                       && roundedValue <= NumberHelper.RoundToSignificantDigits(testStep.UpperLimit);
 
-        double deviation = 0;
-        
-        var diff = value - testStep.NominalValue;
-        deviation = testStep.NominalValue != 0 ? Math.Round((diff / testStep.NominalValue) * 100, 6) : diff;
+        // There is no percentage of a nominal value of 0
+        double? deviation = testStep.NominalValue != 0
+            ? Math.Round((value - testStep.NominalValue) / testStep.NominalValue * 100, 6)
+            : null;
         
         return new TestEvaluationResult(isValid, deviation);
     }

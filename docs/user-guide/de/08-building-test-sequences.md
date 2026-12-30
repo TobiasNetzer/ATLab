@@ -77,12 +77,13 @@ Der obere Bereich rechts bearbeitet die Grundeigenschaften des ausgewählten Sch
 | **Obergrenze** | Größter Wert, der besteht. |
 | **Einheit** | Einheitenzeichen wie `V`, `A`, `Ohm`, `Hz`. Wird für die Anzeige und beim Einlesen eingegebener Werte verwendet. |
 
-Ein Schritt **besteht**, wenn `Untergrenze ≤ Messwert ≤ Obergrenze`. Messwert und Grenzwerte werden mit 15 signifikanten Stellen verglichen, sodass winzige Gleitkomma-Ungenauigkeiten (z. B. `0.1 + 0.2` ergibt `0.30000000000000004`) einen Wert, der genau auf einem Grenzwert liegt, nicht durchfallen lassen. Die **Abweichung** beträgt `(Messwert − Sollwert) / Sollwert × 100 %`; ist der Sollwert 0, wird stattdessen die absolute Differenz angezeigt.
+Ein Schritt **besteht**, wenn `Untergrenze ≤ Messwert ≤ Obergrenze`. Messwert und Grenzwerte werden mit 15 signifikanten Stellen verglichen, sodass winzige Gleitkomma-Ungenauigkeiten (z. B. `0.1 + 0.2` ergibt `0.30000000000000004`) einen Wert, der genau auf einem Grenzwert liegt, nicht durchfallen lassen. Die **Abweichung** beträgt `(Messwert − Sollwert) / Sollwert × 100 %`; ist der Sollwert 0, gibt es keine Abweichung und das Feld bleibt leer.
 
 **Werte eingeben**
 
-- SI-Präfixe werden verstanden: `p` (10⁻¹²), `n` (10⁻⁹), `u` (10⁻⁶), `m` (10⁻³), `k` (10³), `M` (10⁶). Beispiele mit Einheit `V`: `3.3`, `3,3V`, `500mV`, `0.5`.
+- SI-Präfixe werden verstanden: `p` (10⁻¹²), `n` (10⁻⁹), `u` oder `µ` (10⁻⁶), `m` (10⁻³), `k` (10³), `M` (10⁶), `G` (10⁹). Beispiele mit Einheit `V`: `3.3`, `3,3V`, `500mV`, `0.5`.
 - Sowohl `.` als auch `,` werden als Dezimaltrennzeichen akzeptiert.
+- Ist eine Eingabe keine Zahl, springt das Feld auf den vorherigen Wert zurück. Ein leeres Feld wird auf `0` gesetzt.
 - Wenn Sie einen **Sollwert** eingeben, werden Unter- und Obergrenze aus der **Standardtoleranz** des Projekts neu berechnet (z. B. Sollwert `12` bei 10 % → `10.8` … `13.2`). Geben Sie zuerst den Sollwert ein und passen Sie danach die Grenzwerte an.
 - Eine feste Untergrenze kann nicht größer als der Sollwert sein, eine feste Obergrenze nicht kleiner; ATLab korrigiert solche Eingaben.
 - Um auf einen exakten Wert zu prüfen, setzen Sie alle drei auf dieselbe Zahl (z. B. `1` für eine Benutzerbestätigung oder eine Übereinstimmung).
@@ -159,7 +160,7 @@ Hinweise:
 - Ein sich wiederholender Schritt kann mit der Schaltfläche **Testausführung fortsetzen** in der Werkzeugleiste (oder `Enter`) manuell beendet werden. Die Sequenz fährt dann mit dem nächsten Schritt fort.
 - Ohne Verzögerung laufen wiederholte Schritte so schnell wie möglich (mit einer minimalen Pause, damit die Oberfläche reagiert). Eine Verzögerung begrenzt die Abfragerate.
 - Ein Sprung zu einem gelöschten oder ignorierten Schritt oder zu einem Schritt in einem deaktivierten Modul protokolliert einen Fehler, markiert den Schritt als fehlgeschlagen und beendet den Test.
-- Jede Wiederholung überschreibt das vorherige Ergebnis; nur das letzte zählt.
+- Jede Wiederholung überschreibt das vorherige Ergebnis; nur das letzte zählt. Das gilt auch für Versuche, die mit `Timeout`, `NACK` oder `No signal` enden.
 - Ein Ausführungsfehler (z. B. ein nicht erreichbares Gerät) beendet den Test, ohne dass die Fail-Action greift. Er kann also nie zu einem Bestanden umgedreht werden.
 
 **Beispiel – warten, bis eine Versorgung hochgefahren ist:**
