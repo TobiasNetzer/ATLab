@@ -8,6 +8,9 @@ namespace ATLab.ViewModels;
 /// <summary>About tab: version, build and runtime information.</summary>
 public partial class AboutTabViewModel : ViewModelBase
 {
+    public const string RepositoryUrl = "https://github.com/TobiasNetzer/ATLab";
+    public const string LicenseUrl = "https://github.com/TobiasNetzer/ATLab/blob/main/LICENSE";
+
     public static string AppName =>
         Assembly.GetEntryAssembly()?
             .GetCustomAttribute<AssemblyProductAttribute>()?

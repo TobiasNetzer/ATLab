@@ -19,6 +19,7 @@
                 <ResourceDictionary x:Key="Light">
                     <Color x:Key="WindowBackground">#FFFAFAFA</Color>
                     <Color x:Key="ButtonBackground">#FFF2F2F2</Color>
+                    <Color x:Key="PanelBackground">#FFFFFFFF</Color>
                     <Color x:Key="BoardBackground">#FFF4F4F5</Color>
                     <Color x:Key="BoardOutline">#FF3F3F46</Color>
                     <Color x:Key="BoardTopPad">#FFC2410C</Color>
@@ -32,6 +33,7 @@
                 <ResourceDictionary x:Key="Dark">
                     <Color x:Key="WindowBackground">#FF27272A</Color>
                     <Color x:Key="ButtonBackground">#FF353535</Color>
+                    <Color x:Key="PanelBackground">#FF2E2E33</Color>
                     <Color x:Key="BoardBackground">#FF1F1F23</Color>
                     <Color x:Key="BoardOutline">#FFD4D4D8</Color>
                     <Color x:Key="BoardTopPad">#FFF59E0B</Color>

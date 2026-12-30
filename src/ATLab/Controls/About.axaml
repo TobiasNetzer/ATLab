@@ -5,117 +5,87 @@
              xmlns:shadui="clr-namespace:ShadUI;assembly=ShadUI"
              x:Class="ATLab.Controls.About"
              x:DataType="vm:AboutTabViewModel"
-             Width="780"
+             Width="560"
              VerticalAlignment="Top">
 
-        <Grid RowDefinitions="Auto,*">
+    <!-- Same look as the About panel of the Analyzer and the Fixture Designer -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.Label">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource BoardMuted}"/>
+        </Style>
+        <Style Selector="Button.Tool">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Background" Value="{DynamicResource ButtonBackground}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Border Background="{DynamicResource PanelBackground}"
+            BorderBrush="{DynamicResource OutlineColor}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Padding="20">
+        <StackPanel Spacing="16">
             
-            <Border Grid.Row="0"
-                    Background="{DynamicResource OutlineColor}"
-                    CornerRadius="15 15 0 0"
-                    Padding="10">
-                <TextBlock Text="{helpers:Localize About_Title}"
-                           Classes="h4"
-                           HorizontalAlignment="Center"/>
-            </Border>
-            
-            <Border Grid.Row="1"
-                    CornerRadius="0 0 15 15"
-                    BorderBrush="{DynamicResource OutlineColor}"
-                    BorderThickness="2">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Image Source="avares://ATLab/Assets/AppIcon.png" Width="48" Height="48"/>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    
-                    <StackPanel Margin="20"
-                                Spacing="20">
-                        
-                        <Image Source="avares://ATLab/Assets/AppIcon.png"
-                               Height="100"/>
-                        
-                        <TextBlock Text="ATLab"
-                                   Classes="h2"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding AppName}" Classes="h4"/>
+                    <TextBlock Classes="Label">
+                        <Run Text="{helpers:Localize About_Version}"/>
+                        <Run Text="{Binding AppVersion}"/>
+                    </TextBlock>
+                </StackPanel>
+            </Grid>
 
-                        <TextBlock Text="{helpers:Localize About_Description}"
-                                   TextWrapping="Wrap"
-                                   TextAlignment="Center"
-                                   HorizontalAlignment="Center"
-                                   Classes="Caption"
-                                   FontSize="14"/>
+            <TextBlock Text="{helpers:Localize About_Description}" TextWrapping="Wrap" LineHeight="20"/>
 
-                        <Border Background="{DynamicResource MutedColor}"
-                                BorderThickness="1"/>
-                        
-                        <Grid ColumnDefinitions="*,Auto">
-                            
-                            <StackPanel Grid.Column="0" Spacing="5">
-                                <TextBlock Text="{Binding AppName}" Classes="Large"/>
+            <Border Height="1" Background="{DynamicResource OutlineColor}"/>
 
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Version}"/>
-                                    <TextBlock Text="{Binding AppVersion}"/>
-                                </StackPanel>
+            <!-- Build and system information -->
+            <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+                <TextBlock Grid.Row="0" Text="{helpers:Localize About_Date}" Classes="Label" VerticalAlignment="Center"/>
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding BuildDate}"/>
 
-                                <TextBlock Text="{Binding Copyright}"/>
+                <TextBlock Grid.Row="1" Text="{helpers:Localize About_Configuration}" Classes="Label" VerticalAlignment="Center"/>
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BuildConfiguration}"/>
 
-                                <TextBlock Text="{helpers:Localize About_Build}"
-                                           Classes="Large"
-                                           Margin="0 5 0 0"/>
+                <TextBlock Grid.Row="2" Text="{helpers:Localize About_Avalonia}" Classes="Label" VerticalAlignment="Center"/>
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding AvaloniaVersion}"/>
 
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Date}"/>
-                                    <TextBlock Text="{Binding BuildDate}"/>
-                                </StackPanel>
+                <TextBlock Grid.Row="3" Text="{helpers:Localize About_Runtime}" Classes="Label" VerticalAlignment="Center"/>
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding RuntimeFramework}"/>
 
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Configuration}"/>
-                                    <TextBlock Text="{Binding BuildConfiguration}"/>
-                                </StackPanel>
+                <TextBlock Grid.Row="4" Text="{helpers:Localize About_System}" Classes="Label" VerticalAlignment="Center"/>
+                <SelectableTextBlock Grid.Row="4" Grid.Column="1" Text="{Binding OSInfo}" TextWrapping="Wrap"/>
+            </Grid>
 
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Avalonia}"/>
-                                    <TextBlock Text="{Binding AvaloniaVersion}"/>
-                                </StackPanel>
+            <Border Height="1" Background="{DynamicResource OutlineColor}"/>
 
-                                <TextBlock Text="{helpers:Localize About_System}"
-                                           Classes="Large"
-                                           Margin="0 5 0 0"/>
+            <!-- Copyright and links -->
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="{Binding Copyright}" Classes="Label" VerticalAlignment="Center"/>
 
-                                <TextBlock Text="{Binding OSInfo}"/>
+                <Button Grid.Column="1" Classes="Tool"
+                        Content="{helpers:Localize Button_ViewProjectOnGitHub}"
+                        Command="{Binding OpenLinkCommand}"
+                        CommandParameter="{x:Static vm:AboutTabViewModel.RepositoryUrl}">
+                    <shadui:ButtonAssist.Icon>
+                        <ContentControl Content="{LucideIconContent ExternalLink, 16}" Margin="0,0,8,0"/>
+                    </shadui:ButtonAssist.Icon>
+                </Button>
 
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <TextBlock Text="{helpers:Localize About_Runtime}"/>
-                                    <TextBlock Text="{Binding RuntimeFramework}"/>
-                                </StackPanel>
-                            </StackPanel>
-                            
-                            <StackPanel Grid.Column="1" Spacing="5">
-                                
-                                <Button
-                                    Content="{helpers:Localize Button_ViewProjectOnGitHub}"
-                                    Classes="Outline"
-                                    Command="{Binding OpenLinkCommand}"
-                                    CommandParameter="https://github.com/TobiasNetzer/ATLab">
-                                    <shadui:ButtonAssist.Icon>
-                                        <ContentControl Content="{LucideIconContent ExternalLink, 16}" Margin="0,0,8,0"/>
-                                    </shadui:ButtonAssist.Icon>
-                                </Button>
-                                
-                                <Button
-                                    Content="{helpers:Localize Button_License}"
-                                    Classes="Outline"
-                                    Command="{Binding OpenLinkCommand}"
-                                    CommandParameter="https://github.com/TobiasNetzer/ATLab/blob/main/LICENSE">
-                                    <shadui:ButtonAssist.Icon>
-                                        <ContentControl Content="{LucideIconContent Scale, 16}" Margin="0,0,8,0"/>
-                                    </shadui:ButtonAssist.Icon>
-                                </Button>
-                                
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
-        </Grid>
+                <Button Grid.Column="2" Classes="Tool"
+                        Content="{helpers:Localize Button_License}"
+                        Command="{Binding OpenLinkCommand}"
+                        CommandParameter="{x:Static vm:AboutTabViewModel.LicenseUrl}">
+                    <shadui:ButtonAssist.Icon>
+                        <ContentControl Content="{LucideIconContent Scale, 16}" Margin="0,0,8,0"/>
+                    </shadui:ButtonAssist.Icon>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Border>
 </UserControl>

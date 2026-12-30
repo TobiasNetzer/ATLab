@@ -138,9 +138,7 @@ public class AppResources
     public static string Header_TimeoutMs => ResourceManager.GetString("Header_TimeoutMs", resourceCulture) ?? "Timeout (ms)";
     public static string Header_Interface => ResourceManager.GetString("Header_Interface", resourceCulture) ?? "Interface";
     public static string Header_Resource => ResourceManager.GetString("Header_Resource", resourceCulture) ?? "Resource";
-    public static string About_Title => ResourceManager.GetString("About_Title", resourceCulture) ?? "About";
     public static string About_Description => ResourceManager.GetString("About_Description", resourceCulture) ?? "A cross‑platform automated testing framework for interfacing with hardware through the Test Interface Adapter and controlling external test instruments through remote control interfaces.";
-    public static string About_Build => ResourceManager.GetString("About_Build", resourceCulture) ?? "Build";
     public static string About_System => ResourceManager.GetString("About_System", resourceCulture) ?? "System";
     public static string Button_ViewProjectOnGitHub => ResourceManager.GetString("Button_ViewProjectOnGitHub", resourceCulture) ?? "View project on GitHub";
     public static string Button_License => ResourceManager.GetString("Button_License", resourceCulture) ?? "License";
