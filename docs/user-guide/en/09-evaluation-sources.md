@@ -287,7 +287,9 @@ Calculates a value. The **Expression** field may contain numbers, runtime variab
 0x3F & {Status}
 ```
 
-The supported operators are listed in [chapter 10](10-commands-variables-expressions.md#expressions). Combined with *Assign Result to Variable*, expression steps can compute derived values, counters or flags. An expression that cannot be evaluated is an execution error.
+The supported operators are listed in [chapter 10](10-commands-variables-expressions.md#expressions). Combined with *Assign Result to Variable*, expression steps can compute derived values, counters or flags. An expression that cannot be evaluated is an execution error. A division by zero gives `Overflow`.
+
+To convert only the value a step measures itself, e.g. a shunt voltage into a current, use [Apply Expression](08-building-test-sequences.md#apply-expression) in that step instead.
 
 ## File
 

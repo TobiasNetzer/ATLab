@@ -9,6 +9,9 @@ namespace ATLab.Helpers;
 /// </summary>
 public static class NumberHelper
 {
+    /// <summary>SCPI overload readings are +9.9E37 and -9.9E37 (9.91E37 is "not a number").</summary>
+    public static bool IsOverflow(double value) => Math.Abs(value) >= 9.9E37;
+
     public static double RoundToSignificantDigits(double value)
     {
         if (double.IsNaN(value) || double.IsInfinity(value))

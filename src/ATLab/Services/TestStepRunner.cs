@@ -63,9 +63,63 @@ public class TestStepRunner : ITestStepRunner
     }
     
     /// <summary>
-    /// Returns the measured value. NegativeInfinity means the step has nothing to evaluate and passes.
+    /// Returns the measured value after the step's result expression. NegativeInfinity means the step has nothing to
+    /// evaluate and passes.
     /// </summary>
     public async Task<OperationResult<double>> ExecuteAsync(TestStepViewModel step, List<CustomVariable> runtimeVariables, CancellationToken token)
+    {
+        var measured = await MeasureAsync(step, runtimeVariables, token);
+        return measured.IsSuccess ? ApplyResultExpression(step, measured, runtimeVariables) : measured;
+    }
+
+    /// <summary>
+    /// Applies the step's result expression. An overflow stays as it is, scaled down it would look like a reading.
+    /// </summary>
+    private static OperationResult<double> ApplyResultExpression(TestStepViewModel step, OperationResult<double> measured,
+        List<CustomVariable> runtimeVariables)
+    {
+        var expression = step.TestStep.ResultExpression;
+        var value = measured.Value;
+
+        if (string.IsNullOrWhiteSpace(expression)
+            || step.TestStep.EvaluationSource is TestEvaluationSource.NONE or TestEvaluationSource.EXPRESSION
+            || double.IsNegativeInfinity(value)
+            || NumberHelper.IsOverflow(value))
+            return measured;
+
+        // The value as measured is information only: without other messages there is nothing to warn about
+        if (step.ResultDetailLines.Count == 0)
+            step.IsResultDetailsLogged = false;
+        step.ResultDetailLines =
+            [.. step.ResultDetailLines, $"Measured value before applying the expression: {value.ToString("G15", CultureInfo.CurrentCulture)}"];
+
+        // Without the measured value the result would be the same for every board
+        if (!expression.Contains($"{{{SystemVariables.MeasuredValueName}}}"))
+            return OperationResult<double>.Failure(
+                $"The applied expression '{expression}' does not use the measured value {{{SystemVariables.MeasuredValueName}}}.");
+
+        var measuredValue = new CustomVariable
+        {
+            IsSystem = true,
+            Name = SystemVariables.MeasuredValueName,
+            Value = value.ToString("R", CultureInfo.InvariantCulture)
+        };
+
+        return Calculate(expression, [measuredValue, .. runtimeVariables]);
+    }
+
+    private static OperationResult<double> Calculate(string expression, List<CustomVariable> variables)
+    {
+        var resolved = CommandProcessor.EvaluateExpression(expression, variables);
+        if (double.TryParse(resolved, NumberStyles.Float, CultureInfo.InvariantCulture, out var result))
+            // A division by zero is an overflow. Negative infinity must not get out, it means "nothing to evaluate"
+            return OperationResult<double>.Success(double.IsFinite(result) ? result : double.PositiveInfinity);
+
+        var hint = CommandProcessor.DescribeNonNumericVariable(expression, variables);
+        return OperationResult<double>.Failure($"Failed to evaluate expression: {expression}. Resolved to: {resolved}. {hint}".TrimEnd());
+    }
+
+    private async Task<OperationResult<double>> MeasureAsync(TestStepViewModel step, List<CustomVariable> runtimeVariables, CancellationToken token)
     {
         step.ResultDetailLines = [];
         step.IsResponseCheckFailed = false;
@@ -239,15 +293,8 @@ public class TestStepRunner : ITestStepRunner
                         : OperationResult<double>.Failure($"Failed to parse user input to double: {processed}");
                 }
                 
-                case TestEvaluationSource.EXPRESSION: 
-                {
-                    var resolved = CommandProcessor.EvaluateExpression(step.TestStep.Expression, runtimeVariables);
-                    if (double.TryParse(resolved, NumberStyles.Float, CultureInfo.InvariantCulture, out var doubleResult))
-                        return OperationResult<double>.Success(doubleResult);
-
-                    var hint = CommandProcessor.DescribeNonNumericVariable(step.TestStep.Expression, runtimeVariables);
-                    return OperationResult<double>.Failure($"Failed to evaluate expression:{step.TestStep.Expression}. Resolved to: {resolved}. {hint}".TrimEnd());
-                }
+                case TestEvaluationSource.EXPRESSION:
+                    return Calculate(step.TestStep.Expression, runtimeVariables);
 
                 case TestEvaluationSource.FILE:
                 {

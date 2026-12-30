@@ -142,7 +142,7 @@ Schnittstellenbefehl, I²C, **Bytes lesen** `2`, der Sensor sendet `0x0C 0xE4`.
 | Maske | `{byte:2}` |
 | Ergebnis | `3300` |
 
-Skalieren Sie den Wert mit einem folgenden Ausdruck-Schritt, z. B. `{Raw} * 0.001` (mit *Ergebnis einer Variable zuweisen* = `Raw` im ersten Schritt).
+Skalieren Sie den Wert im selben Schritt mit [Ausdruck anwenden](08-building-test-sequences.md#ausdruck-anwenden), z. B. `{sys.Value} * 0.001`.
 
 **4. Binärer Rahmen mit Kopf**
 
@@ -157,4 +157,4 @@ prüft den Kopf → Ergebnis `1`. Um stattdessen den Wert zu lesen, verwenden Si
 
 **5. Statusbit**
 
-Ein Registerlesevorgang liefert ein Byte; Bit 3 muss gesetzt sein. Lesen Sie es mit `{byte:1}`, weisen Sie es der Variable `Status` zu und verwenden Sie dann einen Ausdruck-Schritt `({Status} >> 3) & 1` mit Grenzwerten `1 … 1`.
+Ein Registerlesevorgang liefert ein Byte; Bit 3 muss gesetzt sein. Lesen Sie es mit `{byte:1}` und tragen Sie unter [Ausdruck anwenden](08-building-test-sequences.md#ausdruck-anwenden) `({sys.Value} >> 3) & 1` ein, mit Grenzwerten `1 … 1`.

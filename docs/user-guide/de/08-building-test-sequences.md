@@ -34,11 +34,11 @@ Ignorierte Schritte werden abgeblendet dargestellt. Spaltenbreite und -reihenfol
 
 ### Ergebnisdetails
 
-Manche Schritte melden mehr als ihren Messwert: die abweichenden Pins einer Boundary-Scan-Prüfung, ein I²C-NACK, eine fehlgeschlagene Antwortprüfung eines Skripts oder die Fehler eines Verbindungstests. Ein solcher Schritt zeigt ein ⓘ in der Spalte **Ergebnis**.
+Manche Schritte melden mehr als ihren Messwert: die abweichenden Pins einer Boundary-Scan-Prüfung, ein I²C-NACK, eine fehlgeschlagene Antwortprüfung eines Skripts, die Fehler eines Verbindungstests oder den Wert vor einer [Umrechnung](#ausdruck-anwenden). Ein solcher Schritt zeigt ein ⓘ in der Spalte **Ergebnis**.
 
 Ein **Doppelklick** auf den Schritt öffnet den Dialog **Ergebnisdetails**. Er listet alle Meldungen aus der letzten Ausführung des Schritts. Der Text lässt sich markieren; **Kopieren** legt ihn vollständig in die Zwischenablage. Im Entwicklungsmodus öffnet der Kontextmenüeintrag **Ergebnisdetails anzeigen** denselben Dialog. Während eines Tests lässt sich der Dialog nicht öffnen.
 
-Die Details werden außerdem ins Ereignisprotokoll und in die [Testergebnisse](15-results-and-reports.md) geschrieben.
+Die Details werden außerdem ins Ereignisprotokoll und in die [Testergebnisse](15-results-and-reports.md) geschrieben. Ist der Wert vor einer Umrechnung das einzige Detail, erscheint er nicht im Ereignisprotokoll.
 
 ### Mehrere Schritte auswählen
 
@@ -119,7 +119,27 @@ Zum Aufklappen auf **Erweiterte Einstellungen** klicken.
 | **Vom Export ausschließen** | Der Schritt läuft und zählt für das Gesamtergebnis, wird aber nicht in CSV, PDF, JSON oder die Datenbank geschrieben (z. B. Einrichtungsschritte). |
 | **Akzentfarbe** | Farbe des Streifens neben der Schrittnummer. Zum optischen Gruppieren von Schritten. |
 | **Kommentar anzeigen** | Vor der Ausführung des Schritts wird der Kommentar in einem Dialog mit **Weiter** / **Abbrechen** angezeigt. Abbrechen bricht den Test ab. Über die Bild-Schaltfläche daneben (**Bild zu Meldungsfenster hinzufügen**) fügen Sie dem Dialog ein Bild hinzu (PNG, JPG, BMP, GIF, WEBP) – z. B. ein Foto, wo eine Prüfspitze anzusetzen ist. Bei *Benutzerbestätigung*- und *Benutzereingabe*-Schritten ist das Kontrollkästchen deaktiviert, da deren Dialog den Kommentar bereits anzeigt; das Bild erscheint in diesem Dialog. |
+| **Ausdruck anwenden** | Ausdruck, der den Messwert vor der Bewertung umrechnet, z. B. eine Shunt-Spannung in einen Strom. Siehe [Ausdruck anwenden](#ausdruck-anwenden). |
 | **Ergebnis einer Variable zuweisen** | Nach der Ausführung wird der Messwert in die gewählte Laufzeitvariable geschrieben. `Timeout`, `NACK`, `No signal` und `Overflow` werden als Text geschrieben; wird eine solche Variable in einer Berechnung oder einem Grenzwert verwendet, stoppt der Test (siehe [Kapitel 10](10-commands-variables-expressions.md#variablen)). |
+
+### Ausdruck anwenden
+
+Rechnet den Messwert direkt im selben Schritt um, ein eigener *Ausdruck*-Schritt ist dafür nicht nötig. `{sys.Value}` steht für den Wert, den der Schritt gemessen hat; auch Laufzeitvariablen und alle [Operatoren](10-commands-variables-expressions.md#ausdrücke) sind erlaubt.
+
+**Beispiel – Strom über einen 0,1-Ω-Shunt:**
+
+| Einstellung | Wert |
+|-------------|------|
+| Auswertung | Multimeter, Gleichspannung |
+| Ausdruck anwenden | `{sys.Value} / 0.1` |
+| Einheit | `A` |
+| Grenzwerte | in Ampere, z. B. `0.09` … `0.11` |
+
+- Grenzwerte, Abweichung, Anzeige, Export und *Ergebnis einer Variable zuweisen* verwenden den umgerechneten Wert. Den Wert vor der Umrechnung zeigen die [Ergebnisdetails](#ergebnisdetails).
+- Die Einheit des umgerechneten Werts tragen Sie selbst ein. Wählen Sie eine andere Multimeterfunktion oder Oszilloskopmessung, wird die Einheit wieder passend zu dieser Messung gesetzt.
+- `Timeout`, `NACK`, `No signal` und `Overflow` werden nicht umgerechnet. Eine Division durch null ergibt `Overflow`.
+- Ein ungültiger Ausdruck oder einer ohne `{sys.Value}` ist ein Ausführungsfehler und beendet den Test.
+- Bei *Keine*- und *Ausdruck*-Schritten gibt es das Feld nicht. Um mit den Ergebnissen mehrerer Schritte zu rechnen, verwenden Sie einen [Ausdruck](09-evaluation-sources.md#ausdruck)-Schritt.
 
 ### Bestanden-Aktion und Fehlgeschlagen-Aktion
 

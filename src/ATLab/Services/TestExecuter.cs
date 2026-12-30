@@ -495,16 +495,7 @@ public class TestExecutor : ITestExecutor
         if (step.TestStep.IsAssignResultToVariable)
             variable = runtimeVariables.FirstOrDefault(v => v.Name == step.TestStep.VariableName);
         
-        if (IsOverflow(value))
-        {
-            step.Result = "Overflow";
-            step.ResultNoFormatting = "Overflow";
-            step.IsPassed = false;
-            step.Deviation = string.Empty;
-            variable?.Value = "Overflow";
-            return;
-        }
-
+        // Nothing to evaluate; checked first, as negative infinity would also count as an overflow
         if (double.IsNegativeInfinity(value))
         {
             step.Result = string.Empty;
@@ -512,6 +503,16 @@ public class TestExecutor : ITestExecutor
             step.IsPassed = true;
             step.Deviation = string.Empty;
             variable?.Value = string.Empty;
+            return;
+        }
+
+        if (NumberHelper.IsOverflow(value))
+        {
+            step.Result = "Overflow";
+            step.ResultNoFormatting = "Overflow";
+            step.IsPassed = false;
+            step.Deviation = string.Empty;
+            variable?.Value = "Overflow";
             return;
         }
 
@@ -710,10 +711,6 @@ public class TestExecutor : ITestExecutor
         // Literals are already validated by the step editor
         return OperationResult<double>.Success(UnitParser.TryParse(expression, out var litResult, unit) ? litResult : runtimeFallback);
     }
-
-    // SCPI overload readings are +9.9E37 and -9.9E37 (9.91E37 is "not a number")
-    private static bool IsOverflow(double value) =>
-        Math.Abs(value) >= 9.9E37;
 
     private void OnTestStarted() =>
         TestStarted.Invoke();

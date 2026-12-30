@@ -142,7 +142,7 @@ Interface Command, I²C, **Read Bytes** `2`, sensor sends `0x0C 0xE4`.
 | Mask | `{byte:2}` |
 | Result | `3300` |
 
-Scale it with a following Expression step, e.g. `{Raw} * 0.001` (with *Assign Result to Variable* = `Raw` on the first step).
+Scale it in the same step with [Apply Expression](08-building-test-sequences.md#apply-expression), e.g. `{sys.Value} * 0.001`.
 
 **4. Binary frame with header**
 
@@ -157,4 +157,4 @@ checks the header → result `1`. To read the value instead, use Skip `2`, Mask 
 
 **5. Status bit**
 
-Register read gives one byte; bit 3 must be set. Read it with `{byte:1}`, assign to variable `Status`, then use an Expression step `({Status} >> 3) & 1` with limits `1 … 1`.
+Register read gives one byte; bit 3 must be set. Read it with `{byte:1}` and set [Apply Expression](08-building-test-sequences.md#apply-expression) to `({sys.Value} >> 3) & 1` with limits `1 … 1`.

@@ -257,6 +257,21 @@
                     </Grid>
                     
                     <Grid ColumnDefinitions="250,*"
+                          ColumnSpacing="10"
+                          IsVisible="{Binding TestStepViewModel.TestStep.EvaluationSource, Converter={StaticResource InvertedEnumToBoolConverter}, ConverterParameter='NONE,EXPRESSION', FallbackValue='True'}">
+                        
+                        <TextBlock Grid.Column="0"
+                                   Text="{helpers:Localize Label_ApplyExpression}"
+                                   Classes="Small"
+                                   VerticalAlignment="Center"/>
+                        
+                        <TextBox Grid.Column="1"
+                                 TabIndex="15"
+                                 Text="{Binding TestStepViewModel.TestStep.ResultExpression, FallbackValue=''}"/>
+                        
+                    </Grid>
+                    
+                    <Grid ColumnDefinitions="250,*"
                           ColumnSpacing="10">
                         
                         <CheckBox Grid.Column="0" Content="{helpers:Localize Label_AssignResultToVariable}"

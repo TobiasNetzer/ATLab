@@ -196,6 +196,12 @@ public partial class TestStep : ObservableObject
     [ObservableProperty]
     [property: JsonPropertyOrder(36)]
     private MultimeterStepConfig _multimeter = new();
+
+    // Applied to the measured value ({sys.Value}) before it is evaluated, empty = value stays as measured. Separate from
+    // Expression, which may still hold the text of an earlier Expression source
+    [ObservableProperty]
+    [property: JsonPropertyOrder(37)]
+    private string _resultExpression = string.Empty;
     
     [JsonIgnore]
     public IBrush StepBrush => new SolidColorBrush(StepColor);
@@ -405,6 +411,7 @@ public partial class TestStep : ObservableObject
             InterfaceConfig = new TestInterfaceConfig(InterfaceConfig),
             ExternalProgram = new ExternalProgram(ExternalProgram),
             Expression = Expression,
+            ResultExpression = ResultExpression,
             FilePath = FilePath,
             ResponseMask = new ResponseMask(ResponseMask),
             MatrixState = new RelayMatrix(MatrixState),

@@ -52,6 +52,7 @@ Die Datei wächst mit der Zeit; Sie können sie löschen, während ATLab geschlo
 | *Interface not available* | Die Test-Hardware hat keine I²C-/UART-Schnittstelle, oder RS485 wurde gewählt (für Schritte nicht unterstützt). |
 | Schritt zeigt `NACK`, *I²C write failed: NACK received.* | Falsche Adresse (7 Bit, 0–127), Prüfling nicht versorgt, fehlende Pull-ups oder falsche Frequenz. |
 | *Failed to evaluate expression* | Syntaxfehler (z. B. fehlender Operand oder fehlende Klammer), ein nicht unterstütztes Zeichen wie `<` oder eine Variable mit Text statt Zahl (z. B. `Timeout` oder `NACK`; die Meldung nennt dann die Variable). |
+| *The applied expression … does not use the measured value* | Der Ausdruck unter [Ausdruck anwenden](08-building-test-sequences.md#ausdruck-anwenden) muss `{sys.Value}` enthalten. |
 | *Failed to resolve lower limit …* (oder upper limit, nominal value, delay) | Ein Grenzwert, Sollwert oder eine Verzögerung verwendet eine Variable, die keine Zahl ergibt, z. B. *Variable 'Reg' holds 'NACK', which is not a number.* Den fehlgeschlagenen Schritt, der die Variable geschrieben hat, mit seiner Fehlgeschlagen-Aktion behandeln. |
 | Grenzwerte haben sich nach Eingabe des Sollwerts geändert | Beabsichtigt: Die Grenzwerte werden aus der **Standardtoleranz** neu berechnet. Zuerst den Sollwert, dann die Grenzwerte eingeben. |
 | Verzögerung ist viel länger als erwartet | Die Verzögerung ist in **Sekunden** angegeben. `500ms` für eine halbe Sekunde verwenden. |

@@ -652,6 +652,9 @@
   <data name="ToolTip_AddImageToMessageBox" xml:space="preserve">
     <value>Add image to message box</value>
   </data>
+  <data name="Label_ApplyExpression" xml:space="preserve">
+    <value>Apply Expression</value>
+  </data>
   <data name="Label_AssignResultToVariable" xml:space="preserve">
     <value>Assign Result to Variable</value>
   </data>

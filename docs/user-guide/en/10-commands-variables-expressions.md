@@ -13,6 +13,7 @@ Command texts in ATLab are more than plain strings. Inside curly braces you can 
 | Comment / message text | ✔ | text encodings only | ✔ |
 | Lower/Nominal/Upper limit, Delay | ✔ | – | ✔ |
 | Expression evaluation source | ✔ | – | whole field is an expression |
+| Apply Expression | ✔ (also `{sys.Value}`) | – | whole field is an expression |
 
 ## Variables
 
@@ -51,6 +52,7 @@ System variables start with `sys.` and are read-only. They can be used everywher
 | `{sys.ModuleName}` | Name of the module of the current step |
 | `{sys.StepNumber}` | Number of the current step within its module |
 | `{sys.FailedSteps}` | Number of failed steps so far |
+| `{sys.Value}` | Measured value of the current step, only in [Apply Expression](08-building-test-sequences.md#apply-expression) |
 
 The values are updated at the start and end of every step. `{sys.FailedSteps}` therefore does not yet include the current step while it is running (e.g. in its Pass/Fail comment).
 
@@ -117,7 +119,7 @@ The counterpart for reading binary answers is `{byte:N}` / `{f32}` in [Response 
 
 ## Expressions
 
-An expression block `{expr:…}` — or the whole field of an **Expression** step — is evaluated arithmetically.
+An expression block `{expr:…}` — or the whole field of an **Expression** step or of [Apply Expression](08-building-test-sequences.md#apply-expression) — is evaluated arithmetically.
 
 Operators, from the most tightly binding to the least — the same order as in C# (and C, Java, JavaScript):
 
@@ -149,7 +151,7 @@ Examples:
 
 The result of an `{expr:…}` block is inserted with up to 15 significant digits, so floating-point noise does not end up in commands: `{expr:0.1+0.2}` becomes `0.3`, not `0.30000000000000004`.
 
-If an expression inside a command cannot be evaluated, the block is left unchanged. In an **Expression** step, an invalid expression is an execution error.
+If an expression inside a command cannot be evaluated, the block is left unchanged. In an **Expression** step or in **Apply Expression**, an invalid expression is an execution error.
 
 ## Units and SI prefixes
 

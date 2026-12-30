@@ -13,6 +13,7 @@ Befehlstexte in ATLab sind mehr als einfache Zeichenketten. In geschweiften Klam
 | Kommentar / Meldungstext | ✔ | nur Textkodierungen | ✔ |
 | Unter-/Soll-/Obergrenze, Verzögerung | ✔ | – | ✔ |
 | Auswertungsquelle Ausdruck | ✔ | – | das ganze Feld ist ein Ausdruck |
+| Ausdruck anwenden | ✔ (auch `{sys.Value}`) | – | das ganze Feld ist ein Ausdruck |
 
 ## Variablen
 
@@ -51,6 +52,7 @@ Systemvariablen beginnen mit `sys.` und sind schreibgeschützt. Sie können übe
 | `{sys.ModuleName}` | Name des Moduls des aktuellen Schritts |
 | `{sys.StepNumber}` | Nummer des aktuellen Schritts innerhalb seines Moduls |
 | `{sys.FailedSteps}` | Anzahl der bisher fehlgeschlagenen Schritte |
+| `{sys.Value}` | Messwert des aktuellen Schritts, nur unter [Ausdruck anwenden](08-building-test-sequences.md#ausdruck-anwenden) |
 
 Die Werte werden zu Beginn und am Ende jedes Schritts aktualisiert. `{sys.FailedSteps}` enthält den aktuellen Schritt daher noch nicht, solange er läuft (z. B. in seinem Pass/Fail-Kommentar).
 
@@ -117,7 +119,7 @@ Das Gegenstück zum Lesen binärer Antworten ist `{byte:N}` / `{f32}` in der [An
 
 ## Ausdrücke
 
-Ein Ausdrucksblock `{expr:…}` – oder das ganze Feld eines **Ausdruck**-Schritts – wird arithmetisch ausgewertet.
+Ein Ausdrucksblock `{expr:…}` – oder das ganze Feld eines **Ausdruck**-Schritts bzw. von [Ausdruck anwenden](08-building-test-sequences.md#ausdruck-anwenden) – wird arithmetisch ausgewertet.
 
 Operatoren, von der stärksten zur schwächsten Bindung – in derselben Reihenfolge wie in C# (und C, Java, JavaScript):
 
@@ -149,7 +151,7 @@ Beispiele:
 
 Das Ergebnis eines `{expr:…}`-Blocks wird mit höchstens 15 signifikanten Stellen eingesetzt, damit keine Gleitkomma-Ungenauigkeiten in Befehlen landen: `{expr:0.1+0.2}` ergibt `0.3`, nicht `0.30000000000000004`.
 
-Lässt sich ein Ausdruck in einem Befehl nicht auswerten, bleibt der Block unverändert. In einem **Ausdruck**-Schritt ist ein ungültiger Ausdruck ein Ausführungsfehler.
+Lässt sich ein Ausdruck in einem Befehl nicht auswerten, bleibt der Block unverändert. In einem **Ausdruck**-Schritt und unter **Ausdruck anwenden** ist ein ungültiger Ausdruck ein Ausführungsfehler.
 
 ## Einheiten und SI-Präfixe
 

@@ -10,6 +10,9 @@ public class SystemVariables
 {
     public const string Prefix = "sys.";
 
+    /// <summary>Measured value of the current step, only available in its result expression.</summary>
+    public const string MeasuredValueName = Prefix + "Value";
+
     public CustomVariable SerialNumber { get; } = Create("SerialNumber");
     public CustomVariable User { get; } = Create("User");
     public CustomVariable ProjectName { get; } = Create("ProjectName");

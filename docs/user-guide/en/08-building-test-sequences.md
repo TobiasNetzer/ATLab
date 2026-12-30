@@ -34,11 +34,11 @@ Ignored steps are shown dimmed. Columns can be resized and reordered; the list c
 
 ### Result details
 
-Some steps report more than their measured value: the pins of a boundary scan check that did not match, an I²C NACK, a failed response check of a script or the faults of an interconnect test. Such a step shows an ⓘ in the **Result** column.
+Some steps report more than their measured value: the pins of a boundary scan check that did not match, an I²C NACK, a failed response check of a script, the faults of an interconnect test or the value before a [conversion](#apply-expression). Such a step shows an ⓘ in the **Result** column.
 
 **Double-click** the step to open **Result details**. The dialog lists all messages of the step's last run; you can select the text, and **Copy** puts all of it on the clipboard. In development mode the context menu entry **Show result details** opens the same dialog. While a test runs, the dialog cannot be opened.
 
-The details are also written to the event log and to the [test results](15-results-and-reports.md).
+The details are also written to the event log and to the [test results](15-results-and-reports.md). If the value before a conversion is the only detail, it is not logged.
 
 ### Selecting several steps
 
@@ -119,7 +119,27 @@ Click **Advanced Settings** to expand.
 | **Exclude from Export** | The step runs and counts for pass/fail, but is not written to CSV, PDF, JSON or the database (e.g. setup steps). |
 | **Accent Color** | Colour of the stripe next to the step number. Use it to group steps visually. |
 | **Show Comment** | Before the step executes, the comment is shown in a dialog with **Continue** / **Cancel**. Cancel aborts the test. Use the image button next to it to add a picture (PNG, JPG, BMP, GIF, WEBP) to the dialog — e.g. a photo showing where to connect a probe. For *User Confirmation* and *User Input* steps the checkbox is disabled, because their dialog already shows the comment; the image is shown in that dialog. |
+| **Apply Expression** | Expression that converts the measured value before it is evaluated, e.g. a shunt voltage into a current. See [Apply Expression](#apply-expression). |
 | **Assign Result to Variable** | After execution, the measured value is written to the selected runtime variable. `Timeout`, `NACK`, `No signal` and `Overflow` are written as text; using such a variable in a calculation or limit stops the test (see [chapter 10](10-commands-variables-expressions.md#variables)). |
+
+### Apply Expression
+
+Converts the measured value within the same step, without a separate *Expression* step. `{sys.Value}` stands for the value the step has measured; runtime variables and all [operators](10-commands-variables-expressions.md#expressions) can be used as well.
+
+**Example – current through a 0.1 Ω shunt:**
+
+| Setting | Value |
+|---------|-------|
+| Evaluate | Multimeter, DC voltage |
+| Apply Expression | `{sys.Value} / 0.1` |
+| Unit | `A` |
+| Limits | in ampere, e.g. `0.09` … `0.11` |
+
+- Limits, deviation, display, export and *Assign Result to Variable* use the converted value. The [result details](#result-details) show the value before the conversion.
+- Enter the unit of the converted value yourself. Selecting another multimeter function or oscilloscope measurement sets the unit to match that measurement again.
+- `Timeout`, `NACK`, `No signal` and `Overflow` are not converted. A division by zero gives `Overflow`.
+- An invalid expression, or one without `{sys.Value}`, is an execution error and ends the test.
+- The field is not available for *None* and *Expression* steps. Use an [Expression](09-evaluation-sources.md#expression) step to calculate with the results of several steps.
 
 ### Pass-Action and Fail-Action
 

@@ -239,6 +239,7 @@ public class AppResources
     public static string Label_AccentColor => ResourceManager.GetString("Label_AccentColor", resourceCulture) ?? "Accent Color";
     public static string Label_ShowComment => ResourceManager.GetString("Label_ShowComment", resourceCulture) ?? "Show Comment";
     public static string ToolTip_AddImageToMessageBox => ResourceManager.GetString("ToolTip_AddImageToMessageBox", resourceCulture) ?? "Add image to message box";
+    public static string Label_ApplyExpression => ResourceManager.GetString("Label_ApplyExpression", resourceCulture) ?? "Apply Expression";
     public static string Label_AssignResultToVariable => ResourceManager.GetString("Label_AssignResultToVariable", resourceCulture) ?? "Assign Result to Variable";
     public static string Header_PassAction => ResourceManager.GetString("Header_PassAction", resourceCulture) ?? "Pass-Action";
     public static string Header_FailAction => ResourceManager.GetString("Header_FailAction", resourceCulture) ?? "Fail-Action";
