@@ -87,7 +87,7 @@ Der Bereich **Skriptausführung** rechts neben dem Skripteditor führt das ausge
 1. **Zielgerät** wählen (aus dem Gerätemanager).
 2. **Ausführen** (▶) klicken. **Stoppen** (■) bricht die Ausführung ab.
 
-Das Skript läuft **im aktuellen Bearbeitungsstand**, einschließlich ungespeicherter Änderungen, mit den **Standardwerten** seiner Variablen. Laufzeitvariablen in Befehlen verwenden ihre Anfangswerte aus dem Projekt.
+Das Skript läuft **im aktuellen Bearbeitungsstand**, einschließlich ungespeicherter Änderungen, mit den **Standardwerten** seiner Variablen. Laufzeitvariablen in Befehlen verwenden ihre Anfangswerte aus dem Projekt. Systemvariablen, die es nur während eines Tests gibt, etwa `{sys.SerialNumber}`, werden als `-` gesendet.
 
 Nach der Ausführung zeigen eine Zusammenfassung und eine Tabelle, was passiert ist:
 

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using ATLab.Helpers;
@@ -171,7 +172,7 @@ public class ScriptRunner : IScriptRunner
             {
                 if (!string.IsNullOrEmpty(v.Name))
                 {
-                    commandText = commandText.Replace($"{{{v.Name}}}", v.Value);
+                    commandText = Regex.Replace(commandText, $@"\{{\s*{Regex.Escape(v.Name)}\s*\}}", _ => v.Value);
                 }
             }
 

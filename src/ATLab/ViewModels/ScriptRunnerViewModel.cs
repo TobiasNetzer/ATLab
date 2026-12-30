@@ -102,7 +102,9 @@ public partial class ScriptRunnerViewModel : ViewModelBase
 
         var results = new List<ScriptCommandResult>();
         var script = Script.CreateSnapshot();
-        var runtimeVariables = _projectModel.RuntimeVariables.Select(v => v.Clone()).ToList();
+        var runtimeVariables = _projectModel.RuntimeVariables.Select(v => v.Clone())
+            .Concat(SystemVariables.CreateWithoutTest(Environment.UserName, _projectModel.ProjectName).All)
+            .ToList();
 
         try
         {

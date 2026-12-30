@@ -29,9 +29,9 @@ Drei Arten von Variablen sind verfügbar:
 2. **Laufzeitvariablen** – auf der Registerkarte Konfiguration definiert, überall verfügbar.
 3. **Systemvariablen** – werden von ATLab während der Testausführung bereitgestellt, siehe unten.
 
-Skriptvariablen werden zuerst ersetzt. Namen dürfen Buchstaben, Ziffern und `_` enthalten. Ein Verweis auf eine unbekannte Variable wird durch `0.0` ersetzt – prüfen Sie die Schreibweise daher sorgfältig.
+Skriptvariablen werden zuerst ersetzt. Namen dürfen Buchstaben, Ziffern und `_` enthalten. Ein Verweis auf eine Variable, die es nicht gibt, ist ein Ausführungsfehler: **Der Test stoppt**, bevor der Schritt etwas sendet oder misst, und die Meldung nennt die Variable. Das gilt auch, wenn die unter *Ergebnis einer Variable zuweisen* gewählte Variable nicht mehr existiert. In Kommentaren bleibt der Verweis einfach als Text stehen.
 
-Eine Variable kann auch Text enthalten: *Ergebnis einer Variable zuweisen* schreibt `Timeout`, `NACK`, `No signal`, `Pin mismatch` oder `Overflow`, wenn ein Schritt so endet. Eine solche Variable kann nicht verwendet werden, wo eine Zahl erwartet wird. In der Bewertungsquelle Ausdruck oder in einem Grenzwert, Sollwert oder einer Verzögerung ist das ein Ausführungsfehler und **der Test stoppt**, mit einer Meldung, die die Variable nennt, z. B. *Variable 'Reg' holds 'NACK', which is not a number.* Behandeln Sie diese Ergebnisse mit der Fehlgeschlagen-Aktion des Schritts, der sie erzeugt (z. B. *Wiederholen* oder *Springe zu*), bevor ein späterer Schritt die Variable verwendet.
+Eine Variable kann auch Text enthalten: *Ergebnis einer Variable zuweisen* schreibt `Timeout`, `NACK`, `No signal`, `Pin mismatch` oder `Overflow`, wenn ein Schritt so endet. Eine solche oder eine leere Variable kann nicht verwendet werden, wo eine Zahl erwartet wird. In der Bewertungsquelle Ausdruck oder in einem Grenzwert, Sollwert oder einer Verzögerung ist das ein Ausführungsfehler und **der Test stoppt**, mit einer Meldung, die die Variable nennt, z. B. *Variable 'Reg' holds 'NACK', which is not a number.* Behandeln Sie diese Ergebnisse mit der Fehlgeschlagen-Aktion des Schritts, der sie erzeugt (z. B. *Wiederholen* oder *Springe zu*), bevor ein späterer Schritt die Variable verwendet.
 
 Ein Messwert, der in einer Variable gespeichert ist, wird in Befehlen und in der Befehlszeile externer Programme immer mit Dezimalpunkt gesendet (`3.3`), unabhängig von der Spracheinstellung. Kommentare zeigen ihn im Format Ihres Systems, z. B. `3,3`. Werte, die Sie selbst in die Variablentabelle eintragen, werden unverändert verwendet.
 
@@ -153,7 +153,7 @@ Beispiele:
 
 Das Ergebnis eines `{expr:…}`-Blocks wird mit höchstens 15 signifikanten Stellen eingesetzt, damit keine Gleitkomma-Ungenauigkeiten in Befehlen landen: `{expr:0.1+0.2}` ergibt `0.3`, nicht `0.30000000000000004`.
 
-Lässt sich ein Ausdruck in einem Befehl nicht auswerten, bleibt der Block unverändert. In einem **Ausdruck**-Schritt und unter **Ausdruck anwenden** ist ein ungültiger Ausdruck ein Ausführungsfehler.
+Lässt sich ein Ausdruck in einem Befehl nicht auswerten, bleibt der Block unverändert. Enthält er eine leere Variable, ist das ein Ausführungsfehler. In einem **Ausdruck**-Schritt und unter **Ausdruck anwenden** ist ein ungültiger Ausdruck ein Ausführungsfehler.
 
 ## Einheiten und SI-Präfixe
 

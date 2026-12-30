@@ -52,6 +52,7 @@ Die Datei wächst mit der Zeit; Sie können sie löschen, während ATLab geschlo
 | *Matrix Channel is not available.* | Der Schritt verwendet einen Matrix-Kanal, den die angeschlossene Test-Hardware nicht hat. |
 | *Interface not available* | Die Test-Hardware hat keine I²C-/UART-Schnittstelle, oder RS485 wurde gewählt (für Schritte nicht unterstützt). |
 | Schritt zeigt `NACK`, *I²C write failed: NACK received.* | Falsche Adresse (7 Bit, 0–127), Prüfling nicht versorgt, fehlende Pull-ups oder falsche Frequenz. |
+| *Variable '…' does not exist.* | Der Schritt verwendet eine Variable, die nicht in der Tabelle Laufzeitvariablen steht, etwa weil sie umbenannt oder gelöscht wurde oder wegen eines Tippfehlers. Den Namen im Schritt korrigieren oder die Variable anlegen. |
 | *Failed to evaluate expression* | Syntaxfehler (z. B. fehlender Operand oder fehlende Klammer), ein nicht unterstütztes Zeichen wie `<` oder eine Variable mit Text statt Zahl (z. B. `Timeout` oder `NACK`; die Meldung nennt dann die Variable). |
 | *The applied expression … does not use the measured value* | Der Ausdruck unter [Ausdruck anwenden](08-building-test-sequences.md#ausdruck-anwenden) muss `{sys.Value}` enthalten. |
 | *Failed to resolve lower limit …* (oder upper limit, nominal value, delay) | Ein Grenzwert, Sollwert oder eine Verzögerung verwendet eine Variable, die keine Zahl ergibt, z. B. *Variable 'Reg' holds 'NACK', which is not a number.* Den fehlgeschlagenen Schritt, der die Variable geschrieben hat, mit seiner Fehlgeschlagen-Aktion behandeln. |

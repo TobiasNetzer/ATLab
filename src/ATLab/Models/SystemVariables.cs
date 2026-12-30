@@ -43,6 +43,20 @@ public class SystemVariables
         ElapsedTime.Value = elapsed.TotalSeconds.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>The variables outside of a test: those that only exist while one runs are "-".</summary>
+    public static SystemVariables CreateWithoutTest(string user, string projectName)
+    {
+        var variables = new SystemVariables();
+        foreach (var variable in variables.All)
+            variable.Value = "-";
+
+        variables.UpdateTimestamp(DateTimeOffset.Now, TimeSpan.Zero);
+        variables.ElapsedTime.Value = "-";
+        variables.User.Value = user;
+        variables.ProjectName.Value = projectName;
+        return variables;
+    }
+
     private static CustomVariable Create(string name) =>
         new() { IsSystem = true, Name = Prefix + name, Value = string.Empty };
 }

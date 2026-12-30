@@ -117,7 +117,7 @@ public class TestStepRunner : ITestStepRunner
             [.. step.ResultDetailLines, $"Measured value before applying the expression: {value.ToString("G15", CultureInfo.CurrentCulture)}"];
 
         // Without the measured value the result would be the same for every board
-        if (!expression.Contains($"{{{SystemVariables.MeasuredValueName}}}"))
+        if (!CommandProcessor.UsesVariable(expression, SystemVariables.MeasuredValueName))
             return OperationResult<double>.Failure(
                 $"The applied expression '{expression}' does not use the measured value {{{SystemVariables.MeasuredValueName}}}.");
 

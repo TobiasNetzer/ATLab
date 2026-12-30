@@ -270,12 +270,12 @@ Runtime variables are named values that live for the duration of a session. Use 
 
 | Column | Description |
 |--------|-------------|
-| **Variable Name** | Letters, digits and `_` only. Spaces are converted to `_`, other characters are removed automatically. |
+| **Variable Name** | Letters, digits and `_` only. Spaces are converted to `_`, other characters are removed automatically. Every name can be used only once; an empty or already used name goes back to the previous one. |
 | **Initial Value** | The value the variable starts with. |
 
 Add and remove variables with **+**/**−** or the context menu.
 
-When you rename a variable, steps that use it under **Assign Result to Variable** follow the new name. References such as `{Name}` in commands, limits and expressions must be changed by hand.
+When you rename a variable, steps that use it under **Assign Result to Variable** follow the new name. References such as `{Name}` in commands, limits and expressions must be changed by hand; a step that still uses the old name stops the test with an execution error.
 
 **Lifetime of values**
 

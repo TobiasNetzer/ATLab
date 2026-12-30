@@ -270,12 +270,12 @@ Laufzeitvariablen sind benannte Werte, die für die Dauer einer Sitzung bestehen
 
 | Spalte | Beschreibung |
 |--------|--------------|
-| **Variablenname** | Nur Buchstaben, Ziffern und `_`. Leerzeichen werden automatisch zu `_`, andere Zeichen werden entfernt. |
+| **Variablenname** | Nur Buchstaben, Ziffern und `_`. Leerzeichen werden automatisch zu `_`, andere Zeichen werden entfernt. Jeder Name kann nur einmal vergeben werden; bei einem leeren oder bereits vergebenen Namen bleibt der bisherige bestehen. |
 | **Initialwert** | Startwert der Variable. |
 
 Variablen mit **+**/**−** oder über das Kontextmenü hinzufügen und entfernen.
 
-Benennen Sie eine Variable um, übernehmen Schritte, die sie unter **Ergebnis einer Variable zuweisen** verwenden, den neuen Namen. Verweise wie `{Name}` in Befehlen, Grenzwerten und Ausdrücken müssen Sie von Hand anpassen.
+Benennen Sie eine Variable um, übernehmen Schritte, die sie unter **Ergebnis einer Variable zuweisen** verwenden, den neuen Namen. Verweise wie `{Name}` in Befehlen, Grenzwerten und Ausdrücken müssen Sie von Hand anpassen; ein Schritt, der noch den alten Namen verwendet, stoppt den Test mit einem Ausführungsfehler.
 
 **Lebensdauer der Werte**
 

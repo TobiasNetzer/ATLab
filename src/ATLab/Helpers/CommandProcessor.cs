@@ -16,7 +16,7 @@ namespace ATLab.Helpers;
 public static class CommandProcessor
 {
     private static readonly Regex VarRegex =
-        new(@"\{([A-Za-z0-9_.]+)\}", RegexOptions.Compiled);
+        new(@"\{\s*([A-Za-z0-9_.]+)\s*\}", RegexOptions.Compiled);
 
     // {u16be:…}, {i8:…}, {f32le:…}: number as raw binary, multi-byte without suffix = big-endian
     private static readonly Regex NumericEncodingRegex =
@@ -52,15 +52,19 @@ public static class CommandProcessor
     }
     
     /// <summary>
-    /// Explains why an expression did not give a number: names the first variable it uses whose value is not a
-    /// number, e.g. a step result like NACK or Timeout. Null if all variables are numbers.
+    /// Explains why an expression did not give a number: names the first variable it uses that does not exist, is
+    /// empty or holds text, e.g. a step result like NACK or Timeout. Null if all variables are numbers.
     /// </summary>
     public static string? DescribeNonNumericVariable(string expression, IEnumerable<CustomVariable>? vars)
     {
         foreach (Match match in VarRegex.Matches(expression))
         {
             var variable = vars?.FirstOrDefault(v => v.Name == match.Groups[1].Value);
-            if (variable == null || IsNumber(variable.Value))
+            if (variable == null)
+                return DescribeMissing(match.Groups[1].Value);
+            if (string.IsNullOrWhiteSpace(variable.Value))
+                return DescribeEmpty(variable.Name);
+            if (IsNumber(variable.Value))
                 continue;
 
             return $"Variable '{variable.Name}' holds '{variable.Value}', which is not a number.";
@@ -68,6 +72,22 @@ public static class CommandProcessor
 
         return null;
     }
+
+    public static bool UsesVariable(string text, string name) =>
+        VarRegex.Matches(text).Any(m => m.Groups[1].Value == name);
+
+    /// <summary>Names the first variable a text uses that does not exist; null if all of them do.</summary>
+    public static string? DescribeMissingVariable(string text, IEnumerable<CustomVariable> vars,
+        params string[] otherNames)
+    {
+        var names = vars.Select(v => v.Name).Concat(otherNames).ToHashSet();
+        var missing = VarRegex.Matches(text).Select(m => m.Groups[1].Value).FirstOrDefault(name => !names.Contains(name));
+        return missing == null ? null : DescribeMissing(missing);
+    }
+
+    public static string DescribeMissing(string name) => $"Variable '{name}' does not exist.";
+
+    private static string DescribeEmpty(string name) => $"Variable '{name}' is empty, which is not a number.";
 
     private static bool IsNumber(string value)
     {
@@ -102,18 +122,16 @@ public static class CommandProcessor
 
         while (i < input.Length)
         {
-            if (input[i] == '"')
+            // A quotation mark without a second one is normal text, e.g. 5" for inches
+            if (input[i] == '"' && input.IndexOf('"', i + 1) is var end and >= 0)
             {
-                var end = input.IndexOf('"', i + 1);
-                if (end < 0) end = input.Length;
-
                 var text = input.Substring(i, end - i + 1);
                 blocks.Add(new Block(BlockType.ASCII, text, "ascii"));
-                i = Math.Min(end + 1, input.Length);
+                i = end + 1;
             }
             else if (input[i] == '{')
             {
-                var end = -1;
+                var close = -1;
                 var depth = 0;
                 for (var j = i; j < input.Length; j++)
                 {
@@ -124,19 +142,19 @@ public static class CommandProcessor
                         if (depth != 0)
                             continue;
                         
-                        end = j;
+                        close = j;
                         break;
                     }
                 }
 
-                if (end < 0)
+                if (close < 0)
                 {
                     blocks.Add(new Block(BlockType.ASCII, input[i].ToString(), "ascii"));
                     i++;
                     continue;
                 }
 
-                var inner = input.Substring(i + 1, end - i - 1);
+                var inner = input.Substring(i + 1, close - i - 1);
                 var parts = inner.Split(':', 2);
 
                 if (parts.Length == 2)
@@ -151,7 +169,7 @@ public static class CommandProcessor
                     blocks.Add(new Block(BlockType.ENCODED, "{" + name + "}", "ascii"));
                 }
 
-                i = end + 1;
+                i = close + 1;
             }
             else
             {
@@ -163,24 +181,39 @@ public static class CommandProcessor
         return blocks;
     }
     
+    /// <summary>
+    /// Replaces the variable references. A variable that does not exist, or an empty one in a calculation, is an
+    /// error in a command; elsewhere the reference stays as text, which is no number.
+    /// </summary>
     private static void ResolveVariables(List<Block> blocks, IEnumerable<CustomVariable>? vars, bool isCommand = false)
     {
         foreach (var block in blocks)
         {
+            var isCalculated = IsCalculated(block);
             block.Value = VarRegex.Replace(block.Value, m =>
             {
                 var name = m.Groups[1].Value;
                 var variable = vars?.FirstOrDefault(v => v.Name == name);
-                return (isCommand ? variable?.GetCommandValue() : variable?.Value) ?? "0.0";
+
+                if (variable != null && !(isCalculated && string.IsNullOrWhiteSpace(variable.Value)))
+                    return isCommand ? variable.GetCommandValue() : variable.Value;
+
+                if (isCommand)
+                    throw new FormatException(variable == null ? DescribeMissing(name) : DescribeEmpty(name));
+
+                return m.Value;
             });
         }
     }
+
+    private static bool IsCalculated(Block block) =>
+        block.Encoding == "expr" || GetNumericEncoding(block.Encoding) != null;
 
     private static void EvaluateInlineExpression(List<Block> blocks)
     {
         foreach (var block in blocks)
         {
-            if (block.Encoding != "expr" && GetNumericEncoding(block.Encoding) == null)
+            if (!IsCalculated(block))
                 continue;
 
             var expr = block.Value;

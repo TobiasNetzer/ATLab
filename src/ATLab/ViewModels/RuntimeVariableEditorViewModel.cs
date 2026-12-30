@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Linq;
 using ATLab.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -23,7 +24,11 @@ public partial class RuntimeVariableEditorViewModel : ViewModelBase
     [RelayCommand]
     private void AddVariable()
     {
-        var newVar = new CustomVariable();
+        var number = 1;
+        while (RuntimeVariables.Any(v => v.Name == $"Var{number}"))
+            number++;
+
+        var newVar = new CustomVariable { Name = $"Var{number}" };
 
         RuntimeVariables.Add(newVar);
         SelectedVariable = newVar;

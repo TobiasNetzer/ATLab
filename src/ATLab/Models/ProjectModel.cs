@@ -467,32 +467,36 @@ public partial class ProjectModel : ObservableObject
 
     /// <summary>
     /// Steps that assign their result to the variable follow its new name. An empty name or the name of another
-    /// variable is not followed: it could not be told apart from the other steps when it is renamed again.
+    /// variable is not accepted, the variable keeps its previous name. Returns whether the name has changed.
     /// </summary>
-    private void RenameAssignedVariable(CustomVariable variable)
+    private bool RenameVariable(CustomVariable variable)
     {
         var oldName = _variableNames[variable];
         var newName = variable.Name;
-        var others = RuntimeVariables.Where(v => !ReferenceEquals(v, variable)).ToList();
 
-        if (newName == oldName || newName.Length == 0 || others.Any(v => v.Name == newName))
-            return;
+        if (newName == oldName)
+            return false;
+
+        if (newName.Length == 0 || RuntimeVariables.Any(v => !ReferenceEquals(v, variable) && v.Name == newName))
+        {
+            variable.Name = oldName;
+            return false;
+        }
 
         _variableNames[variable] = newName;
-
-        if (oldName.Length == 0 || others.Any(v => v.Name == oldName))
-            return;
 
         IsUpdatingReferences = true;
         try
         {
-            foreach (var step in Modules.SelectMany(m => m.TestSteps).Where(s => s.VariableName == oldName))
+            foreach (var step in Modules.SelectMany(m => m.TestSteps).Where(s => s.VariableName == oldName && oldName.Length > 0))
                 step.VariableName = newName;
         }
         finally
         {
             IsUpdatingReferences = false;
         }
+
+        return true;
     }
 
     private void SubscribeToVariable(CustomVariable variable)
@@ -509,8 +513,8 @@ public partial class ProjectModel : ObservableObject
 
     private void VariableChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CustomVariable.Name) && sender is CustomVariable variable)
-            RenameAssignedVariable(variable);
+        if (e.PropertyName == nameof(CustomVariable.Name) && sender is CustomVariable variable && !RenameVariable(variable))
+            return;
 
         RuntimeVariableChanged?.Invoke();
         MarkDirty();

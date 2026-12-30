@@ -29,9 +29,9 @@ Three kinds of variables can be used:
 2. **Runtime variables** – defined on the Configuration tab, available everywhere.
 3. **System variables** – provided by ATLab during test execution, see below.
 
-Script variables are replaced first. Names may contain letters, digits and `_`. A reference to an unknown variable is replaced with `0.0`, so check spelling carefully.
+Script variables are replaced first. Names may contain letters, digits and `_`. A reference to a variable that does not exist is an execution error: **the test stops** before the step sends or measures anything, with a message that names the variable. The same applies if the variable selected under *Assign Result to Variable* no longer exists. In comments, the reference simply stays visible as text.
 
-A variable can also hold text: *Assign Result to Variable* writes `Timeout`, `NACK`, `No signal`, `Pin mismatch` or `Overflow` when a step ends that way. Such a variable cannot be used where a number is needed. In the Expression evaluation source or a limit, nominal value or delay it is an execution error and **the test stops**, with a message that names the variable, e.g. *Variable 'Reg' holds 'NACK', which is not a number.* Handle these results with the Fail-Action of the step that produced them (e.g. *Repeat* or *Jump To*), before a later step uses the variable.
+A variable can also hold text: *Assign Result to Variable* writes `Timeout`, `NACK`, `No signal`, `Pin mismatch` or `Overflow` when a step ends that way. Such a variable, or an empty one, cannot be used where a number is needed. In the Expression evaluation source or a limit, nominal value or delay it is an execution error and **the test stops**, with a message that names the variable, e.g. *Variable 'Reg' holds 'NACK', which is not a number.* Handle these results with the Fail-Action of the step that produced them (e.g. *Repeat* or *Jump To*), before a later step uses the variable.
 
 A measured value stored in a variable is always sent with a decimal point (`3.3`) in commands and external program command lines, whatever the language setting. Comments show it in the format of your system, e.g. `3,3`. Values you enter in the variable table yourself are used exactly as entered.
 
@@ -153,7 +153,7 @@ Examples:
 
 The result of an `{expr:…}` block is inserted with up to 15 significant digits, so floating-point noise does not end up in commands: `{expr:0.1+0.2}` becomes `0.3`, not `0.30000000000000004`.
 
-If an expression inside a command cannot be evaluated, the block is left unchanged. In an **Expression** step or in **Apply Expression**, an invalid expression is an execution error.
+If an expression inside a command cannot be evaluated, the block is left unchanged. If it uses an empty variable, it is an execution error. In an **Expression** step or in **Apply Expression**, an invalid expression is an execution error.
 
 ## Units and SI prefixes
 

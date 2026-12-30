@@ -52,6 +52,7 @@ The file grows over time; you can delete it while ATLab is closed. Error message
 | *Matrix Channel is not available.* | The step uses a matrix channel that the connected test hardware does not have. |
 | *Interface not available* | The test hardware has no I²C/UART interface, or RS485 was selected (not supported for steps). |
 | Step shows `NACK`, *I²C write failed: NACK received.* | Wrong address (7-bit, 0–127), DUT not powered, missing pull-ups, or wrong speed mode. |
+| *Variable '…' does not exist.* | The step uses a variable that is not in the Runtime Variables table, e.g. after it was renamed or deleted, or because of a typing error. Correct the name in the step or add the variable. |
 | *Failed to evaluate expression* | Syntax error (e.g. missing operand or parenthesis), an unsupported character such as `<`, or a variable that holds text instead of a number (e.g. `Timeout` or `NACK`; the message then names the variable). |
 | *The applied expression … does not use the measured value* | The expression under [Apply Expression](08-building-test-sequences.md#apply-expression) must contain `{sys.Value}`. |
 | *Failed to resolve lower limit …* (or upper limit, nominal value, delay) | A limit, nominal value or delay uses a variable that does not give a number, e.g. *Variable 'Reg' holds 'NACK', which is not a number.* Handle the failed step that wrote the variable with its Fail-Action. |

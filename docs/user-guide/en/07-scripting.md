@@ -87,7 +87,7 @@ The **Script Runner** panel to the right of the script editor runs the selected 
 1. Choose the **Target Device** (from the Device Manager).
 2. Click **Run** (▶). **Stop** (■) aborts the run.
 
-The script runs **as currently edited**, including unsaved changes, with the **default values** of its variables. Runtime variables in commands use their initial values from the project.
+The script runs **as currently edited**, including unsaved changes, with the **default values** of its variables. Runtime variables in commands use their initial values from the project. System variables that only exist during a test, such as `{sys.SerialNumber}`, are sent as `-`.
 
 After the run, a summary line and a table show what happened:
 

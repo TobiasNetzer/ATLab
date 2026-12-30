@@ -691,6 +691,16 @@ public class TestExecutor : ITestExecutor
         if (delaySeconds.IsFailure)
             return OperationResult.Failure(delaySeconds.ErrorMessage);
 
+        // Checked before the step measures, its result would otherwise be lost
+        if (stepModel.IsAssignResultToVariable && !string.IsNullOrEmpty(stepModel.VariableName)
+            && runtimeVariables.All(v => v.Name != stepModel.VariableName))
+            return OperationResult.Failure($"Cannot store the result. {CommandProcessor.DescribeMissing(stepModel.VariableName)}");
+
+        if (stepModel.EvaluationSource is not (TestEvaluationSource.NONE or TestEvaluationSource.EXPRESSION)
+            && CommandProcessor.DescribeMissingVariable(
+                stepModel.ResultExpression, runtimeVariables, SystemVariables.MeasuredValueName) is { } missing)
+            return OperationResult.Failure($"Failed to evaluate expression: {stepModel.ResultExpression}. {missing}");
+
         stepModel.NominalValue = nominal.Value;
         stepModel.LowerLimit = lower.Value;
         stepModel.UpperLimit = upper.Value;

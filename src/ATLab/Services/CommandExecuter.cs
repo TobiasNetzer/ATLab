@@ -86,6 +86,13 @@ public class CommandExecutor : ICommandExecutor
                 return OperationResult<byte[]>.Failure($"Target Device ID {targetDeviceId} not found.");
             }
 
+            // All commands are compiled first: nothing is sent if one of them has an error, e.g. an unknown variable
+            var compiledCommands = commands
+                .Select(c => (Command: c, Bytes: string.IsNullOrWhiteSpace(c.Command)
+                    ? []
+                    : CommandProcessor.CompileToBytes(c.Command, runtimeVariables)))
+                .ToList();
+
             var connectResult = await ConnectAsync(device);
             if (!connectResult.IsSuccess)
                 return OperationResult<byte[]>.Failure(connectResult.ErrorMessage);
@@ -95,7 +102,7 @@ public class CommandExecutor : ICommandExecutor
             var client = new TransportService(connectResult.Value!);
             var commandNumber = 0;
 
-            foreach (var command in commands)
+            foreach (var (command, compiledCommand) in compiledCommands)
             {
                 commandNumber++;
 
@@ -106,8 +113,6 @@ public class CommandExecutor : ICommandExecutor
                 if (string.IsNullOrWhiteSpace(commandText))
                     continue;
                 
-                var compiledCommand = CommandProcessor.CompileToBytes(commandText, runtimeVariables);
-
                 var commandResult = new ScriptCommandResult
                 {
                     Number = commandNumber,
