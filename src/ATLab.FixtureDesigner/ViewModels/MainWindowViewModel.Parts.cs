@@ -387,6 +387,10 @@ public partial class MainWindowViewModel
         {
             part.AvailableTypes = TypesOf(part.Kind);
 
+            // Its type became one of another kind
+            if (part.Type is { } type && type.Kind != part.Kind)
+                part.Type = part.AvailableTypes.FirstOrDefault();
+
             // Placed before there was a type of its kind
             part.Type ??= part.AvailableTypes.FirstOrDefault();
         }

@@ -449,6 +449,8 @@ public class TestReportComposer
                         foreach (var entry in view.Legend.Take(MaxLegendItems))
                         {
                             var net = entry.Net.Length > 0 ? entry.Net : LocalizationService.Instance["Board_NoNetAssigned"];
+                            if (entry.IsUnknownNet)
+                                net += $" ({LocalizationService.Instance["Board_UnknownNet"]})";
                             var resource = Shorten(entry.Resource, MaxLegendTextLength / 2);
                             legend.Item().Row(r =>
                             {

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using ATLab.FixtureDesigner.Fixture;
+using ATLab.Pcb.Files;
 using ATLab.Pcb.Fixture;
 using ATLab.Pcb.Rendering;
 using ATLab.Pcb.Kicad;
@@ -134,12 +135,7 @@ public sealed class BuildSheet(BuildSheetData data) : IDocument
         };
     }
 
-    public static void Generate(BuildSheetData data, string path)
-    {
-        var temp = path + ".tmp";
-        new BuildSheet(data).GeneratePdf(temp);
-        File.Move(temp, path, overwrite: true);
-    }
+    public static void Generate(BuildSheetData data, string path) => AtomicFile.Write(path, new BuildSheet(data).GeneratePdf);
 
     public DocumentMetadata GetMetadata() => new()
     {

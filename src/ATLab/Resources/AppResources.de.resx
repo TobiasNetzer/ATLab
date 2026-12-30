@@ -1670,6 +1670,9 @@ Das Projekt bleibt mit seinen Änderungen geöffnet.</value>
   <data name="Board_LayerHoles" xml:space="preserve">
     <value>Bohrungen</value>
   </data>
+  <data name="Board_UnknownNet" xml:space="preserve">
+    <value>nicht auf der Platine</value>
+  </data>
   <data name="Board_NoNetAssigned" xml:space="preserve">
     <value>kein Netz zugeordnet</value>
   </data>
@@ -1749,7 +1752,7 @@ Das Projekt bleibt mit seinen Änderungen geöffnet.</value>
     <value>Nadeladapter-Datei konnte nicht importiert werden</value>
   </data>
   <data name="BoardLink_NotAFixture" xml:space="preserve">
-    <value>Die Datei ist keine Nadeladapter-Datei von ATLab Fixture Designer oder wurde mit einer neueren Version gespeichert.</value>
+    <value>Die Datei ist keine Nadeladapter-Datei von ATLab Fixture Designer oder wurde mit einer anderen Version gespeichert.</value>
   </data>
   <data name="BoardLink_LabelsTitle" xml:space="preserve">
     <value>Kanalbezeichnungen</value>
@@ -1771,6 +1774,9 @@ Das Projekt bleibt mit seinen Änderungen geöffnet.</value>
   </data>
   <data name="BoardLink_AssignedOnly" xml:space="preserve">
     <value>Nur zugeordnete</value>
+  </data>
+  <data name="BoardLink_Unknown" xml:space="preserve">
+    <value>{0} nicht auf der Platine</value>
   </data>
   <data name="BoardLink_Assigned" xml:space="preserve">
     <value>{0} von {1} Pins mit Netz</value>

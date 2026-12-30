@@ -338,7 +338,6 @@ public partial class MainWindowViewModel
 
         var selectedPad = SelectedPad;
         var selectedProbe = SelectedProbe;
-        var testPointsOnly = TestPointsOnly;
 
         Board = board;
         foreach (var probe in Probes)
@@ -356,8 +355,7 @@ public partial class MainWindowViewModel
         }
 
         ResolveParts();
-        BuildPadRows();
-        TestPointsOnly = testPointsOnly;
+        BuildPadRows(keepFilter: true);
         SelectedPad = selectedPad is null ? null : board.FindPad(selectedPad.Key, Turn(selectedPad.Position));
         SelectedProbe = selectedProbe;
         MarkDirty();

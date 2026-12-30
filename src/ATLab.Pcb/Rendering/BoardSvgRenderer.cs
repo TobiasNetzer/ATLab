@@ -83,16 +83,16 @@ public static class BoardSvgRenderer
                 continue;
 
             var color = Hex(highlight.Color);
-            foreach (var (a, b) in footprint.CourtyardEdges)
+            var frame = footprint.Frame;
+            foreach (var (a, b) in frame)
             {
                 var pa = Map(a);
                 var pb = Map(b);
                 svg.Append(Invariant($"<line x1=\"{pa.X:0.###}\" y1=\"{pa.Y:0.###}\" x2=\"{pb.X:0.###}\" y2=\"{pb.Y:0.###}\" stroke=\"{color}\" stroke-width=\"{font * 0.12:0.###}\"/>"));
             }
 
-            var anchor = footprint.HasCourtyard
-                ? Map(new Point2(footprint.CourtyardBounds.MinX, footprint.CourtyardBounds.MinY))
-                : Map(footprint.Position);
+            var area = Bounds2.Of(frame.Count > 0 ? frame.SelectMany(e => new[] { e.A, e.B }) : [footprint.Position]);
+            var anchor = Map(new Point2(area.MinX, area.MinY));
             AppendText(svg, footprint.Reference, anchor.X, anchor.Y - font * 0.3, font, color);
         }
 

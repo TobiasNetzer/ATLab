@@ -44,7 +44,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         Languages = Localizer.Instance.SupportedCultures.Select(c => new LanguageOption(c)).ToList();
         if (settings?.Language is { } language)
-            Localizer.Instance.ChangeCulture(new CultureInfo(language));
+            Localizer.Instance.ChangeCulture(Localizer.Instance.SupportedOrEnglish(language));
         _selectedLanguage = Languages.First(l => l.Culture.TwoLetterISOLanguageName == Localizer.Instance.Culture.TwoLetterISOLanguageName);
 
         _isDarkMode = settings?.IsDarkMode ?? true;
@@ -252,7 +252,8 @@ public partial class MainWindowViewModel : ObservableObject
             SyncSelection(() => SelectedProbe = probes.FirstOrDefault(p => p.Side == ViewSide) ?? probes[0]);
     }
 
-    private void BuildPadRows()
+    /// <param name="keepFilter">The same fixture with a board read again: "Test points only" stays as the user set it.</param>
+    private void BuildPadRows(bool keepFilter = false)
     {
         _padRowLookup.Clear();
         _allPadRows = Board?.Pads
@@ -265,9 +266,9 @@ public partial class MainWindowViewModel : ObservableObject
             _padRowLookup[row.Pad] = row;
 
         // Boards with test points start with only them in the list
-        _isLoading = true;
-        TestPointsOnly = _allPadRows.Any(r => r.IsTestPoint);
-        _isLoading = false;
+        var hasTestPoints = _allPadRows.Any(r => r.IsTestPoint);
+        if (!keepFilter || !hasTestPoints)
+            TestPointsOnly = hasTestPoints;
         ApplyPadFilter();
     }
 
@@ -418,6 +419,7 @@ public partial class MainWindowViewModel : ObservableObject
                 {
                     var probe = new Probe(pad.Footprint.Reference, pad.Number, side) { Number = number++, Type = DefaultProbeType };
                     Resolve(probe, pad);
+                    RememberPad(probe);
                     Probes.Add(probe);
                 }
             }
@@ -447,6 +449,7 @@ public partial class MainWindowViewModel : ObservableObject
             Type = DefaultProbeType
         };
         Resolve(probe, pad);
+        RememberPad(probe);
         Probes.Add(probe);
         SelectedProbe = probe;
         AfterProbesChanged();
@@ -496,8 +499,8 @@ public partial class MainWindowViewModel : ObservableObject
     private const int ReservedMeasChannel = 1;
 
     /// <summary>
-    /// Wires every probe without a connection to a matrix channel: probes of a net that is already on a channel join it, the
-    /// others get the next free channel from MEAS 2 on.
+    /// Wires every probe without a connection to a matrix channel: probes of a net that is already on a channel, by their
+    /// connections or through wires, join it, the others get the next free channel from MEAS 2 on.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanEditProbes))]
     private void AutoAssign()
@@ -507,6 +510,9 @@ public partial class MainWindowViewModel : ObservableObject
         // Probes wired some other way, e.g. to a component, are left alone; pins on a wire are taken
         var wiring = FixtureWiringModel.Build(Probes, Wires);
         var used = Pinout.FixturePins.Where(wiring.IsWired).ToHashSet();
+        var channels = Pinout.FixturePins.Where(p => p.Kind == ResourceKind.Meas).OrderBy(p => p.Channel)
+            .Select(p => (Pin: p, Net: wiring.BoardNetOf(p))).Where(c => c.Net.Length > 0)
+            .GroupBy(c => c.Net).ToDictionary(g => g.Key, g => g.First().Pin);
         var assigned = 0;
         var failed = 0;
 
@@ -515,11 +521,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             foreach (var probe in Probes.Where(p => !wiring.IsWired(p)).OrderBy(p => p.Number).ToList())
             {
-                var sameNet = probe.Net.Length > 0
-                    ? Probes.Where(p => p != probe && p.Net == probe.Net).SelectMany(p => p.Connections)
-                        .Select(e => e.Pin).FirstOrDefault(p => p?.Kind == ResourceKind.Meas)
-                    : null;
-                var pin = sameNet ?? meas.FirstOrDefault(p => !used.Contains(p));
+                var pin = channels.GetValueOrDefault(probe.Net) ?? meas.FirstOrDefault(p => !used.Contains(p));
                 if (pin is null)
                 {
                     failed++;
@@ -528,6 +530,8 @@ public partial class MainWindowViewModel : ObservableObject
 
                 probe.Connections = [WireEndpoint.Of(pin)];
                 used.Add(pin);
+                if (probe.Net.Length > 0)
+                    channels.TryAdd(probe.Net, pin);
                 assigned++;
             }
         }
@@ -616,6 +620,19 @@ public partial class MainWindowViewModel : ObservableObject
             probe.X = p.X;
             probe.Y = p.Y;
         }
+    }
+
+    /// <summary>
+    /// Net and position of a probe's pad, from when it was added or saved: to notice changes of the board, and what is
+    /// known of the probe when its pad is gone.
+    /// </summary>
+    private void RememberPad(Probe probe)
+    {
+        if (Board is null || probe.Pad is not { } pad)
+            return;
+
+        probe.SavedNet = pad.Net;
+        probe.SavedPosition = Board.ToKicad(pad.Position);
     }
 
     // ----- Checks -----
@@ -759,6 +776,8 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         IsDirty = true;
+        OnPropertyChanged(nameof(HasProbes));
+        OnPropertyChanged(nameof(ProbeCountText));
         RunChecks();
         AfterFileChange();
         SetStatus(() => Localizer.Format("Status_BoardOpened", Path.GetFileName(path)));
@@ -901,28 +920,30 @@ public partial class MainWindowViewModel : ObservableObject
 
         if (Dialogs is not null && await Dialogs.OpenBoardAsync() is { } path)
         {
-            ReplaceBoard(path);
-            MarkDirty();
+            if (ReplaceBoard(path))
+                MarkDirty();
         }
     }
 
-    private void ReplaceBoard(string path)
+    /// <returns>False if the board could not be read.</returns>
+    private bool ReplaceBoard(string path)
     {
         if (ReadBoard(path)?.WithRotation(BoardRotation, KeepBoardTextsUpright) is not { } board)
-            return;
+            return false;
 
         var selected = SelectedPad;
         Board = board;
         foreach (var probe in Probes)
             Resolve(probe);
         ResolveParts();
-        BuildPadRows();
+        BuildPadRows(keepFilter: true);
         SelectedPad = selected is null ? null : board.FindPad(selected.Key, selected.Position);
         RunChecks();
         var missing = Probes.Count(p => p.IsMissing);
         SetStatus(() => missing == 0
             ? Localizer.Format("Status_BoardReloaded", Path.GetFileName(path))
             : Localizer.Format("Status_BoardReloadedMissing", Path.GetFileName(path), missing));
+        return true;
     }
 
     private bool CanSave() => Board is not null;
@@ -991,11 +1012,8 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         // What is saved is the new reference for noticing board changes
-        foreach (var probe in Probes.Where(p => p.Pad is not null))
-        {
-            probe.SavedNet = probe.Pad!.Net;
-            probe.SavedPosition = board.ToKicad(probe.Pad.Position);
-        }
+        foreach (var probe in Probes)
+            RememberPad(probe);
 
         _savedBoardHash = board.Hash;
         FixturePath = path;

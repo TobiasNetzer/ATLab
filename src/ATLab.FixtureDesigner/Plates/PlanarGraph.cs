@@ -68,6 +68,9 @@ internal sealed class PlanarGraph
         return [new(x + r, y, 1), new(x - r, y, 1), new(x + r, y)];
     }
 
+    /// <summary>Points along all edges, their arcs in short segments.</summary>
+    public IEnumerable<(double X, double Y)> Points() => Edges.SelectMany(Flat);
+
     public static bool IsStraight(double bulge) => Math.Abs(bulge) < 1e-12;
 
     public int Origin(int halfEdge) => halfEdge % 2 == 0 ? Edges[halfEdge / 2].A : Edges[halfEdge / 2].B;

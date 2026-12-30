@@ -150,7 +150,7 @@ In der Liste oben wird jede Prüfnadel mit der Test-Hardware verdrahtet. Eine hi
 
 | Schaltfläche | Wirkung |
 |--------------|---------|
-| **MEAS-Kanäle zuweisen** | Legt jede Prüfnadel ohne Verbindung auf einen Matrixkanal: Eine Prüfnadel auf einem Netz, das schon auf einem MEAS-Kanal liegt, bekommt denselben Kanal, die anderen den nächsten freien Kanal. MEAS 1 bleibt frei, da er meist reserviert ist. |
+| **MEAS-Kanäle zuweisen** | Legt jede Prüfnadel ohne Verbindung auf einen Matrixkanal: Eine Prüfnadel auf einem Netz, das schon direkt oder über einen Draht auf einem MEAS-Kanal liegt, bekommt denselben Kanal, die anderen den nächsten freien Kanal. MEAS 1 bleibt frei, da er meist reserviert ist. |
 | **Trennen** | Entfernt alle Verbindungen der ausgewählten Prüfnadel, auch die aus der Liste **Weitere Verbindungen**. |
 
 Mehrere Prüfnadeln auf demselben Netz dürfen sich einen Pin teilen; sie werden einfach parallel verdrahtet.
@@ -174,7 +174,7 @@ Soll eine Prüfnadel mehrere Verbindungen bekommen, z. B. GND zu fünf Pins, hal
 
 Manchmal sitzt zwischen Platine und Test-Hardware noch etwas, z. B. ein Vorwiderstand, ein Relais oder ein Steckverbinder zu einem anderen Gerät. Solche Bauteile werden auf der Registerkarte **Verdrahtung** beschrieben. Sie gehören nur zur Verdrahtung und haben keinen Platz auf einer Platte.
 
-**Bauteile**: **Bauteil hinzufügen** fügt eine Zeile mit dem Bezeichner `?` und den Anschlüssen `1, 2` hinzu. Tragen Sie den Bezeichner (R1, K1, U1 …), eine Beschreibung (z. B. den Wert) und die Anschlüsse ein, mit Komma getrennt. **Hersteller** und **Teilenummer** sind optional und erscheinen in der Stückliste. Anschlüsse können beliebig heißen, z. B. `A1, A2, COM, NC, NO` für ein Relais oder `VIN, VOUT, GND` für ein Modul.
+**Bauteile**: **Bauteil hinzufügen** fügt eine Zeile mit dem Bezeichner `?` und den Anschlüssen `1, 2` hinzu. Tragen Sie den Bezeichner (R1, K1, U1 …), eine Beschreibung (z. B. den Wert) und die Anschlüsse ein, mit Komma getrennt. **Hersteller** und **Teilenummer** sind optional und erscheinen in der Stückliste. Anschlüsse können beliebig heißen, z. B. `A1, A2, COM, NC, NO` für ein Relais oder `VIN, VOUT, GND` für ein Modul. Benennen Sie einen Anschluss um, gehen seine Drähte mit. Entfernen Sie einen, bleiben seine Drähte an ihm hängen, und die [Prüfungen](#prüfungen) melden sie.
 
 **Weitere Verbindungen**: alle Drähte, die nicht schon als Verbindung einer Prüfnadel angelegt sind, z. B. von einem Bauteil zu einem Pin. Jedes Ende ist ein Pin von J101, ein Bauteilanschluss oder eine Prüfnadel. **Verbindung hinzufügen** legt eine neue Verbindung an; ihre beiden Enden wählen Sie nacheinander in der Verbindungsauswahl. Um ein Ende zu ändern, klicken Sie es in der Liste an und danach die neue Kachel; **Esc** bricht ab. Beispiele:
 
@@ -221,7 +221,7 @@ Die Platinendatei enthält keine Bauteilhöhen. Haben Ihre Niederhalter einen di
 
 ### Teiletypen
 
-Die Liste **Typen** unter den Teilen funktioniert wie die Nadeltypen: **Typ hinzufügen**, **Aus Bibliothek**, **In Bibliothek speichern** und **Entfernen**. Jeder Typ hat eine **Art**; ein Teil kann nur einen Typ seiner Art bekommen. Auch Teiletypen enthält ein neuer Nadeladapter noch nicht; Teile, die Sie vorher setzen, bekommen den ersten Typ ihrer Art, den Sie hinzufügen. Alle Maße sind in Millimetern angegeben.
+Die Liste **Typen** unter den Teilen funktioniert wie die Nadeltypen: **Typ hinzufügen**, **Aus Bibliothek**, **In Bibliothek speichern** und **Entfernen**. Jeder Typ hat eine **Art**; ein Teil kann nur einen Typ seiner Art bekommen. Auch Teiletypen enthält ein neuer Nadeladapter noch nicht; Teile, die Sie vorher setzen, bekommen den ersten Typ ihrer Art, den Sie hinzufügen. Ändern Sie die Art eines Typs, bekommen seine Teile einen anderen Typ ihrer Art oder keinen, wenn es keinen gibt. Alle Maße sind in Millimetern angegeben.
 
 Name, Art, Hersteller, Teilenummer und Bemerkung werden in der Liste festgelegt. Alles Weitere bearbeiten Sie über der Liste, sobald ein Typ ausgewählt ist; dort erscheinen nur die Felder, die für ihn gelten. Die Skizze neben den Feldern passt sich jeder Änderung an und zeigt, wo jedes Maß liegt. Ihre Buchstaben stehen auch neben den Feldern.
 
@@ -293,7 +293,7 @@ Die Prüfungen laufen nach jeder Änderung. Die Registerkarte **Prüfungen** lis
 | Warnung | Ein Netz liegt auf **mehreren MEAS-Kanälen**. |
 | Warnung | Eine **Schnittstelle** ist nur teilweise verdrahtet: Eine isolierte Schnittstelle braucht alle ihre Leitungen vom Prüfling, auch VREF und GND. |
 | Warnung | Bei einer **externen Stimulation** ist nur die H- oder nur die L-Leitung verdrahtet. |
-| Warnung | **Netz** oder **Position** eines Pads haben sich seit dem Speichern des Nadeladapters geändert. |
+| Warnung | **Netz** oder **Position** eines Pads haben sich geändert, seit der Nadeladapter gespeichert oder die Prüfnadel gesetzt wurde. |
 | Fehler | Geschlossen hat eine Prüfnadel **keinen Kontakt** oder wird weiter als ihr **maximaler Hub** eingedrückt. |
 | Fehler | Die Andruckplatte ist offen **nicht weiter** von der unteren Kontaktträgerplatte entfernt als geschlossen, oder geschlossen bleibt **kein Platz für die Platine**. |
 | Warnung | Geschlossen wird eine Prüfnadel um über 20 % mehr oder weniger als ihr **empfohlener Hub** eingedrückt, oder der empfohlene Hub eines Typs ist größer als sein maximaler. |
@@ -378,6 +378,8 @@ Linien, die sich zwischen ihren Enden kreuzen, werden nicht geteilt; die Statusz
 
 DXF-Dateien dürfen Linien, Bögen, Kreise, Polylinien, Ellipsen und Splines enthalten. Die Einheit wird aus der Datei gelesen; gibt sie keine an, gelten Millimeter. SVG-Dateien dürfen Pfade und alle Grundformen enthalten. Unter den Einstellungen zeigt eine Zeile die Größe der Platte und die Anzahl der Kreise und Ausschnitte – oder was nicht verwendet werden konnte.
 
+Die äußerste geschlossene Linie ist der Plattenumriss, bei einer runden Platte also der Kreis um alles andere. Formen darin werden nur dann zu runden Bohrungen, wenn sie wirklich Kreise sind, alle anderen zu Ausschnitten. Splines und Ellipsen werden mit kurzen geraden Stücken nachgebildet.
+
 #### Formen und Taschen
 
 Alle Formen eines importierten Umrisses stehen unter **Formen**. Normalerweise wird eine Form durch die Platte gefräst. Für eine Form, die nur bis zu einer bestimmten **Tiefe** gefräst wird, setzen Sie den Haken bei **Tasche** und wählen die Seite, von der aus gefräst wird: Die **Platinenseite** zeigt zur Platine, die **abgewandte Seite** von ihr weg. In der Platinenansicht sind Taschen schattiert; ein Klick auf eine Form in der Liste hebt sie dort hervor.
@@ -410,7 +412,7 @@ Das Format **3D-Druck (STEP)** schreibt für jede angekreuzte Platte eine STEP-D
 
 Der Nadeladapter bezieht sich auf Pads über Footprint-Referenz und Padnummer (z. B. `TP12.1`), eine geänderte Platine behält die Prüfnadeln also auf ihren Pads.
 
-- **Platine neu laden** (`F5`) liest die Platinendatei erneut, z. B. nach einer Änderung in KiCad.
+- **Platine neu laden** (`F5`) liest die Platinendatei erneut, z. B. nach einer Änderung in KiCad. Die Filter der Registerkarte Pads bleiben, wie sie sind.
 - **Platine wechseln…** verwendet eine andere Platinendatei, z. B. eine neue Revision des Prüflings.
 
 Positionen und Netze kommen immer aus der aktuellen Platinendatei. Die Prüfungen vergleichen sie mit dem Stand beim letzten Speichern des Nadeladapters und melden jede Prüfnadel, deren Pad verschoben wurde, ein anderes Netz hat oder nicht mehr existiert.

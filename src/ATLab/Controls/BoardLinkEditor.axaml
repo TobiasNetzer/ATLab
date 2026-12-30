@@ -101,13 +101,19 @@
                                         <TextBlock Text="{Binding Pin}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Resource}" VerticalAlignment="Center"
                                                    ToolTip.Tip="{Binding Signal}"/>
-                                        <AutoCompleteBox Grid.Column="2"
-                                                         Text="{Binding Net, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                        <Grid Grid.Column="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <AutoCompleteBox Text="{Binding Net, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                          ItemsSource="{Binding $parent[ItemsControl].((vm:BoardLinkEditorViewModel)DataContext).NetNames}"
                                                          FilterMode="ContainsOrdinal"
                                                          MinimumPrefixLength="1"
                                                          PlaceholderText="{helpers:Localize BoardLink_NetWatermark}"
                                                          TextChanged="OnNetTextChanged"/>
+                                        <TextBlock Grid.Column="1" Classes="Small"
+                                                   Text="{helpers:Localize Board_UnknownNet}"
+                                                   Foreground="{DynamicResource WarningColor}"
+                                                   VerticalAlignment="Center"
+                                                   IsVisible="{Binding IsUnknownNet}"/>
+                                        </Grid>
                                         <TextBlock Grid.Column="3" Text="{Binding Probes}" Classes="Small"
                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                    ToolTip.Tip="{Binding Probes}"/>

@@ -49,6 +49,18 @@ public partial class BoardViewerViewModel : ObservableObject
         project.Board.ConfigurationChanged += () => Dispatcher.UIThread.Post(Refresh);
         project.BoundaryScan.ConfigurationChanged += () => Dispatcher.UIThread.Post(Refresh);
 
+        LocalizationService.Instance.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == "Item[]")
+                Dispatcher.UIThread.Post(OnBoardChanged);
+        };
+        project.Replaced += () => Dispatcher.UIThread.Post(() =>
+        {
+            _failedNets.Clear();
+            SelectedPad = null;
+            Refresh();
+        });
+
         testExecutor.TestStarted += () => Dispatcher.UIThread.Post(() =>
         {
             _failedNets.Clear();
@@ -165,6 +177,9 @@ public partial class BoardViewerViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<IBoardMarker> _markers = [];
     [ObservableProperty] private IReadOnlyList<BoardLegendItem> _legend = [];
 
+    /// <summary>The pad the user clicked.</summary>
+    [ObservableProperty] private Pad? _selectedPad;
+
     /// <summary>Title above the board: the step, or the coverage.</summary>
     [ObservableProperty] private string _title = string.Empty;
 
@@ -215,6 +230,11 @@ public partial class BoardViewerViewModel : ObservableObject
 
     private void OnBoardChanged()
     {
+        // The clicked pad as it is on the board now, or none if it is gone. Before the board itself, which the view then
+        // shows as a whole again
+        if (SelectedPad is { } selected && Board?.Pads.Contains(selected) != true)
+            SelectedPad = Board?.FindPad(selected.Key, selected.Position);
+
         OnPropertyChanged(nameof(Board));
         OnPropertyChanged(nameof(ShowBoard));
         OnPropertyChanged(nameof(Notice));

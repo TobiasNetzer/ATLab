@@ -26,6 +26,9 @@ public partial class ProjectModel : ObservableObject
     [ObservableProperty]
     private bool _isDirty;
 
+    /// <summary>Raised when the content is given up for that of another project, whether it is new, opened or closed.</summary>
+    public event Action? Replaced;
+
     /// <summary>False until a project was created or opened; the main window shows the welcome screen meanwhile.</summary>
     [ObservableProperty]
     private bool _isProjectOpen;
@@ -142,6 +145,7 @@ public partial class ProjectModel : ObservableObject
         }
 
         IsDirty = false;
+        Replaced?.Invoke();
     }
     
     /// <summary>

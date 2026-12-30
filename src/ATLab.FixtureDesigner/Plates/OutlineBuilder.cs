@@ -24,8 +24,17 @@ public static class OutlineBuilder
         Func<string, string> text)
     {
         var warnings = new List<string>();
-        var graph = PlanarGraph.Build(pieces, JoinTolerance);
+        var lines = pieces.ToList();
+        var graph = PlanarGraph.Build(lines, JoinTolerance);
         var drawnCircles = DistinctCircles(circles);
+
+        // A round plate: the circle around everything else is the outline
+        if (Surrounding(graph, drawnCircles) is { } round)
+        {
+            drawnCircles.Remove(round);
+            graph = PlanarGraph.Build([.. lines, PlanarGraph.Circle(round.X, round.Y, round.Diameter)], JoinTolerance);
+        }
+
         if (graph.HasCrossings(drawnCircles))
             warnings.Add(text("Outline_Crossing"));
 
@@ -100,6 +109,18 @@ public static class OutlineBuilder
         return points;
     }
 
+    /// <summary>The largest circle, if the other circles and all lines lie in it.</summary>
+    private static OutlineCircle? Surrounding(PlanarGraph graph, List<OutlineCircle> circles)
+    {
+        if (circles.Count == 0)
+            return null;
+
+        var largest = circles.MaxBy(c => c.Diameter);
+        bool Inside(double x, double y, double radius) =>
+            Math.Sqrt((x - largest.X) * (x - largest.X) + (y - largest.Y) * (y - largest.Y)) + radius <= largest.Diameter / 2 + JoinTolerance;
+        return circles.All(c => Inside(c.X, c.Y, c.Diameter / 2)) && graph.Points().All(p => Inside(p.X, p.Y, 0)) ? largest : null;
+    }
+
     private static List<OutlineCircle> DistinctCircles(IEnumerable<OutlineCircle> circles)
     {
         var result = new List<OutlineCircle>();
@@ -112,19 +133,46 @@ public static class OutlineBuilder
         return result;
     }
 
-    /// <summary>A loop whose points all lie at the same distance from their center is a circle.</summary>
+    /// <summary>Longest segment of a circle drawn in segments: 1/36 of a full turn. A longer one is a flat side.</summary>
+    private const double MaxCircleStep = 2 * Math.PI / 36 + 1e-3;
+
+    /// <summary>A loop is a circle if its points lie at the same distance from its center and follow each other closely.</summary>
     private static OutlineCircle? AsCircle(IReadOnlyList<(double X, double Y)> loop)
     {
-        if (loop.Count < 8)
-            return null;
-
-        var cx = loop.Average(p => p.X);
-        var cy = loop.Average(p => p.Y);
+        var (cx, cy) = Centroid(loop);
         var radii = loop.Select(p => Math.Sqrt((p.X - cx) * (p.X - cx) + (p.Y - cy) * (p.Y - cy))).ToList();
         var mean = radii.Average();
-        return mean > 0 && radii.All(r => Math.Abs(r - mean) <= Math.Max(0.02, mean * 0.02))
-            ? new OutlineCircle(cx, cy, 2 * mean)
-            : null;
+        if (mean <= 0 || radii.Any(r => Math.Abs(r - mean) > Math.Max(0.01, mean * 0.002)))
+            return null;
+
+        for (var i = 0; i < loop.Count; i++)
+        {
+            var (a, b) = (loop[i], loop[(i + 1) % loop.Count]);
+            var length = Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+            if (length > 2 * mean * Math.Sin(MaxCircleStep / 2))
+                return null;
+        }
+
+        return new OutlineCircle(cx, cy, 2 * mean);
+    }
+
+    /// <summary>Center of the area of a loop, however its points are spread along it.</summary>
+    private static (double X, double Y) Centroid(IReadOnlyList<(double X, double Y)> loop)
+    {
+        // From the first point, so that a loop far from the origin loses no digits
+        var o = loop[0];
+        double area = 0, x = 0, y = 0;
+        for (var i = 0; i < loop.Count; i++)
+        {
+            var (ax, ay) = (loop[i].X - o.X, loop[i].Y - o.Y);
+            var (bx, by) = (loop[(i + 1) % loop.Count].X - o.X, loop[(i + 1) % loop.Count].Y - o.Y);
+            var cross = ax * by - bx * ay;
+            area += cross;
+            x += (ax + bx) * cross;
+            y += (ay + by) * cross;
+        }
+
+        return area == 0 ? o : (o.X + x / (3 * area), o.Y + y / (3 * area));
     }
 
     /// <summary>Edges of no shape joined into pieces where exactly two of them meet; a closed one ends where it starts.</summary>

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ATLab.Pcb.Files;
 using ATLab.Pcb.Kicad;
 
 namespace ATLab.Pcb.Fixture;
@@ -21,9 +22,10 @@ public sealed class FixtureFile
     /// The board, the probes with their types and connections, the parts (tooling, pre-centering and support pins,
     /// push rods) with their types, and the plates (probe plates, moving plate, pressure plate) with their outlines,
     /// thicknesses and openings, the components in the wiring and the wires besides the probes' own connections.
-    /// Files of version 1, with one pin per probe, are refused: they would open without their wiring.
+    /// Older files are refused, as they would open without their wiring: version 1 has one pin per probe, version 2 names
+    /// the components of the wires by their designators.
     /// </summary>
-    public const int CurrentFormatVersion = 2;
+    public const int CurrentFormatVersion = 3;
 
     public string FormatId { get; set; } = ExpectedFormatId;
     public int FormatVersion { get; set; } = CurrentFormatVersion;
@@ -116,12 +118,15 @@ public sealed class FixtureFile
         Converters = { new JsonStringEnumConverter() }
     };
 
+    /// <summary>A null where the file format has none is an error when reading; when saving, it is left out.</summary>
+    private static readonly JsonSerializerOptions ReadOptions = new(JsonOptions) { RespectNullableAnnotations = true };
+
     public static FixtureFile Load(string path)
     {
         FixtureFile? file;
         try
         {
-            file = JsonSerializer.Deserialize<FixtureFile>(File.ReadAllText(path), JsonOptions);
+            file = JsonSerializer.Deserialize<FixtureFile>(File.ReadAllText(path), ReadOptions);
         }
         catch (JsonException)
         {
@@ -134,8 +139,29 @@ public sealed class FixtureFile
             throw new FixtureFileException(FixtureFileError.Newer);
         if (file.FormatVersion < CurrentFormatVersion)
             throw new FixtureFileException(FixtureFileError.Older);
+        if (!file.IsComplete())
+            throw new FixtureFileException(FixtureFileError.Invalid);
 
         return file;
+    }
+
+    /// <summary>
+    /// No list has an empty entry, every point of an outline its coordinates, and every probe a number of its own, which
+    /// the wires refer to. So nothing of an open fixture is replaced before the file is known to be usable.
+    /// </summary>
+    private bool IsComplete()
+    {
+        static bool Full<T>(IEnumerable<T>? items) => items is null || items.All(i => i is not null);
+        static bool Points(IEnumerable<double[]>? points, int numbers) => points is null || points.All(p => p?.Length >= numbers);
+        static bool Loops(IEnumerable<List<double[]>>? loops) => loops is null || loops.All(l => l is not null && Points(l, 2));
+        static bool Outline(PlateOutlineEntry? o) =>
+            o is null || (Points(o.Points, 2) && Points(o.Circles, 3) && Loops(o.Cutouts) && Loops(o.Loose) && Full(o.Pockets));
+
+        return Full(Probes) && Probes.All(p => Full(p.Connections)) && Probes.DistinctBy(p => p.Number).Count() == Probes.Count &&
+               Full(Components) && Components.All(c => Full(c.Terminals)) && Full(Wires) &&
+               Full(ProbeTypes) && Full(PartTypes) && Full(Parts) &&
+               Full(PlateDetails?.Values) && Outline(PlateOutline) &&
+               Full(OwnPlateOutlines?.Values) && (OwnPlateOutlines?.Values.All(Outline) ?? true);
     }
 
     public void Save(string path)
@@ -143,10 +169,7 @@ public sealed class FixtureFile
         FormatId = ExpectedFormatId;
         FormatVersion = CurrentFormatVersion;
 
-        // Write to a temporary file first, so a failed save never leaves a half written fixture
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(this, JsonOptions));
-        File.Move(temp, path, overwrite: true);
+        AtomicFile.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
     }
 
     /// <summary>Board path stored relative to the fixture file when both are on the same drive.</summary>

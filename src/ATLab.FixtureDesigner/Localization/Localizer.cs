@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Resources;
 
 namespace ATLab.FixtureDesigner.Localization;
@@ -43,6 +44,11 @@ public sealed class Localizer : INotifyPropertyChanged
     /// <summary>Text of an enum value from the key Enum_{Type}_{Value}; the plain name if there is no text yet.</summary>
     public static string Enum(Enum value) =>
         Resources.GetString($"Enum_{value.GetType().Name}_{value}", Instance.Culture) ?? value.ToString();
+
+    /// <summary>The supported language of a culture name such as "de" or "de-DE"; English for any other.</summary>
+    public CultureInfo SupportedOrEnglish(string name) =>
+        SupportedCultures.FirstOrDefault(c => string.Equals(c.TwoLetterISOLanguageName, name.Split('-')[0], StringComparison.OrdinalIgnoreCase))
+        ?? SupportedCultures[0];
 
     public void ChangeCulture(CultureInfo culture)
     {

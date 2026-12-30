@@ -52,10 +52,11 @@ public partial class BoardLinkEditorViewModel : ObservableObject
             }
         };
         // Another project: other pins and nets
-        project.PropertyChanged += (_, e) =>
+        project.Replaced += () => Dispatcher.UIThread.Post(Rebuild);
+        LocalizationService.Instance.PropertyChanged += (_, _) =>
         {
-            if (e.PropertyName == nameof(ProjectModel.FilePath))
-                Dispatcher.UIThread.Post(Rebuild);
+            OnPropertyChanged(nameof(Status));
+            OnPropertyChanged(nameof(AssignedText));
         };
 
         Rebuild();
@@ -105,10 +106,20 @@ public partial class BoardLinkEditorViewModel : ObservableObject
 
     partial void OnAssignedOnlyChanged(bool value) => Rebuild();
 
-    public string AssignedText =>
-        LocalizationService.Instance.GetString("BoardLink_Assigned")
-            .Replace("{0}", _project.Board.PinNets.Count(p => p.Net.Length > 0).ToString())
-            .Replace("{1}", (_boardService.Pinout?.FixturePins.Count ?? 0).ToString());
+    public string AssignedText
+    {
+        get
+        {
+            var l = LocalizationService.Instance;
+            var text = l.GetString("BoardLink_Assigned")
+                .Replace("{0}", _project.Board.PinNets.Count(p => p.Net.Length > 0).ToString())
+                .Replace("{1}", (_boardService.Pinout?.FixturePins.Count ?? 0).ToString());
+            var unknown = _project.Board.PinNets.Count(p => IsUnknownNet(p.Net));
+            return unknown > 0 ? text + ", " + l.GetString("BoardLink_Unknown").Replace("{0}", unknown.ToString()) : text;
+        }
+    }
+
+    internal bool IsUnknownNet(string net) => _boardService.IsUnknownNet(net);
 
     // What the rows were built for: a net edited in a row does not need new rows
     private (object? Board, object? Pinout, bool AssignedOnly) _rowsKey;
@@ -161,6 +172,13 @@ public partial class BoardLinkEditorViewModel : ObservableObject
         var file = await _fileDialogService.OpenFileAsync(LocalizationService.Instance.GetString("BoardLink_SelectBoard"), ["kicad_pcb"]);
         if (file?.TryGetLocalPath() is not { } path)
             return;
+
+        // The same file again: read as with Reload, so a change since the nets were assigned is still noticed
+        if (string.Equals(path, _project.Board.BoardFilePath, StringComparison.OrdinalIgnoreCase))
+        {
+            await _boardService.LoadAsync();
+            return;
+        }
 
         // A new board file: its checksum becomes the reference once it is loaded
         _project.Board.BoardHash = string.Empty;
@@ -278,7 +296,7 @@ public partial class BoardLinkEditorViewModel : ObservableObject
 }
 
 /// <summary>A pin of the DUT connector with its resource and net in the board configuration.</summary>
-public sealed class PinNetRow(AdapterPin pin, BoardLink board, BoardLinkEditorViewModel owner)
+public sealed class PinNetRow(AdapterPin pin, BoardLink board, BoardLinkEditorViewModel owner) : ObservableObject
 {
     public string Pin => pin.Pin;
     public string Resource => pin.Resource;
@@ -310,7 +328,11 @@ public sealed class PinNetRow(AdapterPin pin, BoardLink board, BoardLinkEditorVi
                 entry.Net = net;
             }
 
+            OnPropertyChanged(nameof(IsUnknownNet));
             owner.OnNetEdited();
         }
     }
+
+    /// <summary>The board has no net of this name.</summary>
+    public bool IsUnknownNet => owner.IsUnknownNet(Net);
 }

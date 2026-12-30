@@ -171,6 +171,25 @@ public sealed class Footprint
     public Bounds2 CourtyardBounds =>
         _courtyardBounds ??= Bounds2.Of(CourtyardEdges.SelectMany(e => new[] { e.A, e.B }));
 
+    /// <summary>
+    /// Outline to mark the component with: its courtyard, or a rectangle around its pads if it has none. Empty for a
+    /// footprint without either.
+    /// </summary>
+    public IReadOnlyList<(Point2 A, Point2 B)> Frame
+    {
+        get
+        {
+            if (HasCourtyard || Pads.Count == 0)
+                return CourtyardEdges;
+
+            const double gap = 0.5;
+            var pads = Bounds2.Of(Pads.Select(p => p.Position));
+            var (x0, y0, x1, y1) = (pads.MinX - gap, pads.MinY - gap, pads.MaxX + gap, pads.MaxY + gap);
+            var corners = new Point2[] { new(x0, y0), new(x1, y0), new(x1, y1), new(x0, y1) };
+            return corners.Select((c, i) => (c, corners[(i + 1) % 4])).ToList();
+        }
+    }
+
     /// <summary>Distance of a point to the courtyard: 0 inside, otherwise to the nearest edge.</summary>
     public double DistanceToCourtyard(Point2 p)
     {

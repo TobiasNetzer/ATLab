@@ -8,7 +8,7 @@ namespace ATLab.FixtureDesigner.Plates;
 
 /// <summary>
 /// Reads a plate outline from a DXF file (ASCII, any version): lines, arcs, circles, polylines with bulges, ellipses
-/// and the control points of splines. Arcs and the bulges of polylines stay arcs; ellipses and splines become short
+/// and splines. Arcs and the bulges of polylines stay arcs; ellipses and splines become short
 /// segments. The unit comes from $INSUNITS; without it the drawing is taken to be in mm.
 /// </summary>
 public static class DxfOutlineReader
@@ -39,6 +39,7 @@ public static class DxfOutlineReader
         var index = entities + 1;
         List<(double X, double Y, double Bulge)>? polylineVertices = null;
         var polylineClosed = false;
+        var polylineMirrored = false;
 
         while (index < pairs.Count)
         {
@@ -63,6 +64,11 @@ public static class DxfOutlineReader
                     ? d
                     : fallback;
 
+            // Circles, arcs and flat polylines drawn from below have coordinates of their own, whose X runs the other way
+            var mirrored = G(230, 1) < 0;
+            IReadOnlyList<OutlineVertex> Placed(IReadOnlyList<OutlineVertex> piece, bool isMirrored) =>
+                isMirrored ? OutlineShape.MirrorPiece(piece, 0) : piece;
+
             switch (name)
             {
                 case "LINE":
@@ -70,7 +76,7 @@ public static class DxfOutlineReader
                     break;
 
                 case "CIRCLE":
-                    circles.Add(new OutlineCircle(G(10) * scale, G(20) * scale, 2 * G(40) * scale));
+                    circles.Add(new OutlineCircle(G(10) * scale * (mirrored ? -1 : 1), G(20) * scale, 2 * G(40) * scale));
                     break;
 
                 case "ARC":
@@ -79,7 +85,7 @@ public static class DxfOutlineReader
                     var stop = G(51) * Math.PI / 180;
                     var sweep = stop - start;
                     while (sweep <= 0) sweep += 2 * Math.PI;
-                    polylines.Add(ArcPiece(G(10) * scale, G(20) * scale, G(40) * scale, start, sweep));
+                    polylines.Add(Placed(ArcPiece(G(10) * scale, G(20) * scale, G(40) * scale, start, sweep), mirrored));
                     break;
                 }
 
@@ -87,7 +93,8 @@ public static class DxfOutlineReader
                 {
                     var (cx, cy) = (G(10) * scale, G(20) * scale);
                     var (mx, my) = (G(11) * scale, G(21) * scale);
-                    var ratio = G(40, 1);
+                    // Its points are not mirrored, but it runs the other way round
+                    var ratio = G(40, 1) * (mirrored ? -1 : 1);
                     var t0 = G(41);
                     var t1 = G(42, 2 * Math.PI);
                     var sweep = t1 - t0;
@@ -116,13 +123,15 @@ public static class DxfOutlineReader
                         else if (g.Code == 42 && vertices.Count > 0) vertices[^1] = (vertices[^1].X, vertices[^1].Y, value);
                     }
 
-                    polylines.Add(WithBulges(vertices, closed));
+                    polylines.Add(Placed(WithBulges(vertices, closed), mirrored));
                     break;
                 }
 
                 case "POLYLINE":
                     polylineVertices = [];
                     polylineClosed = ((int)G(70) & 1) == 1;
+                    // The points of a 3D polyline (8) are not mirrored
+                    polylineMirrored = mirrored && ((int)G(70) & 8) == 0;
                     break;
 
                 case "VERTEX" when polylineVertices is not null:
@@ -130,15 +139,17 @@ public static class DxfOutlineReader
                     break;
 
                 case "SEQEND" when polylineVertices is not null:
-                    polylines.Add(WithBulges(polylineVertices, polylineClosed));
+                    polylines.Add(Placed(WithBulges(polylineVertices, polylineClosed), polylineMirrored));
                     polylineVertices = null;
                     break;
 
                 case "SPLINE":
                 {
-                    // Fit points if there are any, else the control points: close enough for a frame outline
-                    var fit = Points(groups, 11, 21, scale);
-                    var points = fit.Count >= 2 ? fit : Points(groups, 10, 20, scale);
+                    // The curve from its control points; a drawing without them only has points on the curve
+                    var control = Points(groups, 10, 20, scale);
+                    var points = control.Count >= 2
+                        ? SplineCurve.Points(control, (int)G(71, 3), Values(groups, 40), Values(groups, 41))
+                        : Points(groups, 11, 21, scale);
                     if (points.Count >= 2)
                     {
                         if (((int)G(70) & 1) == 1)
@@ -163,6 +174,9 @@ public static class DxfOutlineReader
 
         return OutlineBuilder.Build(polylines, circles, text);
     }
+
+    private static List<double> Values(List<(int Code, string Value)> groups, int code) => groups.Where(g => g.Code == code)
+        .Select(g => double.TryParse(g.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 0).ToList();
 
     private static List<(double X, double Y)> Points(List<(int Code, string Value)> groups, int xCode, int yCode, double scale)
     {

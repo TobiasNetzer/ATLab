@@ -876,6 +876,9 @@
                                     <TextBlock Classes="Small" Text="{helpers:Localize Board_NoNetAssigned}"
                                                Foreground="{DynamicResource MutedColor}"
                                                VerticalAlignment="Center" IsVisible="{Binding !HasNet}"/>
+                                    <TextBlock Classes="Small" Text="{helpers:Localize Board_UnknownNet}"
+                                               Foreground="{DynamicResource WarningColor}"
+                                               VerticalAlignment="Center" IsVisible="{Binding IsUnknownNet}"/>
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -911,6 +914,7 @@
                                    Board="{Binding BoardViewer.Board}"
                                    ViewSide="{Binding BoardViewer.ViewSide}"
                                    Markers="{Binding BoardViewer.Markers}"
+                                   SelectedPad="{Binding BoardViewer.SelectedPad, Mode=TwoWay}"
                                    NetHighlights="{Binding BoardViewer.NetHighlights}"
                                    PadHighlights="{Binding BoardViewer.PadHighlights}"
                                    FootprintHighlights="{Binding BoardViewer.FootprintHighlights}"

@@ -239,6 +239,19 @@ public static partial class SvgOutlineReader
         bool HasNumber() => index < tokens.Count && !char.IsLetter(tokens[index][0]);
         double Next() => double.Parse(tokens[index++], NumberStyles.Float, CultureInfo.InvariantCulture);
 
+        // The flags of an arc are single digits and may be written without a separator, e.g. "0110" for 0, 1, 10
+        bool NextFlag()
+        {
+            var token = tokens[index];
+            if (token[0] is not ('0' or '1'))
+                throw new FormatException();
+            if (token.Length == 1)
+                index++;
+            else
+                tokens[index] = token[1..];
+            return token[0] == '1';
+        }
+
         void LineTo(double nx, double ny)
         {
             current ??= [new OutlineVertex(x, y)];
@@ -328,7 +341,7 @@ public static partial class SvgOutlineReader
                 case 'A':
                 {
                     var (rx, ry, rotation) = (Next(), Next(), Next());
-                    var (large, sweep) = (Next() != 0, Next() != 0);
+                    var (large, sweep) = (NextFlag(), NextFlag());
                     var (ex, ey) = (Next() + ox, Next() + oy);
                     if (rx > 0 && Math.Abs(rx - ry) <= 1e-9 * Math.Max(1, rx) && (x != ex || y != ey))
                     {

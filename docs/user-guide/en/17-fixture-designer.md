@@ -146,7 +146,7 @@ The list at the top wires every probe to the test hardware; selecting a probe he
 
 | Button | Effect |
 |--------|--------|
-| **Assign MEAS channels** | Wires every probe without a connection to a matrix channel: a probe on a net that is already on a MEAS channel gets the same channel, the others the next free channel. MEAS 1 stays free, as it is usually reserved. |
+| **Assign MEAS channels** | Wires every probe without a connection to a matrix channel: a probe on a net that is already on a MEAS channel, directly or through a wire, gets the same channel, the others the next free channel. MEAS 1 stays free, as it is usually reserved. |
 | **Disconnect** | Removes all connections of the selected probe, including wires that end at it. |
 
 Several probes on the same net may share a pin; they are simply wired in parallel.
@@ -170,7 +170,7 @@ To connect a probe to several points, e.g. GND to five pins, hold **Ctrl** while
 
 Sometimes something sits between the board and the test hardware, e.g. a series resistor, a relay or a connector to another device. The **Wiring** tab describes it. The components only belong to the wiring and get no place on a plate.
 
-**Components**: **Add component** adds a line with the designator `?` and the terminals `1, 2`. Enter the designator (R1, K1, U1 …), a description (e.g. the value) and the terminals, separated by commas. **Manufacturer** and **Part number** are optional and appear in the bill of materials. Terminals can have any name, e.g. `A1, A2, COM, NC, NO` for a relay or `VIN, VOUT, GND` for a module.
+**Components**: **Add component** adds a line with the designator `?` and the terminals `1, 2`. Enter the designator (R1, K1, U1 …), a description (e.g. the value) and the terminals, separated by commas. **Manufacturer** and **Part number** are optional and appear in the bill of materials. Terminals can have any name, e.g. `A1, A2, COM, NC, NO` for a relay or `VIN, VOUT, GND` for a module. If you rename a terminal, its wires follow. If you remove one, its wires stay on it and the [checks](#checks) report them.
 
 **Wires**: wires that are not a connection of a probe, e.g. from a component to a pin. Each end is a pin of J101, a component terminal or a probe. **Add wire** adds a wire; pick both ends one after the other in the connection picker. To change an end, click it in the list and then the new tile; **Esc** cancels. Examples:
 
@@ -217,7 +217,7 @@ The board file does not contain component heights. If you use push rods with a t
 
 ### Part types
 
-The **Types** list below the parts works like the probe types: **Add type**, **From library**, **Save to library** and **Remove**. Every type has a **Kind**; a part can only get a type of its kind. A new fixture has no part types either; parts placed before there is a type of their kind get the first one you add. All sizes are in millimeters.
+The **Types** list below the parts works like the probe types: **Add type**, **From library**, **Save to library** and **Remove**. Every type has a **Kind**; a part can only get a type of its kind. A new fixture has no part types either; parts placed before there is a type of their kind get the first one you add. If you change the kind of a type, its parts get another type of their own kind, or none if there is none. All sizes are in millimeters.
 
 Name, kind, manufacturer, part number and note are set in the list. Select a type to edit the rest above the list, where only the fields that apply to it are shown. The sketch beside the fields follows the type as you change it and shows where each dimension is, with the letters beside the fields.
 
@@ -289,7 +289,7 @@ The checks run after every change. The **Checks** tab lists the results, the sta
 | Warning | One net is on **several MEAS channels**. |
 | Warning | An **interface** is only partly wired: an isolated interface needs all its lines from the device, including VREF and GND. |
 | Warning | An **external stimulus** has only its H or only its L line wired. |
-| Warning | The **net** or the **position** of a pad changed since the fixture was saved. |
+| Warning | The **net** or the **position** of a pad changed since the fixture was saved, or since the probe was added. |
 | Error | The closed fixture leaves a probe **without contact**, or compresses it by more than its **full travel**. |
 | Error | The moving plate is **not farther** from the bottom probe plate when open than when closed, or the closed fixture leaves **no room for the board**. |
 | Warning | The closed fixture compresses a probe by over 20 % more or less than its **recommended travel**, or the recommended travel of a type is larger than its full travel. |
@@ -374,6 +374,8 @@ Lines that cross each other between their ends are not split; the status line wa
 
 DXF files may use lines, arcs, circles, polylines, ellipses and splines. The unit is read from the file; if it has none, millimeters are used. SVG files may use paths and all basic shapes. Below the settings, a line shows the size of the plate and the number of circles and cut-outs – or what could not be used.
 
+The outermost closed line is the plate outline; for a round plate, that is the circle around everything else. Shapes inside it become round holes only if they are really circles, all others become cut-outs. Splines and ellipses are followed in short straight segments.
+
 #### Shapes and pockets
 
 Every shape of an imported outline is listed under **Shapes**. By default a shape is milled through the plate. Tick **Pocket** for a shape that is milled only to a **Depth**, and choose the side it is milled from: the **Board side** faces the board, the **Far side** faces away from it. The board view shades pockets; clicking a shape in the list highlights it there.
@@ -406,7 +408,7 @@ The format **3D print (STEP)** writes one STEP file for every ticked plate, with
 
 The fixture refers to pads by footprint reference and pad number (e.g. `TP12.1`), so a changed board keeps the probes on their pads.
 
-- **Reload board** (`F5`) reads the board file again, e.g. after editing it in KiCad.
+- **Reload board** (`F5`) reads the board file again, e.g. after editing it in KiCad. The filters of the Pads tab stay as they are.
 - **Change board…** uses another board file, e.g. a new revision of the device.
 
 Positions and nets always come from the current board file. The checks compare them with the state when the fixture was last saved, and report every probe whose pad has moved, has a different net or no longer exists.

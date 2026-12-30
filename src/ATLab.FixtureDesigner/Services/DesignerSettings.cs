@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using ATLab.Pcb.Files;
 
 namespace ATLab.FixtureDesigner.Services;
 
@@ -14,7 +15,13 @@ public sealed class DesignerSettings
     private static readonly string Folder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ATLab");
 
-    private static readonly string FilePath = Path.Combine(Folder, "fixture-designer-settings.json");
+    private const string FileName = "fixture-designer-settings.json";
+    private const string DamagedFileName = "fixture-designer-settings.damaged.json";
+
+    private string _folder = Folder;
+
+    // The file exists but could not be read: saving would replace it with the defaults
+    private bool _isFileUnreadable;
 
     public string? Language { get; set; }
     public bool IsDarkMode { get; set; } = true;
@@ -34,15 +41,37 @@ public sealed class DesignerSettings
     /// <summary>Key of the format the manufacturing export writes; null for the first one.</summary>
     public string? ExportFormat { get; set; }
 
-    public static DesignerSettings Load()
+    public static DesignerSettings Load() => Load(Folder);
+
+    public static DesignerSettings Load(string folder)
     {
+        var settings = Read(folder);
+        settings._folder = folder;
+        return settings;
+    }
+
+    private static DesignerSettings Read(string folder)
+    {
+        var path = Path.Combine(folder, FileName);
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<DesignerSettings>(File.ReadAllText(FilePath)) ?? new DesignerSettings();
+            if (File.Exists(path))
+                return JsonSerializer.Deserialize<DesignerSettings>(File.ReadAllText(path)) ?? new DesignerSettings();
+        }
+        catch (JsonException)
+        {
+            // Start with the defaults; the damaged file is kept as a copy
+            return new DesignerSettings { _isFileUnreadable = !KeepDamagedFile(folder) };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new DesignerSettings { _isFileUnreadable = true };
+        }
 
+        try
+        {
             // First start: take over ATLab's choice
-            var atlab = Path.Combine(Folder, "settings.json");
+            var atlab = Path.Combine(folder, "settings.json");
             if (File.Exists(atlab))
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(atlab));
@@ -56,18 +85,34 @@ public sealed class DesignerSettings
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            // Unreadable settings: start with the defaults
+            // Unreadable settings of ATLab: start with the defaults
         }
 
         return new DesignerSettings();
     }
 
-    public void Save()
+    private static bool KeepDamagedFile(string folder)
     {
         try
         {
-            Directory.CreateDirectory(Folder);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            File.Copy(Path.Combine(folder, FileName), Path.Combine(folder, DamagedFileName), overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    public void Save()
+    {
+        if (_isFileUnreadable)
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(_folder);
+            AtomicFile.WriteAllText(Path.Combine(_folder, FileName), JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

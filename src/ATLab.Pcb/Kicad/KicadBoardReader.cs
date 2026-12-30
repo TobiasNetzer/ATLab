@@ -150,13 +150,13 @@ public static class KicadBoardReader
         // Drawings of the other layers; the courtyard also tells where the component is
         foreach (var graphic in node.Items.Where(i => i.IsList && IsDrawing(i) && !IsOutline(i)))
         {
-            if (Drawing(graphic, ToBoard) is not { } drawing)
-                continue;
-
-            board.Graphics.Add(drawing);
-            if (drawing.Layer is "F.CrtYd" or "B.CrtYd")
-                for (var i = 1; i < drawing.Points.Count; i++)
-                    footprint.CourtyardEdges.Add((drawing.Points[i - 1], drawing.Points[i]));
+            foreach (var drawing in Drawings(graphic, ToBoard))
+            {
+                board.Graphics.Add(drawing);
+                if (drawing.Layer is "F.CrtYd" or "B.CrtYd")
+                    for (var i = 1; i < drawing.Points.Count; i++)
+                        footprint.CourtyardEdges.Add((drawing.Points[i - 1], drawing.Points[i]));
+            }
         }
 
         // Reference, value and other texts that are not hidden
@@ -222,8 +222,8 @@ public static class KicadBoardReader
                     break;
 
                 default:
-                    if (IsDrawing(node) && !IsOutline(node) && Drawing(node, p => p) is { } drawing)
-                        board.Graphics.Add(drawing);
+                    if (IsDrawing(node) && !IsOutline(node))
+                        board.Graphics.AddRange(Drawings(node, p => p));
                     break;
             }
         }
@@ -233,20 +233,35 @@ public static class KicadBoardReader
         node.Name is "gr_line" or "gr_arc" or "gr_circle" or "gr_rect" or "gr_poly" or "gr_curve"
             or "fp_line" or "fp_arc" or "fp_circle" or "fp_rect" or "fp_poly" or "fp_curve";
 
-    /// <summary>A drawing with its line width; filled shapes become areas.</summary>
-    private static BoardGraphic? Drawing(SNode node, Func<Point2, Point2> transform)
+    /// <summary>
+    /// A drawing with its line width; filled shapes become areas. The outline of a rectangle with round corners comes as
+    /// its lines and arcs, so the arcs stay arcs.
+    /// </summary>
+    private static IEnumerable<BoardGraphic> Drawings(SNode node, Func<Point2, Point2> transform)
     {
         var layer = node.Child("layer")?.Arg(0);
         if (layer is null || Shape(node, transform) is not { Count: > 1 } points)
-            return null;
+            yield break;
 
         var width = node.Child("stroke")?.Child("width")?.ArgDouble(0) ?? node.Child("width")?.ArgDouble(0) ?? 0.1;
         var fill = node.Child("fill")?.Arg(0);
         var filled = fill is "yes" or "solid" && node.Name[3..] is "circle" or "rect" or "poly";
 
-        // An arc keeps its sweep, taken from the transformed points, so a mirrored footprint turns it the right way
-        var sweep = node.Name[3..] == "arc" ? ArcSweep(points[0], points[points.Count / 2], points[^1]) : 0;
-        return new BoardGraphic(layer, points, width, filled, ArcSweep: sweep);
+        if (!filled && node.Name[3..] == "rect" && CornerRadius(node) is > 0 and var radius)
+        {
+            foreach (var (piece, isArc) in RoundedRectangle(XY(node.Child("start")), XY(node.Child("end")), radius))
+            {
+                var placed = piece.Select(transform).ToList();
+                yield return new BoardGraphic(layer, placed, width, false, ArcSweep: isArc ? SweepOf(placed) : 0);
+            }
+
+            yield break;
+        }
+
+        yield return new BoardGraphic(layer, points, width, filled, ArcSweep: node.Name[3..] == "arc" ? SweepOf(points) : 0);
+
+        // Taken from the transformed points, so a mirrored footprint turns the arc the right way
+        static double SweepOf(List<Point2> arc) => ArcSweep(arc[0], arc[arc.Count / 2], arc[^1]);
     }
 
     /// <summary>KiCad 8+: (hide yes) in the text; older versions: the atom hide in the text or its effects.</summary>
@@ -353,7 +368,7 @@ public static class KicadBoardReader
             "line" => [XY(node.Child("start")), XY(node.Child("end"))],
             "arc" => Arc(XY(node.Child("start")), XY(node.Child("mid")), XY(node.Child("end"))),
             "circle" => Circle(XY(node.Child("center")), XY(node.Child("end"))),
-            "rect" => Rectangle(XY(node.Child("start")), XY(node.Child("end"))),
+            "rect" => Rectangle(XY(node.Child("start")), XY(node.Child("end")), CornerRadius(node)),
             "poly" => Polygon(node.Child("pts")),
             "curve" => Bezier(node.Child("pts")),
             _ => null
@@ -362,8 +377,47 @@ public static class KicadBoardReader
         return points?.Select(transform).ToList();
     }
 
-    private static List<Point2> Rectangle(Point2 a, Point2 b) =>
-        [a, new Point2(b.X, a.Y), b, new Point2(a.X, b.Y), a];
+    /// <summary>Radius of the round corners of a rectangle (KiCad 10), at most half of its shorter side.</summary>
+    private static double CornerRadius(SNode rectangle)
+    {
+        var size = XY(rectangle.Child("end")) - XY(rectangle.Child("start"));
+        return Math.Min(rectangle.Child("radius")?.ArgDouble(0) ?? 0, Math.Min(Math.Abs(size.X), Math.Abs(size.Y)) / 2);
+    }
+
+    private static List<Point2> Rectangle(Point2 a, Point2 b, double radius)
+    {
+        if (radius <= 0)
+            return [a, new Point2(b.X, a.Y), b, new Point2(a.X, b.Y), a];
+
+        var points = new List<Point2>();
+        foreach (var (piece, _) in RoundedRectangle(a, b, radius))
+            points.AddRange(points.Count == 0 ? piece : piece.Skip(1));
+        points[^1] = points[0];
+        return points;
+    }
+
+    /// <summary>The four sides and corners in order, clockwise on screen from the top left; sides without length are left out.</summary>
+    private static IEnumerable<(List<Point2> Points, bool IsArc)> RoundedRectangle(Point2 a, Point2 b, double radius)
+    {
+        var (x0, x1) = (Math.Min(a.X, b.X), Math.Max(a.X, b.X));
+        var (y0, y1) = (Math.Min(a.Y, b.Y), Math.Max(a.Y, b.Y));
+        var center = new[] { new Point2(x1 - radius, y0 + radius), new Point2(x1 - radius, y1 - radius), new Point2(x0 + radius, y1 - radius), new Point2(x0 + radius, y0 + radius) };
+
+        // Corner i turns from the direction (i - 1) · 90° to i · 90°, with Y down
+        Point2 On(int corner, double degrees)
+        {
+            var angle = degrees * Math.PI / 180;
+            return new Point2(center[corner].X + radius * Math.Cos(angle), center[corner].Y + radius * Math.Sin(angle));
+        }
+
+        for (var i = 0; i < 4; i++)
+        {
+            var side = new List<Point2> { On((i + 3) % 4, i * 90 - 90), On(i, i * 90 - 90) };
+            if (side[0].DistanceTo(side[1]) > 1e-9)
+                yield return (side, false);
+            yield return (Arc(On(i, i * 90 - 90), On(i, i * 90 - 45), On(i, i * 90)), true);
+        }
+    }
 
     private static List<Point2> Circle(Point2 center, Point2 onCircle)
     {

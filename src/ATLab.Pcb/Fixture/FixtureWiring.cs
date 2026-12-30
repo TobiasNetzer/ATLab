@@ -38,18 +38,21 @@ public sealed class WireEnd
 {
     public int? Probe { get; set; }
     public string? Pin { get; set; }
-    public string? Component { get; set; }
+
+    /// <summary>Position of the component in <see cref="FixtureFile.Components"/>, from 0: its designator may be missing or not unique.</summary>
+    public int? Component { get; set; }
+
     public string? Terminal { get; set; }
 
     /// <summary>Key of the point in the connection groups; null for an end that is not set.</summary>
     public string? Key => Probe is { } probe ? ProbeKey(probe)
         : Pin is { Length: > 0 } pin ? PinKey(pin)
-        : Component is { Length: > 0 } component && Terminal is { Length: > 0 } terminal ? TerminalKey(component, terminal)
+        : Component is { } component && Terminal is { Length: > 0 } terminal ? TerminalKey(component, terminal)
         : null;
 
     public static string ProbeKey(int number) => "P:" + number;
     public static string PinKey(string pin) => "J:" + pin.ToLowerInvariant();
-    public static string TerminalKey(string component, string terminal) => "T:" + component + "." + terminal;
+    public static string TerminalKey(int component, string terminal) => "T:" + component + "." + terminal;
 }
 
 /// <summary>

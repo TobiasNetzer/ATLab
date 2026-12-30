@@ -129,9 +129,9 @@ Für den ausgewählten Schritt hebt die Ansicht ganze Netze hervor – Pads, Lei
 
 Über der Platine gibt es für jede Rolle eine Schaltfläche (**MEAS H**, **MEAS L**, **STIM**, **EXT STIM**, **Schnittstelle**, **Boundary Scan**, **Fehlgeschlagen**). Ein Klick auf den Namen blendet die Rolle aus – auf der Platine, in der Legende und in der Abdeckung. Ein Klick auf den farbigen Punkt ändert die Farbe, entweder aus der Palette oder als `#RRGGBB`; **Standard** stellt die ursprüngliche Farbe wieder her. Dieselben Farben gelten für die Platinenbilder im PDF-Bericht.
 
-Darunter nennt die Legende jede Verbindung mit Ressource der Test-Hardware und Netz, z. B. `H MEAS 4 +3V3`; *kein Netz zugeordnet* kennzeichnet einen Kanal ohne Netz. Flächen (Zonen, Kupferflächen) werden standardmäßig nicht hervorgehoben, da z. B. eine GND-Fläche den Großteil der Platine bedecken würde. Mit **Flächen** werden sie umrandet und schwach gefüllt angezeigt. Prüfnadeln aus einem importierten Nadeladapter erscheinen auf ihren Pads.
+Darunter nennt die Legende jede Verbindung mit Ressource der Test-Hardware und Netz, z. B. `H MEAS 4 +3V3`; *kein Netz zugeordnet* kennzeichnet einen Kanal ohne Netz, *nicht auf der Platine* ein Netz, das es auf der Platine nicht gibt, etwa weil es in KiCad umbenannt wurde. Flächen (Zonen, Kupferflächen) werden standardmäßig nicht hervorgehoben, da z. B. eine GND-Fläche den Großteil der Platine bedecken würde. Mit **Flächen** werden sie schwach gefüllt angezeigt. Prüfnadeln aus einem importierten Nadeladapter erscheinen auf ihren Pads.
 
-**Während eines Tests** folgt die Ansicht dem laufenden Schritt. **Fehlgeschlagene** Schritte bleiben markiert: Ihre Netze werden rot gestrichelt umrandet, bis der nächste Lauf beginnt. Nach dem Lauf sieht man auf der Platine also, wo die Fehler liegen. Der Titel eines fehlgeschlagenen Schritts erscheint rot.
+**Während eines Tests** folgt die Ansicht dem laufenden Schritt. **Fehlgeschlagene** Schritte bleiben markiert: Ihre Netze werden rot gestrichelt umrandet, bis der nächste Lauf beginnt oder ein anderes Projekt geöffnet wird. Nach dem Lauf sieht man auf der Platine also, wo die Fehler liegen. Der Titel eines fehlgeschlagenen Schritts erscheint rot.
 
 | Bedienelement | Wirkung |
 |---------------|---------|

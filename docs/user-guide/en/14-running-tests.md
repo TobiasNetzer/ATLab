@@ -129,9 +129,9 @@ For the selected step, the view highlights whole nets – pads, tracks and vias 
 
 Above the board there is one button per role (**MEAS H**, **MEAS L**, **STIM**, **EXT STIM**, **Interface**, **Boundary Scan**, **Failed**). Click the name to hide the role from the board, the legend and the coverage. Click the colored dot to change the color, from the palette or as `#RRGGBB`; **Default** restores the original color. The same colors are used for the board pictures in the PDF report.
 
-Below the buttons, the legend lists every connection with its test hardware resource and net, e.g. `H MEAS 4 +3V3`; *no net assigned* marks a channel without a net. Zones (planes, pours) are not highlighted by default, since a GND plane, for example, would cover most of the board. **Planes** shows them outlined and faintly filled. Probes from an imported fixture are shown on their pads.
+Below the buttons, the legend lists every connection with its test hardware resource and net, e.g. `H MEAS 4 +3V3`; *no net assigned* marks a channel without a net, *not on the board* a net the board does not have, e.g. because it was renamed in KiCad. Zones (planes, pours) are not highlighted by default, since a GND plane, for example, would cover most of the board. **Planes** shows them faintly filled. Probes from an imported fixture are shown on their pads.
 
-**During a test** the view follows the running step. Steps that **failed** stay marked: their nets are outlined dashed in red until the next run starts. After the run, the board therefore shows where the problems are. The title of a failed step is shown in red.
+**During a test** the view follows the running step. Steps that **failed** stay marked: their nets are outlined dashed in red until the next run starts or another project is opened. After the run, the board therefore shows where the problems are. The title of a failed step is shown in red.
 
 | Control | Effect |
 |---------|--------|

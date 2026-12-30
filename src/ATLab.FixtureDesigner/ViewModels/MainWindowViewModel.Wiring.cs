@@ -114,20 +114,24 @@ public partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// Connections to a terminal that was renamed follow it: a terminal that is gone is replaced by the one now in its place,
-    /// e.g. 1, 2 typed over as A, K. Those to terminals without a replacement stay and are reported by the checks.
+    /// Connections to a terminal that was renamed follow it: with as many terminals as before, one that is gone is
+    /// replaced by a new one in its place, e.g. 1, 2 typed over as A, K. Those to a removed terminal stay and are reported
+    /// by the checks, so nothing moves to a terminal that was there before.
     /// </summary>
     private void RenameTerminals(FixtureComponent component)
     {
         var old = component.PreviousTerminals;
         var now = component.Terminals;
+        if (old.Count != now.Count)
+            return;
+
         [return: NotNullIfNotNull(nameof(end))]
         WireEndpoint? Renamed(WireEndpoint? end)
         {
             if (end?.Terminal is not { } terminal || terminal.Component != component || now.Contains(terminal.Terminal))
                 return end;
             var index = old.ToList().IndexOf(terminal.Terminal);
-            return index >= 0 && index < now.Count ? WireEndpoint.Of(component, now[index]) : end;
+            return index >= 0 && !old.Contains(now[index]) ? WireEndpoint.Of(component, now[index]) : end;
         }
 
         foreach (var probe in Probes)
@@ -266,9 +270,8 @@ public partial class MainWindowViewModel
                 return probes.TryGetValue(number, out var probe) ? WireEndpoint.Of(probe) : null;
             if (Pinout.FindFixturePin(end.Pin) is { } pin)
                 return WireEndpoint.Of(pin);
-            if (end.Component is { } designator && end.Terminal is { } terminal &&
-                Components.FirstOrDefault(c => string.Equals(c.Designator, designator, StringComparison.OrdinalIgnoreCase)) is { } component)
-                return WireEndpoint.Of(component, terminal);
+            if (end.Component is { } index && index >= 0 && index < Components.Count && end.Terminal is { } terminal)
+                return WireEndpoint.Of(Components[index], terminal);
             return null;
         }
 
@@ -282,11 +285,11 @@ public partial class MainWindowViewModel
         BuildPickerPoints();
     }
 
-    private static WireEnd ToFile(WireEndpoint? end) => new()
+    private WireEnd ToFile(WireEndpoint? end) => new()
     {
         Probe = end?.Probe?.Number,
         Pin = end?.Pin?.Pin,
-        Component = end?.Terminal?.Component.Designator,
+        Component = end?.Terminal is { } terminal ? Components.IndexOf(terminal.Component) : null,
         Terminal = end?.Terminal?.Terminal
     };
 

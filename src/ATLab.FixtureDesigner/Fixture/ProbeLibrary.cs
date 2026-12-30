@@ -1,13 +1,5 @@
-using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using ATLab.Pcb.Controls;
 using ATLab.Pcb.Fixture;
-using ATLab.Pcb.Kicad;
-using CommunityToolkit.Mvvm.ComponentModel;
 
 
 namespace ATLab.FixtureDesigner.Fixture;
@@ -18,57 +10,16 @@ namespace ATLab.FixtureDesigner.Fixture;
 /// </summary>
 public static class ProbeLibrary
 {
-    private static readonly string FilePath =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ATLab", "probe-library.json");
+    private static readonly TypeLibrary<ProbeType> Library =
+        new(TypeLibrary<ProbeType>.PathOf("probe-library.json"), t => t.Id, t => t.Copy(), Examples);
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-    };
-
-    /// <summary>The saved library, also if the user emptied it, or example types if none is saved yet.</summary>
-    public static List<ProbeType> Load()
-    {
-        try
-        {
-            if (File.Exists(FilePath) &&
-                JsonSerializer.Deserialize<List<ProbeType>>(File.ReadAllText(FilePath), JsonOptions) is { } types)
-                return types;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            // An unreadable library is replaced by the examples; the file stays as it is until the user saves
-        }
-
-        return Examples();
-    }
-
-    public static void Save(IEnumerable<ProbeType> types)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        var temp = FilePath + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(types.ToList(), JsonOptions));
-        File.Move(temp, FilePath, overwrite: true);
-    }
+    public static List<ProbeType> Load() => Library.Load();
 
     /// <summary>Adds or replaces a type (same ID) in the saved library.</summary>
-    public static void Store(ProbeType type)
-    {
-        var library = Load();
-        library.RemoveAll(t => t.Id == type.Id);
-        library.Add(type.Copy());
-        Save(library);
-    }
+    public static void Store(ProbeType type) => Library.Store(type);
 
     /// <summary>Deletes a type from the saved library. Fixtures keep their copies.</summary>
-    public static void Remove(string id)
-    {
-        var library = Load();
-        library.RemoveAll(t => t.Id == id);
-        Save(library);
-    }
+    public static void Remove(string id) => Library.Remove(id);
 
     /// <summary>
     /// Starting points for the usual pitches. The dimensions differ between manufacturers, so they are marked as

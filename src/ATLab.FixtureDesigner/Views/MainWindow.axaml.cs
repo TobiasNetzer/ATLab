@@ -21,6 +21,9 @@ public partial class MainWindow : ShadUI.Window
     /// <summary>Set once the user agreed to close with or without saving.</summary>
     private bool _closeConfirmed;
 
+    /// <summary>The question about unsaved changes is open; closing again does not ask a second time.</summary>
+    private bool _isAskingToClose;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -217,15 +220,32 @@ public partial class MainWindow : ShadUI.Window
     protected override async void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
-        if (_closeConfirmed || _viewModel is not { IsDirty: true })
+        if (_closeConfirmed)
+            return;
+        if (_isAskingToClose)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        // What is being typed counts as a change, too
+        CommitEdit(FocusManager?.GetFocusedElement() as TextBox);
+        if (_viewModel is not { IsDirty: true })
             return;
 
         e.Cancel = true;
-        if (await _viewModel.ConfirmDiscardAsync())
+        _isAskingToClose = true;
+        try
         {
-            _closeConfirmed = true;
-            Close();
+            _closeConfirmed = await _viewModel.ConfirmDiscardAsync();
         }
+        finally
+        {
+            _isAskingToClose = false;
+        }
+
+        if (_closeConfirmed)
+            Close();
     }
 
     /// <summary>A click on the probe that is already selected ends the picking for a wire, too.</summary>

@@ -17,7 +17,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace ATLab.Services;
 
 /// <summary>What a step is shown with on the board: role, adapter resource and net, in the color of the role.</summary>
-public sealed record BoardLegendItem(string Role, string Resource, string Net, Color Color)
+/// <param name="IsUnknownNet">The board has no net of this name, e.g. a mistyped one or one renamed in KiCad.</param>
+public sealed record BoardLegendItem(string Role, string Resource, string Net, Color Color, bool IsUnknownNet = false)
 {
     public IBrush Brush => new SolidColorBrush(Color);
     public bool HasNet => Net.Length > 0;
@@ -102,7 +103,6 @@ public partial class BoardService : ObservableObject
     private readonly ProjectModel _project;
     private readonly ILoggingService _loggingService;
     private readonly Dictionary<string, (DateTime Modified, BsdlDevice? Device)> _bsdlCache = new(StringComparer.OrdinalIgnoreCase);
-    private string _loadedPath = string.Empty;
     private int _loadVersion;
 
     public BoardService(ProjectModel project, ILoggingService loggingService, ISettingsService settingsService)
@@ -118,6 +118,7 @@ public partial class BoardService : ObservableObject
             else if (e.PropertyName == nameof(BoardLink.BoardHash))
                 UpdateChangeState();
         };
+        LocalizationService.Instance.PropertyChanged += (_, _) => LoadError = ErrorText(_loadException);
     }
 
     /// <summary>Raised after a board was loaded or removed, and when the nets of the pins change.</summary>
@@ -131,11 +132,17 @@ public partial class BoardService : ObservableObject
 
     [ObservableProperty] private bool _isLoading;
 
+    private Exception? _loadException;
+
     /// <summary>Why the board could not be loaded; empty if it was, or if the project has none.</summary>
     [ObservableProperty] private string _loadError = string.Empty;
 
     /// <summary>The board file is not the one the nets were assigned for (checksum differs).</summary>
     [ObservableProperty] private bool _isBoardChanged;
+
+    /// <summary>The net is not on the loaded board, so it cannot be shown.</summary>
+    public bool IsUnknownNet(string net) =>
+        net.Length > 0 && Board is { } board && !board.Nets.Contains(net, StringComparer.Ordinal);
 
     /// <summary>Pinout of the project's test hardware; null for hardware without one.</summary>
     public AdapterPinout? Pinout => AdapterPinout.Find(TestHardwareIdFormat.Format(_project.TargetTestHardwareId));
@@ -148,9 +155,9 @@ public partial class BoardService : ObservableObject
 
         if (string.IsNullOrWhiteSpace(path))
         {
-            _loadedPath = string.Empty;
             Board = null;
-            LoadError = string.Empty;
+            SetLoadError(null);
+            IsLoading = false;
             IsBoardChanged = false;
             Changed?.Invoke();
             return;
@@ -163,33 +170,26 @@ public partial class BoardService : ObservableObject
             if (version != _loadVersion)
                 return;
 
-            _loadedPath = path;
             Board = board;
-            LoadError = string.Empty;
+            SetLoadError(null);
 
-            // A newly selected board has no checksum yet: it is the reference from now on
+            // A newly selected board has no checksum yet: it is the reference from now on. The project may have been
+            // saved without it in the meantime, so this counts as a change
             if (string.IsNullOrEmpty(_project.Board.BoardHash))
-            {
-                using (_project.SuppressDirtyTracking())
-                    _project.Board.BoardHash = board.Hash;
-            }
+                _project.Board.BoardHash = board.Hash;
 
             UpdateChangeState();
             if (IsBoardChanged)
                 _loggingService.Warning(LocalizationService.Instance.GetString("Log_BoardChanged")
                     .Replace("{0}", Path.GetFileName(path)));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or KicadFormatException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or FormatException or KicadFormatException)
         {
             if (version != _loadVersion)
                 return;
 
             Board = null;
-            LoadError = ex is KicadFormatException { Error: KicadError.TooOld }
-                ? LocalizationService.Instance.GetString("Board_ErrorTooOld")
-                : ex is FileNotFoundException or DirectoryNotFoundException
-                    ? LocalizationService.Instance.GetString("Board_ErrorNotFound")
-                    : ex.Message;
+            SetLoadError(ex);
             IsBoardChanged = false;
             _loggingService.Warning($"{LocalizationService.Instance.GetString("Log_BoardNotLoaded")} {Path.GetFileName(path)}: {LoadError}");
         }
@@ -201,6 +201,20 @@ public partial class BoardService : ObservableObject
 
         Changed?.Invoke();
     }
+
+    private void SetLoadError(Exception? exception)
+    {
+        _loadException = exception;
+        LoadError = ErrorText(exception);
+    }
+
+    private static string ErrorText(Exception? exception) => exception switch
+    {
+        null => string.Empty,
+        KicadFormatException { Error: KicadError.TooOld } => LocalizationService.Instance.GetString("Board_ErrorTooOld"),
+        FileNotFoundException or DirectoryNotFoundException => LocalizationService.Instance.GetString("Board_ErrorNotFound"),
+        _ => exception.Message
+    };
 
     private void UpdateChangeState() =>
         IsBoardChanged = Board is not null && _project.Board.BoardHash.Length > 0 &&
@@ -248,14 +262,17 @@ public partial class BoardService : ObservableObject
 
             var pinNet = _project.Board.Find(pin.Pin);
             var net = pinNet?.Net ?? string.Empty;
-            legend.Add(new BoardLegendItem(role, pin.Resource, net.Length > 0 ? BoardTexts.ShortNet(net) : string.Empty, color));
+            legend.Add(new BoardLegendItem(role, pin.Resource, net.Length > 0 ? BoardTexts.ShortNet(net) : string.Empty, color, IsUnknownNet(net)));
 
             if (net.Length > 0 && nets.All(n => n.Net != net))
                 nets.Add(new NetHighlight(net, color));
 
+            // A probe wired to several pins of the step is one marker, in the color its net is drawn in
+            var netColor = nets.FirstOrDefault(n => n.Net == net)?.Color ?? color;
             foreach (var probe in pinNet?.Probes ?? [])
-                if (Board?.FindPad(Pad.PadKeyOf(probe.Reference, probe.Pad), new Point2(probe.X, probe.Y)) is { } pad)
-                    probes.Add(new StepProbeMarker(probe, pad, color));
+                if (probes.All(p => p.MarkerLabel != probe.Name) &&
+                    Board?.FindPad(Pad.PadKeyOf(probe.Reference, probe.Pad), new Point2(probe.X, probe.Y)) is { } pad)
+                    probes.Add(new StepProbeMarker(probe, pad, netColor));
         }
 
         // Measurement bus

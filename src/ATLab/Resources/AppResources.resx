@@ -1670,6 +1670,9 @@ The project stays open with its changes.</value>
   <data name="Board_LayerHoles" xml:space="preserve">
     <value>Holes</value>
   </data>
+  <data name="Board_UnknownNet" xml:space="preserve">
+    <value>not on the board</value>
+  </data>
   <data name="Board_NoNetAssigned" xml:space="preserve">
     <value>no net assigned</value>
   </data>
@@ -1749,7 +1752,7 @@ The project stays open with its changes.</value>
     <value>Fixture could not be imported</value>
   </data>
   <data name="BoardLink_NotAFixture" xml:space="preserve">
-    <value>The file is not a fixture of ATLab Fixture Designer, or it was saved by a newer version.</value>
+    <value>The file is not a fixture of ATLab Fixture Designer, or it was saved by another version.</value>
   </data>
   <data name="BoardLink_LabelsTitle" xml:space="preserve">
     <value>Channel labels</value>
@@ -1771,6 +1774,9 @@ The project stays open with its changes.</value>
   </data>
   <data name="BoardLink_AssignedOnly" xml:space="preserve">
     <value>Assigned only</value>
+  </data>
+  <data name="BoardLink_Unknown" xml:space="preserve">
+    <value>{0} not on the board</value>
   </data>
   <data name="BoardLink_Assigned" xml:space="preserve">
     <value>{0} of {1} pins with net</value>

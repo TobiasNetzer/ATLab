@@ -787,7 +787,7 @@ public sealed class BoardView : Control
             context.DrawGeometry(null, new Pen(SelectionBrush ?? Foreground, 3, lineJoin: PenLineJoin.Round), Polyline(highlight, view, false));
     }
 
-    /// <summary>Components outlined: their courtyard, or the area of their pads if they have none, and the reference.</summary>
+    /// <summary>Components outlined: their frame and the reference.</summary>
     private void DrawFootprintHighlights(DrawingContext context, Board board, Matrix view)
     {
         if (FootprintHighlights is not { Count: > 0 } highlights)
@@ -801,27 +801,12 @@ public sealed class BoardView : Control
 
             var brush = new SolidColorBrush(highlight.Color);
             var pen = new Pen(brush, 2.5);
-            Point labelAt;
-            if (footprint.HasCourtyard)
-            {
-                foreach (var (a, b) in footprint.CourtyardEdges)
-                    context.DrawLine(pen, ToScreenPoint(a, view), ToScreenPoint(b, view));
-                var bounds = footprint.CourtyardBounds;
-                labelAt = ToScreenPoint(new Point2(bounds.MinX, bounds.MinY), view);
-            }
-            else
-            {
-                var bounds = Bounds2.Of(footprint.Pads.Select(p => p.Position));
-                var corners = new[]
-                {
-                    new Point2(bounds.MinX - 0.5, bounds.MinY - 0.5), new Point2(bounds.MaxX + 0.5, bounds.MinY - 0.5),
-                    new Point2(bounds.MaxX + 0.5, bounds.MaxY + 0.5), new Point2(bounds.MinX - 0.5, bounds.MaxY + 0.5)
-                }.Select(c => ToScreenPoint(c, view)).ToArray();
-                for (var i = 0; i < 4; i++)
-                    context.DrawLine(pen, corners[i], corners[(i + 1) % 4]);
-                labelAt = corners[0];
-            }
+            var frame = footprint.Frame;
+            foreach (var (a, b) in frame)
+                context.DrawLine(pen, ToScreenPoint(a, view), ToScreenPoint(b, view));
 
+            var bounds = Bounds2.Of(frame.Count > 0 ? frame.SelectMany(e => new[] { e.A, e.B }) : [footprint.Position]);
+            var labelAt = ToScreenPoint(new Point2(bounds.MinX, bounds.MinY), view);
             var label = Text(footprint.Reference, brush, 12, FontWeight.Bold);
             context.DrawText(label, new Point(labelAt.X, labelAt.Y - label.Height - 2));
         }
