@@ -35,6 +35,10 @@ public class App : Application
     public override async void OnFrameworkInitializationCompleted()
     {
         QuestPDF.Settings.License = LicenseType.Community;
+        // Characters the report font lacks, e.g. Chinese ones, come from the system; one that is missing there too must not
+        // prevent the report
+        QuestPDF.Settings.UseSystemFonts = true;
+        QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
         
         var serviceCollection = new ServiceCollection();
 

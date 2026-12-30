@@ -33,7 +33,15 @@ public class TestReportComposer
 
     // Drawings of the board with the nets of the failed steps, if the project asks for them
     private readonly IReadOnlyList<ReportBoardView> _boardViews;
+
+    // Failed steps that could be drawn, more than _boardViews if there were too many
+    private readonly int _failedBoardSteps;
     private readonly IReadOnlyList<ReportScopeView> _scopeViews;
+
+    // More would not fit on the page together with the drawing
+    private const int MaxLegendItems = 20;
+    private const int MaxLegendTextLength = 60;
+    private const int MaxDetailLines = 10;
 
     // Simulated runs have no real test hardware to list in the report
     private readonly bool _isSimulation;
@@ -61,9 +69,10 @@ public class TestReportComposer
         LoadResource("ATLab.Assets.Fail.png");
 
     public TestReportComposer(List<TestStepViewModel> testResults, int failedExcludedSteps, TestInfo info, IHardwareInfo hardwareInfo, bool isSimulation, List<DeviceIdentification> deviceIdentification,
-        IReadOnlyList<ReportBoardView>? boardViews = null, IReadOnlyList<ReportScopeView>? scopeViews = null)
+        IReadOnlyList<ReportBoardView>? boardViews = null, int failedBoardSteps = 0, IReadOnlyList<ReportScopeView>? scopeViews = null)
     {
         _boardViews = boardViews ?? [];
+        _failedBoardSteps = failedBoardSteps;
         _scopeViews = scopeViews ?? [];
         _testResults = testResults;
         _failedExcludedSteps = failedExcludedSteps;
@@ -280,6 +289,16 @@ public class TestReportComposer
                 .Bold()
                 .FontColor(Colors.White);
 
+            if (_isSimulation)
+            {
+                col.Item()
+                    .PaddingTop(4)
+                    .AlignCenter()
+                    .Text(LocalizationService.Instance["ReportText_Simulation"])
+                    .SemiBold()
+                    .FontColor(Colors.Orange.Darken3);
+            }
+
             if (_failedExcludedSteps == 0)
                 return;
 
@@ -372,6 +391,18 @@ public class TestReportComposer
                     .Height(10)
                     .Image(row.IsPassed ? PassIcon : FailIcon)
                     .FitHeight();
+
+                // Why the step failed, e.g. a response check: the value alone can be within the limits
+                if (!row.IsPassed && row.ResultDetailLines.Count > 0)
+                {
+                    var lines = row.ResultDetailLines.Take(MaxDetailLines).ToList();
+                    if (row.ResultDetailLines.Count > lines.Count)
+                        lines.Add(string.Format(LocalizationService.Instance["ReportText_More"], row.ResultDetailLines.Count - lines.Count));
+
+                    table.Cell();
+                    table.Cell().ColumnSpan(5).PaddingHorizontal(4).PaddingBottom(4)
+                        .Text(string.Join("\n", lines)).FontSize(9).FontColor(Colors.Red.Darken2);
+                }
             }
         });
         
@@ -400,6 +431,10 @@ public class TestReportComposer
                 .FontColor(Colors.Black);
             col.Item().BorderBottom(2).BorderColor(Colors.Grey.Darken1);
 
+            if (_failedBoardSteps > _boardViews.Count)
+                col.Item().Text(string.Format(LocalizationService.Instance["ReportText_BoardViewsLimited"], _boardViews.Count, _failedBoardSteps))
+                    .FontSize(9).FontColor(Colors.Grey.Darken1);
+
             foreach (var view in _boardViews)
             {
                 col.Item().ShowEntire().Column(item =>
@@ -411,8 +446,10 @@ public class TestReportComposer
                     {
                         legend.Spacing(12);
                         legend.VerticalSpacing(3);
-                        foreach (var entry in view.Legend)
+                        foreach (var entry in view.Legend.Take(MaxLegendItems))
                         {
+                            var net = entry.Net.Length > 0 ? entry.Net : LocalizationService.Instance["Board_NoNetAssigned"];
+                            var resource = Shorten(entry.Resource, MaxLegendTextLength / 2);
                             legend.Item().Row(r =>
                             {
                                 r.ConstantItem(7).AlignMiddle().Height(7)
@@ -422,11 +459,13 @@ public class TestReportComposer
                                 {
                                     text.DefaultTextStyle(t => t.FontSize(9));
                                     text.Span($"{entry.Role} ").SemiBold();
-                                    text.Span($"{entry.Resource} ");
-                                    text.Span(entry.Net.Length > 0 ? entry.Net : LocalizationService.Instance["Board_NoNetAssigned"]);
+                                    text.Span($"{resource} ");
+                                    text.Span(Shorten(net, Math.Max(10, MaxLegendTextLength - entry.Role.Length - resource.Length)));
                                 });
                             });
                         }
+                        if (view.Legend.Count > MaxLegendItems)
+                            legend.Item().Text(string.Format(LocalizationService.Instance["ReportText_More"], view.Legend.Count - MaxLegendItems)).FontSize(9);
                         legend.Item().Text(LocalizationService.Instance[view.IsBottom ? "ReportLabel_BoardBottom" : "ReportLabel_BoardTop"])
                             .FontSize(9).FontColor(Colors.Grey.Darken1);
                     });
@@ -435,6 +474,8 @@ public class TestReportComposer
             }
         });
     }
+
+    private static string Shorten(string text, int length) => text.Length <= length ? text : text[..(length - 1)] + "…";
 
     /// <summary>The waveform of every scope step with its measurement and result.</summary>
     private void ComposeScopeViews(IContainer container)

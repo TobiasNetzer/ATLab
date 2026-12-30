@@ -131,6 +131,8 @@ public class PdfExportService : IPdfExportService
         var failedExcludedSteps = executed
             .Count(vm => vm.TestStep.IsExcludeFromExport && !vm.IsPassed);
 
+        var (boardViews, failedBoardSteps) = CreateBoardViews(stepList);
+
         var document = new TestReportDocument(
             stepList,
             failedExcludedSteps,
@@ -138,7 +140,8 @@ public class PdfExportService : IPdfExportService
             _hardwareInfo,
             _applicationState.IsSimulationMode,
             testEquipment.ToList(),
-            CreateBoardViews(stepList),
+            boardViews,
+            failedBoardSteps,
             CreateScopeViews(stepList));
 
         return document.GeneratePdf();
@@ -166,18 +169,26 @@ public class PdfExportService : IPdfExportService
         return views;
     }
 
-    /// <summary>Drawings of the failed steps on the board, if the project asks for them and has a board.</summary>
-    private List<ReportBoardView> CreateBoardViews(IEnumerable<TestStepViewModel> steps)
+    /// <summary>
+    /// Drawings of the failed steps on the board, if the project asks for them and has a board, and the number of steps
+    /// that could be drawn.
+    /// </summary>
+    private (List<ReportBoardView> Views, int StepCount) CreateBoardViews(IEnumerable<TestStepViewModel> steps)
     {
         if (!_projectModel.Settings.IsIncludeBoardViewInReport || _boardService.Board is not { } board)
-            return [];
+            return ([], 0);
 
         var views = new List<ReportBoardView>();
+        var stepCount = 0;
         // A step that failed in several executions shows the same nets: drawn once
         foreach (var step in steps.Where(s => !s.IsPassed).DistinctBy(s => s.TestStep.Id))
         {
             var highlight = _boardService.GetHighlight(step.TestStep);
             if (highlight.IsEmpty)
+                continue;
+
+            stepCount++;
+            if (views.Count == MaxBoardViews)
                 continue;
 
             var side = _projectModel.Settings.ReportBoardSide switch
@@ -193,10 +204,8 @@ public class PdfExportService : IPdfExportService
             var svg = BoardSvgRenderer.Render(board, side, highlight.Nets, highlight.Pads, highlight.Footprints, highlight.Probes,
                 _settingsService.Settings.IsBoardHighlightZones, style.Layers, style.Opacity, style.Stack, style.Colors);
             views.Add(new ReportBoardView(step.TestStep.Number, step.TestStep.Name, highlight.Legend, svg, side == BoardSide.Bottom));
-            if (views.Count == MaxBoardViews)
-                break;
         }
 
-        return views;
+        return (views, stepCount);
     }
 }

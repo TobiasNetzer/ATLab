@@ -122,6 +122,14 @@ public class TestExecutor : ITestExecutor
             return;
         }
 
+        // A run that executes nothing must not end as passed
+        if (startIndex >= 0 && startIndex < steps.Count && steps.Skip(startIndex).All(s => s.TestStep.IsIgnoreStep))
+        {
+            _loggingService.Error("No test steps to execute, all of them are set to 'Ignore Step'.");
+            OnTestCanceled();
+            return;
+        }
+
         if (startIndex >= steps.Count || startIndex < 0)
         {
             _loggingService.Error("Test step index out of range.");
@@ -524,12 +532,8 @@ public class TestExecutor : ITestExecutor
             return;
         }
 
-        var precision = _projectSettings.DisplayedDecimalPlaces;
-        var format = "0." + new string('#', precision);
-
-        step.Result = string.IsNullOrEmpty(step.TestStep.Unit)
-            ? Math.Round(value, precision).ToString(format, CultureInfo.CurrentCulture)
-            : UnitParser.Format(value, step.TestStep.Unit, precision);
+        step.Result = ResultFormatter.Format(value, step.TestStep.Unit, _projectSettings.DisplayedDecimalPlaces,
+            step.TestStep.LowerLimit, step.TestStep.UpperLimit);
         
         step.ResultNoFormatting = value.ToString("G15", CultureInfo.CurrentCulture);
 

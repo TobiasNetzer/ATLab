@@ -977,6 +977,15 @@
   <data name="ReportLabel_Pass" xml:space="preserve">
     <value>BESTANDEN</value>
   </data>
+  <data name="ReportText_Simulation" xml:space="preserve">
+    <value>Simulierter Lauf – die Werte wurden nicht an einem echten Prüfling gemessen.</value>
+  </data>
+  <data name="ReportText_More" xml:space="preserve">
+    <value>… und {0} weitere</value>
+  </data>
+  <data name="ReportText_BoardViewsLimited" xml:space="preserve">
+    <value>Gezeigt werden die ersten {0} von {1} fehlgeschlagenen Schritten.</value>
+  </data>
   <data name="ReportText_FailedStepExcluded" xml:space="preserve">
     <value>1 fehlgeschlagener Schritt ist in diesem Bericht nicht aufgeführt.</value>
   </data>

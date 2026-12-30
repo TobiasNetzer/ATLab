@@ -11,16 +11,16 @@ Registerkarte **Konfiguration** → **Projekteinstellungen** → **Testausführu
 3. **Immer** oder **Nur wenn bestanden** wählen.
 4. Optional **In Unterordner Pass / Fail sortieren** aktivieren.
 5. Beliebige von **Testdaten exportieren (CSV)**, **Ergebnisdatei für Auswertung exportieren (JSON)** und **Testbericht exportieren (PDF)** aktivieren.
-6. Für jedes aktivierte Format im Feld unter seiner Checkbox den **Ausgabeordner** festlegen. Formate können sich einen Ordner teilen. Der Ordner wird bei Bedarf angelegt.
+6. Für jedes aktivierte Format im Feld unter seiner Checkbox den **Ausgabeordner** festlegen. Formate können sich einen Ordner teilen. Der Ordner wird bei Bedarf angelegt. Ein relativer Pfad wie `Ergebnisse` beginnt beim Ordner der Projektdatei.
 7. Um die Ergebnisse aller Läufe an einem Ort zu sammeln, **Ergebnisse in Datenbank speichern (SQLite)** aktivieren und die Datenbankdatei auswählen (siehe [Ergebnisdatenbank](#ergebnisdatenbank)).
 
 ## Wann Dateien geschrieben werden
 
 Dateien werden am Ende eines mit **Testausführung starten** oder **Dauertest starten** (bei jedem Durchlauf) begonnenen Laufs geschrieben, wenn der Lauf mit **Test bestanden** oder **Test fehlgeschlagen** endet. Bei *Nur wenn bestanden* werden fehlgeschlagene Läufe nicht exportiert.
 
-Keine Dateien entstehen bei abgebrochenen Läufen, bei durch einen Ausführungsfehler beendeten Läufen, bei Läufen ab dem ausgewählten Schritt und bei Einzelschritt-Ausführungen.
+Keine Dateien entstehen bei Läufen, in denen kein Schritt ausgeführt wurde (alle auf **Schritt ignorieren** gesetzt), bei abgebrochenen Läufen, bei durch einen Ausführungsfehler beendeten Läufen, bei Läufen ab dem ausgewählten Schritt und bei Einzelschritt-Ausführungen.
 
-Jeder Export erzeugt eine Meldung im Ereignisprotokoll, z. B. `PDF exported to 'D:\Results\PB-2026001_2026-10-17_14-03-22.pdf'.` Hat ein aktiviertes Format keinen Ausgabeordner, wird es übersprungen und der Fehler *„No output path for the CSV export provided.“* (bzw. PDF / JSON) protokolliert; die anderen Formate werden trotzdem geschrieben. Das gilt auch, wenn ein Ordner nicht erreichbar ist, etwa weil eine Netzwerkfreigabe offline ist.
+Jeder Export erzeugt eine Meldung im Ereignisprotokoll, z. B. `PDF exported to 'D:\Results\PB-2026001_2026-10-17_14-03-22.pdf'.` Jedes Format wird für sich geschrieben, ein Problem bei einem betrifft die anderen also nicht. Hat ein aktiviertes Format keinen Ausgabeordner, wird es übersprungen und der Fehler *„No output path for the CSV export provided.“* (bzw. PDF / JSON) protokolliert; die anderen Formate werden trotzdem geschrieben. Das gilt auch, wenn ein Ordner nicht erreichbar ist, etwa weil eine Netzwerkfreigabe offline ist.
 
 Für die Datenbank gelten dieselben Regeln: Ein Lauf wird immer dann eingetragen, wenn für ihn auch Dateien geschrieben würden. Ist keine Datenbankdatei angegeben, wird der Fehler *„No file for the result database provided.“* protokolliert.
 
@@ -32,7 +32,11 @@ Für die Datenbank gelten dieselben Regeln: Ein Lauf wird immer dann eingetragen
 <Seriennummer>_<JJJJ-MM-TT>_<HH-mm-ss>.json
 ```
 
-Datum und Uhrzeit sind der Beginn des Laufs. Beispiel: `Prototype-001_2026-10-18_18-50-00.pdf`. Vermeiden Sie in Seriennummern Zeichen, die in Dateinamen nicht erlaubt sind (`\ / : * ? " < > |`).
+Datum und Uhrzeit sind der Beginn des Laufs. Beispiel: `Prototype-001_2026-10-18_18-50-00.pdf`.
+
+- Zeichen, die in Dateinamen nicht erlaubt sind (`\ / : * ? " < > |`), werden durch `_` ersetzt. In den Dateien selbst und in der Datenbank steht die Seriennummer wie eingegeben, nur ohne Leerzeichen am Anfang und Ende.
+- Beim Dauertest kommt die Nummer des Durchlaufs hinzu, z. B. `Prototype-001_2026-10-18_18-50-00_Loop3.pdf`.
+- Vorhandene Dateien werden nie überschrieben: Gibt es schon eine Datei mit demselben Namen, wird ` (2)` angehängt.
 
 ## Ordner
 
@@ -172,12 +176,12 @@ Inhalt:
 2. **Testinformationen** – Projektname, Bediener (Benutzername des Betriebssystems), Datum und Uhrzeit des Laufbeginns sowie Testdauer.
 3. **Prüfling (DUT)** – Seriennummer, Gerätename, Revision, Variante, Teilenummer (aus der [Registerkarte Dokumentation](13-documentation-tab.md#prüfling-dut)).
 4. **Zusätzliche Informationen** – nur wenn ausgefüllt.
-5. **Verwendete Prüfmittel**
+5. **Gesamtergebnis** – ein großes **BESTANDEN** (grün) oder **FEHLGESCHLAGEN** (rot). Sind fehlgeschlagene Schritte vom Export ausgeschlossen, nennt ein Hinweis darunter deren Anzahl. Läufe im Simulatormodus sind hier als simuliert gekennzeichnet.
+6. **Ergebnistabelle** – Schritt, Name, Untergrenze, Messwert, Obergrenze und ein Bestanden/Fehlgeschlagen-Symbol, gruppiert nach Modulen mit einer Überschriftszeile je Modul. Unter einem fehlgeschlagenen Schritt stehen seine zusätzlichen Meldungen, z. B. eine fehlgeschlagene Antwortprüfung.
+7. **Verwendete Prüfmittel**
    - *Test-Hardware*: Name, Seriennummer und Firmware-Version des Test Interface Adapters. Bei Läufen im Simulatormodus nicht enthalten.
    - *Prüfmittel*: jedes Gerät mit aktivierter Option **In Testbericht aufnehmen**, mit der Antwort auf seine **Identifikationsabfrage** (z. B. den `*IDN?`-String) oder `-`, wenn es nicht geantwortet hat.
-6. **Gesamtergebnis** – ein großes **BESTANDEN** (grün) oder **FEHLGESCHLAGEN** (rot). Sind fehlgeschlagene Schritte vom Export ausgeschlossen, nennt ein Hinweis darunter deren Anzahl.
-7. **Ergebnistabelle** – Schritt, Name, Untergrenze, Messwert, Obergrenze und ein Bestanden/Fehlgeschlagen-Symbol, gruppiert nach Modulen mit einer Überschriftszeile je Modul.
-8. **Fehlgeschlagene Schritte auf der Platine** – ein Bild der Platine für jeden fehlgeschlagenen Schritt (höchstens 20). Die Netze des Schritts sind in den Farben der [Platinenansicht](14-running-tests.md#platinenansicht) gezeichnet, darunter steht die Legende. Seite und Lagen werden unter [Platinenbilder im Bericht](06-configuration.md#platinenbilder-im-bericht) eingestellt. Dieser Abschnitt erscheint nur, wenn das Projekt eine Platine hat und die Option **Fehlgeschlagene Schritte auf der Platine zeigen** eingeschaltet ist (unter **Testbericht exportieren (PDF)** in den [Projekteinstellungen](06-configuration.md#projekteinstellungen)).
+8. **Fehlgeschlagene Schritte auf der Platine** – ein Bild der Platine für jeden fehlgeschlagenen Schritt (höchstens 10; gibt es mehr, steht das im Bericht). Die Netze des Schritts sind in den Farben der [Platinenansicht](14-running-tests.md#platinenansicht) gezeichnet, darunter steht die Legende. Seite und Lagen werden unter [Platinenbilder im Bericht](06-configuration.md#platinenbilder-im-bericht) eingestellt. Dieser Abschnitt erscheint nur, wenn das Projekt eine Platine hat und die Option **Fehlgeschlagene Schritte auf der Platine zeigen** eingeschaltet ist (unter **Testbericht exportieren (PDF)** in den [Projekteinstellungen](06-configuration.md#projekteinstellungen)).
 9. **Oszilloskop-Kurven** – die Kurve jedes ausgeführten [Oszilloskop](09-evaluation-sources.md#oszilloskop)-Schritts mit Messung und Ergebnis, dargestellt wie in der [Oszilloskop-Ansicht](14-running-tests.md#oszilloskop-ansicht): mit den Pegeln, bei einer Hüllkurve mit Band und den Punkten außerhalb. Der Abschnitt erscheint, wenn **Oszilloskop-Kurven einfügen** eingeschaltet ist (Standard, unter **Testbericht exportieren (PDF)** in den [Projekteinstellungen](06-configuration.md#projekteinstellungen)).
 10. **Fußzeile** – ATLab-Version und Seitenzahl.
 

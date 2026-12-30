@@ -93,7 +93,7 @@ Ein Schritt **besteht**, wenn `Untergrenze ≤ Messwert ≤ Obergrenze`. Messwer
 
 **Anzeige von Einheiten**
 
-Werte werden mit automatischem SI-Präfix angezeigt (`0.0013 A` → `1,3mA`). Setzen Sie die Einheit in geschweifte Klammern, z. B. `{°C}` oder `{rpm}`, wird die Präfixskalierung abgeschaltet und der Wert unverändert mit dem Einheitentext angezeigt.
+Werte werden mit automatischem SI-Präfix angezeigt (`0.0013 A` → `1,3mA`). Setzen Sie die Einheit in geschweifte Klammern, z. B. `{°C}` oder `{rpm}`, wird die Präfixskalierung abgeschaltet und der Wert ohne Präfix mit dem Einheitentext angezeigt.
 
 **Variablen in Grenzwerten**
 

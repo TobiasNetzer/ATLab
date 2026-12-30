@@ -7,13 +7,15 @@ using System.Threading.Tasks;
 using ATLab.Enums;
 using ATLab.Interfaces;
 using ATLab.Models;
+using ATLab.Records;
 using ATLab.ViewModels;
 
 namespace ATLab.Services;
 
 /// <summary>
 /// Exports CSV, PDF and JSON files after a run according to the project settings, named after serial number and start
-/// time, and adds the run to the result database.
+/// time, and adds the run to the result database. Each format is written on its own: a problem with one of them does not
+/// affect the others.
 /// </summary>
 public class TestResultExportService : ITestResultExportService
 {
@@ -56,7 +58,10 @@ public class TestResultExportService : ITestResultExportService
         try
         {
             var timestamp = testInfo.StartTime.ToString("yyyy-MM-dd_HH-mm-ss");
-            var filename = $"{testInfo.SerialNumber}_{timestamp}";
+            var filename = $"{ToFileName(testInfo.SerialNumber)}_{timestamp}";
+            // The loops of a continuous run can start within the same second
+            if (testInfo.LoopIndex is { } loop)
+                filename += $"_Loop{loop}";
             var stepList = steps.ToList();
 
             // Each format resolves its own folder, so a missing path only skips that format
@@ -70,6 +75,8 @@ public class TestResultExportService : ITestResultExportService
                 ? GetFilePath(_settings.JsonOutputPath, "JSON", filename, testInfo)
                 : null;
 
+            (csvPath, pdfPath, jsonPath) = GetUnusedPaths(csvPath, pdfPath, jsonPath);
+
             if (csvPath != null)
                 await _csvExportService.ExportToPathAsync(stepList, csvPath);
 
@@ -77,9 +84,7 @@ public class TestResultExportService : ITestResultExportService
                 return;
 
             // Queried once for all formats: a device that is switched off delays the export by its timeout
-            var testEquipment = await _deviceIdentificationService.IdentifyReportDevicesAsync(
-                _projectModel.Devices,
-                CancellationToken.None);
+            var testEquipment = await IdentifyDevicesAsync();
 
             if (pdfPath != null)
                 await _pdfExportService.ExportToPathAsync(stepList, testInfo, testEquipment, pdfPath);
@@ -94,12 +99,65 @@ public class TestResultExportService : ITestResultExportService
 
             // One database for all runs, so there are no Pass/Fail subfolders
             if (_settings.IsExportDatabase)
-                await _databaseExportService.ExportAsync(result, _settings.DatabasePath);
+            {
+                if (TryGetAbsolutePath(_settings.DatabasePath, "database", out var databasePath))
+                    await _databaseExportService.ExportAsync(result, databasePath);
+            }
         }
         catch (Exception ex)
         {
             _loggingService.Error(ex.Message);
         }
+    }
+
+    private async Task<IReadOnlyList<DeviceIdentification>> IdentifyDevicesAsync()
+    {
+        try
+        {
+            return await _deviceIdentificationService.IdentifyReportDevicesAsync(_projectModel.Devices, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _loggingService.Error($"Could not identify the test equipment. {ex.Message}");
+            return _projectModel.Devices
+                .Where(d => d.IsIncludeInReport)
+                .Select(d => new DeviceIdentification(d.Name, null))
+                .ToList();
+        }
+    }
+
+    // The characters Windows does not allow, on every system: the files may end up on a network share
+    private static string ToFileName(string? serialNumber) =>
+        string.Concat((serialNumber ?? string.Empty).Select(c => char.IsControl(c) || "\\/:*?\"<>|".Contains(c) ? '_' : c));
+
+    /// <summary>Adds a number to the file names if one of the files exists, so no result is overwritten.</summary>
+    private static (string? Csv, string? Pdf, string? Json) GetUnusedPaths(string? csv, string? pdf, string? json)
+    {
+        var suffix = string.Empty;
+        for (var number = 2; Exists(csv, ".csv") || Exists(pdf, ".pdf") || Exists(json, ".json"); number++)
+            suffix = $" ({number})";
+
+        return (Add(csv), Add(pdf), Add(json));
+
+        bool Exists(string? path, string extension) => path != null && Path.Exists(path + suffix + extension);
+        string? Add(string? path) => path == null ? null : path + suffix;
+    }
+
+    /// <summary>A relative path starts at the folder of the project file. False (and an error) without a project file.</summary>
+    private bool TryGetAbsolutePath(string path, string format, out string absolutePath)
+    {
+        absolutePath = path;
+        if (string.IsNullOrWhiteSpace(path) || Path.IsPathRooted(path))
+            return true;
+
+        if (string.IsNullOrWhiteSpace(_projectModel.FilePath))
+        {
+            _loggingService.Error($"The path '{path}' for the {format} export is relative to the project file. Save the project first.");
+            return false;
+        }
+
+        absolutePath = new PathService(_projectModel.FilePath).ToAbsolute(path);
+        return true;
     }
 
     /// <summary>
@@ -113,6 +171,9 @@ public class TestResultExportService : ITestResultExportService
             _loggingService.Error($"No output path for the {format} export provided.");
             return null;
         }
+
+        if (!TryGetAbsolutePath(directory, format, out directory))
+            return null;
 
         // Folder names are fixed (not localized) so scripts and tools can rely on them
         if (_settings.IsSortResultsByVerdict)

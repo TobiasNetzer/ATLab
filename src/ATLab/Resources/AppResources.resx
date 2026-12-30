@@ -980,6 +980,15 @@
   <data name="ReportLabel_Pass" xml:space="preserve">
     <value>PASS</value>
   </data>
+  <data name="ReportText_Simulation" xml:space="preserve">
+    <value>Simulated run – the values were not measured on a real device.</value>
+  </data>
+  <data name="ReportText_More" xml:space="preserve">
+    <value>… and {0} more</value>
+  </data>
+  <data name="ReportText_BoardViewsLimited" xml:space="preserve">
+    <value>The first {0} of {1} failed steps are shown.</value>
+  </data>
   <data name="ReportText_FailedStepExcluded" xml:space="preserve">
     <value>1 failed step is excluded from this report.</value>
   </data>

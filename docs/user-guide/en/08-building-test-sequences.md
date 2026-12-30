@@ -93,7 +93,7 @@ A step **passes** when `Lower Limit ≤ measured value ≤ Upper Limit`. Value a
 
 **Display of units**
 
-Values are displayed with an automatic SI prefix (`0.0013 A` → `1,3mA`). If you put the unit in braces, e.g. `{°C}` or `{rpm}`, the prefix scaling is disabled and the value is shown as is with the unit text.
+Values are displayed with an automatic SI prefix (`0.0013 A` → `1,3mA`). If you put the unit in braces, e.g. `{°C}` or `{rpm}`, the prefix scaling is disabled and the value is shown with the unit text.
 
 **Variables in limits**
 

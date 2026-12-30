@@ -97,8 +97,6 @@ public class CsvExportService : ICsvExportService
         {
             _loggingService.Error(
                 $"Failed to export CSV to '{path}.csv'. {ex.Message}");
-
-            throw;
         }
     }
 

@@ -66,7 +66,8 @@ public partial class SerialNumberDialogService : ObservableObject, ISerialNumber
         _controlModuleService.SetButtonColor(1, ControlModuleColors.LED_MODE_OFF);
         _controlModuleService.SetUserResponseMode(false);
 
-        var serialNumber = _serialNumberEntryDialogViewModel.SerialNumber;
+        // Scanners can add spaces
+        var serialNumber = _serialNumberEntryDialogViewModel.SerialNumber.Trim();
         _serialNumberEntryDialogViewModel.SerialNumber = string.Empty;
 
         return result ? serialNumber : null;

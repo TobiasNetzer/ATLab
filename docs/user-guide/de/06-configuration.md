@@ -342,7 +342,7 @@ Groß-/Kleinschreibung wird beachtet.
 | Einstellung | Standard | Beschreibung |
 |-------------|----------|--------------|
 | **Standardtoleranz (%)** | 10 | Beim Eingeben eines Sollwerts werden Unter- und Obergrenze auf Sollwert −/+ diesen Prozentsatz gesetzt. |
-| **Angezeigte Nachkommastellen** | 3 | Anzahl der angezeigten Nachkommastellen bei Messwerten. Nachgestellte Nullen entfallen. |
+| **Angezeigte Nachkommastellen** | 3 | Anzahl der angezeigten Nachkommastellen bei Messwerten. Nachgestellte Nullen entfallen. Es werden mehr Stellen angezeigt, wenn das Runden täuschen würde: Ein Wert knapp außerhalb eines Grenzwerts erscheint nicht als der Grenzwert und ein kleiner Wert nicht als `0`. |
 
 ---
 

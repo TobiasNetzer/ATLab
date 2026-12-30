@@ -11,16 +11,16 @@ On the **Configuration** tab → **Project Settings** → **Test Execution Setti
 3. Choose **Always** or **Passed Only**.
 4. Optionally enable **Sort into Pass / Fail Subfolders**.
 5. Enable any of **Export Test Data (CSV)**, **Export Result File for Evaluation (JSON)** and **Export Test Report (PDF)**.
-6. For every enabled format, set its **output folder** in the field below its checkbox. Formats can share a folder. The folder is created if necessary.
+6. For every enabled format, set its **output folder** in the field below its checkbox. Formats can share a folder. The folder is created if necessary. A relative path such as `Results` starts at the folder of the project file.
 7. To collect the results of all runs in one place, enable **Add Results to Database (SQLite)** and select the database file (see [Result database](#result-database)).
 
 ## When files are written
 
 Files are written at the end of a run started with **Start test execution** or **Start continuous test execution** (every loop) when the run ends as **Test Passed** or **Test Failed**. With *Passed Only*, failed runs are not exported.
 
-No files are written for canceled runs, runs aborted by an execution error, runs started from the selected step, or single-step executions.
+No files are written for runs in which no step was executed (all set to **Ignore Step**), canceled runs, runs aborted by an execution error, runs started from the selected step, or single-step executions.
 
-Each export produces a message in the event log, e.g. `PDF exported to 'D:\Results\PB-2026001_2026-10-17_14-03-22.pdf'.` If an enabled format has no output folder, it is skipped and the error *"No output path for the CSV export provided."* (or PDF / JSON) is logged; the other formats are still written. The same applies if a folder cannot be accessed, e.g. because a network share is offline.
+Each export produces a message in the event log, e.g. `PDF exported to 'D:\Results\PB-2026001_2026-10-17_14-03-22.pdf'.` Each format is written on its own, so a problem with one of them does not affect the others. If an enabled format has no output folder, it is skipped and the error *"No output path for the CSV export provided."* (or PDF / JSON) is logged; the other formats are still written. The same applies if a folder cannot be accessed, e.g. because a network share is offline.
 
 The database follows the same rules: a run is added whenever files would be written for it. Without a database file, the error *"No file for the result database provided."* is logged.
 
@@ -32,7 +32,11 @@ The database follows the same rules: a run is added whenever files would be writ
 <SerialNumber>_<yyyy-MM-dd>_<HH-mm-ss>.json
 ```
 
-Date and time are the start of the run. Example: `Prototype-001_2026-10-18_18-50-00.pdf`. Avoid characters that are not allowed in file names (`\ / : * ? " < > |`) in serial numbers.
+Date and time are the start of the run. Example: `Prototype-001_2026-10-18_18-50-00.pdf`.
+
+- Characters that are not allowed in file names (`\ / : * ? " < > |`) are replaced by `_`. The files and the database themselves contain the serial number as entered, without spaces at the start and end.
+- Continuous execution adds the number of the loop, e.g. `Prototype-001_2026-10-18_18-50-00_Loop3.pdf`.
+- Existing files are never overwritten: if there already is a file with the same name, ` (2)` is added.
 
 ## Folders
 
@@ -172,12 +176,12 @@ Contents:
 2. **Test Information** – project name, operator (OS user name), date and time of the start of the run, and test duration.
 3. **Device Under Test** – serial number, device name, revision, variant, part number (from the [Documentation tab](13-documentation-tab.md#device-under-test)).
 4. **Additional Notes** – only if filled in.
-5. **Used Test Equipment**
+5. **Overall verdict** – a large **PASS** (green) or **FAIL** (red). If failed steps are excluded from export, a note below says how many are not shown. Runs in simulator mode are marked as simulated here.
+6. **Results table** – step, name, lower limit, measured value, upper limit and a pass/fail icon, grouped by module with a heading row per module. Below a failed step, its additional messages say why, e.g. a failed response check.
+7. **Used Test Equipment**
    - *Test Hardware*: name, serial number and firmware version of the Test Interface Adapter. Not shown for runs in simulator mode.
    - *Test Equipment*: every device with **Include in Test Report** enabled, with the answer to its **Identification Query** (e.g. the `*IDN?` string), or `-` if it did not answer.
-6. **Overall verdict** – a large **PASS** (green) or **FAIL** (red). If failed steps are excluded from export, a note below says how many are not shown.
-7. **Results table** – step, name, lower limit, measured value, upper limit and a pass/fail icon, grouped by module with a heading row per module.
-8. **Failed Steps on the Board** – a picture of the board for every failed step (at most 20). The nets of the step are drawn in the colors of the [board view](14-running-tests.md#board-view), with the legend below. Side and layers are set under [Board pictures in the report](06-configuration.md#board-pictures-in-the-report). This section only appears if the project has a board and **Show failed steps on the board** is enabled (under **Export Test Report (PDF)** in the [project settings](06-configuration.md#project-settings)).
+8. **Failed Steps on the Board** – a picture of the board for every failed step (at most 10; the report says if there are more). The nets of the step are drawn in the colors of the [board view](14-running-tests.md#board-view), with the legend below. Side and layers are set under [Board pictures in the report](06-configuration.md#board-pictures-in-the-report). This section only appears if the project has a board and **Show failed steps on the board** is enabled (under **Export Test Report (PDF)** in the [project settings](06-configuration.md#project-settings)).
 9. **Oscilloscope waveforms** – the waveform of every executed [Oscilloscope](09-evaluation-sources.md#oscilloscope) step with measurement and result, drawn like the [scope view](14-running-tests.md#scope-view): levels, and for an envelope the band and the points outside it. This section appears if **Include oscilloscope waveforms** is enabled (on by default, under **Export Test Report (PDF)** in the [project settings](06-configuration.md#project-settings)).
 10. **Footer** – ATLab version and page number.
 

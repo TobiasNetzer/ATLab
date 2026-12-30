@@ -52,7 +52,7 @@ public partial class SerialNumberEntryDialogViewModel : ViewModelBase, IDisposab
 
     partial void OnSerialNumberChanged(string value)
     {
-        IsOkEnabled = ValidateSerialNumber(value);
+        IsOkEnabled = ValidateSerialNumber(value.Trim());
     }
 
     [RelayCommand]
@@ -82,12 +82,12 @@ public partial class SerialNumberEntryDialogViewModel : ViewModelBase, IDisposab
 
         // StartsWith check
         if (!string.IsNullOrEmpty(_settings.SerialNumberValidationStartsWith) &&
-            !serial.StartsWith(_settings.SerialNumberValidationStartsWith))
+            !serial.StartsWith(_settings.SerialNumberValidationStartsWith, StringComparison.Ordinal))
             return false;
 
         // EndsWith check
         if (!string.IsNullOrEmpty(_settings.SerialNumberValidationEndsWith) &&
-            !serial.EndsWith(_settings.SerialNumberValidationEndsWith))
+            !serial.EndsWith(_settings.SerialNumberValidationEndsWith, StringComparison.Ordinal))
             return false;
 
         // Contains check

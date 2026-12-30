@@ -32,6 +32,10 @@ public class PathService
         if (string.IsNullOrWhiteSpace(filePath))
             return filePath;
 
+        // Typed as a relative path: it starts at the project folder, not at the folder ATLab was started in
+        if (!Path.IsPathRooted(filePath))
+            return filePath.Replace('\\', '/');
+
         var full = Path.GetFullPath(filePath);
 
         // Store relative paths with '/' so project files stay portable between Windows and Linux

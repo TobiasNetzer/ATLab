@@ -342,7 +342,7 @@ Checks are case-sensitive.
 | Setting | Default | Description |
 |---------|---------|-------------|
 | **Default Tolerance (%)** | 10 | When you enter a nominal value, the lower and upper limits are set to nominal −/+ this percentage. |
-| **Displayed Decimal Places** | 3 | Number of decimals shown for measured values. Trailing zeros are omitted. |
+| **Displayed Decimal Places** | 3 | Number of decimals shown for measured values. Trailing zeros are omitted. More decimals are shown where rounding would mislead: a value just outside a limit is not shown as the limit, and a small value not as `0`. |
 
 ---
 
