@@ -228,7 +228,7 @@ public class ScriptCommandResultRowViewModel
 
         Number = result.Number;
         Command = result.Command;
-        Response = FormatResponse(result.Response, displayMode);
+        Response = ResponseProcessor.Format(result.Response, displayMode);
         Value = result.CheckValue ?? string.Empty;
         Message = result.CheckMessage;
         IsPassed = result.IsCheckPassed;
@@ -251,19 +251,5 @@ public class ScriptCommandResultRowViewModel
         {
             Status = string.Empty;
         }
-    }
-
-    // Line endings and other control characters are made visible, they often decide whether a mask matches
-    private static string FormatResponse(byte[]? response, ResponseDisplayMode displayMode)
-    {
-        var text = ResponseProcessor.Format(response, displayMode);
-
-        if (displayMode != ResponseDisplayMode.ASCII)
-            return text;
-
-        return text
-            .Replace("\r", "\\r")
-            .Replace("\n", "\\n")
-            .Replace("\t", "\\t");
     }
 }

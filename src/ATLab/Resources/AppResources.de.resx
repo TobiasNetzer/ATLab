@@ -1428,6 +1428,9 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   <data name="Text_ScriptRunnerBlocked" xml:space="preserve">
     <value>Ein Test läuft. Das Skript kann wieder ausgeführt werden, wenn er beendet ist.</value>
   </data>
+  <data name="Text_ResponsePreviewTruncated" xml:space="preserve">
+    <value> … (erste {0} von {1} Bytes)</value>
+  </data>
   <data name="Text_ScriptRunStopped" xml:space="preserve">
     <value>Ausführung gestoppt.</value>
   </data>

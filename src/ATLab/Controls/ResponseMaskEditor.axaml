@@ -58,24 +58,26 @@
                 <CheckBox Content="{helpers:Localize Label_EnableCustomResponseProcessing}"
                           IsChecked="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.IsCustomMaskEnabled, Mode=TwoWay}"/>
                 
-                <StackPanel Spacing="10"
-                            IsEnabled="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.IsCustomMaskEnabled, Converter={StaticResource NullableBoolToBoolConverter}}">
+                <StackPanel Spacing="10">
                 
-                    <StackPanel Spacing="2">
+                    <StackPanel Spacing="2"
+                                IsEnabled="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.IsCustomMaskEnabled, Converter={StaticResource NullableBoolToBoolConverter}}">
                         <TextBlock Text="{helpers:Localize Label_Mask}"/>
                         <TextBox Text="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.Mask, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
                     </StackPanel>
                     
                     <StackPanel Orientation="Horizontal" Spacing="20">
 
-                        <StackPanel Spacing="2">
+                        <StackPanel Spacing="2"
+                                    IsEnabled="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.IsCustomMaskEnabled, Converter={StaticResource NullableBoolToBoolConverter}}">
                             <TextBlock Text="{helpers:Localize Label_Skip}"/>
                             <TextBox Text="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.SkipCharacters, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                      Width="100"
                                      HorizontalAlignment="Left"/>
                         </StackPanel>
 
-                        <StackPanel Spacing="2">
+                        <StackPanel Spacing="2"
+                                    IsEnabled="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.IsCustomMaskEnabled, Converter={StaticResource NullableBoolToBoolConverter}}">
                             <TextBlock Text="{helpers:Localize Label_Length}"/>
                             <TextBox Text="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.Length, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                      Width="100"/>
@@ -122,6 +124,7 @@
                         <TextBlock Text="{helpers:Localize Label_Result}"
                                    FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.FinalResult}"
+                                   TextWrapping="Wrap"
                                    IsVisible="{Binding $parent[controls:ResponseMaskEditor].ResponseMaskEditorVm?.FinalResult, Converter={StaticResource StringNotEmptyConverter}}"/>
                             
                     </StackPanel>

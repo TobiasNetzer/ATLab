@@ -259,7 +259,7 @@ public class TestStepRunner : ITestStepRunner
                 _statusService.Progress = 0;
             }
             
-            var mask = step.TestStep.IsCustomResponseMask ? step.TestStep.ResponseMask : null;
+            var mask = step.TestStep.ResponseMask;
 
             switch (step.TestStep.EvaluationSource)
             {

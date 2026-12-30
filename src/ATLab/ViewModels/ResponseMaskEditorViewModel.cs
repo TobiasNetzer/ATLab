@@ -102,12 +102,8 @@ public partial class ResponseMaskEditorViewModel : ViewModelBase
 
     partial void OnResponseDisplayModeChanged(ResponseDisplayMode value)
     {
-        if (_currentTestStep?.ResponseMask == null)
-            return;
-        
-        _currentTestStep.ResponseMask.ResponseDisplayMode = value;
-        _currentTestStep.ResponseMask.OriginalResponse = ResponseProcessor.Format(_currentTestStep.ResponseMask.RawOriginal, _currentTestStep.ResponseMask.ResponseDisplayMode);
-        _currentTestStep.ResponseMask.ProcessedInput = ResponseProcessor.Format(_currentTestStep.ResponseMask.RawProcessed, _currentTestStep.ResponseMask.ResponseDisplayMode);
+        if (_currentTestStep?.ResponseMask != null)
+            _currentTestStep.ResponseMask.ResponseDisplayMode = value;
     }
 
     private void UpdateStringProperties()

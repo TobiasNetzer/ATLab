@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using System.Text.Json.Serialization;
 using ATLab.Enums;
+using ATLab.Helpers;
 
 namespace ATLab.Models;
 
@@ -21,6 +22,11 @@ public partial class ResponseMask : ObservableObject
     [ObservableProperty] 
     private ResponseDisplayMode _responseDisplayMode = ResponseDisplayMode.ASCII;
 
+    /// <summary>False if the step uses the response as it is; stored as IsCustomResponseMask of the step.</summary>
+    [ObservableProperty]
+    [property: JsonIgnore]
+    private bool _isEnabled = true;
+
     [ObservableProperty]
     [property: JsonIgnore]
     private string _originalResponse = string.Empty;
@@ -29,6 +35,7 @@ public partial class ResponseMask : ObservableObject
     [property: JsonIgnore]
     private string _processedInput = string.Empty;
 
+    /// <summary>The value of the response, or why there is none.</summary>
     [ObservableProperty]
     [property: JsonIgnore]
     private string _result = string.Empty;
@@ -45,6 +52,13 @@ public partial class ResponseMask : ObservableObject
     {
         
     }
+
+    // The preview follows every change, also in the other selected steps
+    partial void OnMaskChanged(string value) => ResponseProcessor.UpdatePreview(this);
+    partial void OnLengthChanged(int value) => ResponseProcessor.UpdatePreview(this);
+    partial void OnSkipChanged(int value) => ResponseProcessor.UpdatePreview(this);
+    partial void OnIsEnabledChanged(bool value) => ResponseProcessor.UpdatePreview(this);
+    partial void OnResponseDisplayModeChanged(ResponseDisplayMode value) => ResponseProcessor.UpdateDisplayedData(this);
 
     /// <summary>Removes the last response from the editor's preview.</summary>
     public void ClearResponse()

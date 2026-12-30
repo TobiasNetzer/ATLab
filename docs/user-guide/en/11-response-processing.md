@@ -2,7 +2,7 @@
 
 Instruments and DUTs do not always answer with a bare number. A DMM might answer `+1.2001555E+01` (fine), but a DUT might send `ID:42;OK\r\n`, a binary frame, or a status register. **Response Processing** turns such raw answers into the single number that the step evaluates.
 
-The **Response Processing** panel is available for the evaluation sources **Script**, **Device Command**, **Interface Command**, **External Program** (with **Evaluate Output**), **File** and **User Input**.
+The **Response Processing** panel is available for the evaluation sources **Script**, **Device Command**, **Interface Command**, **Boundary Scan Bus**, **External Program** (with **Evaluate Output**), **File** and **User Input**.
 
 ## Without custom processing
 
@@ -31,20 +31,24 @@ After the step has run, the panel's **Received Sequence** area shows:
 
 - **Original:** the complete raw answer,
 - **Processed:** the part left after Skip/Length,
-- **Result:** the value passed on to limit evaluation.
+- **Result:** the value passed on to limit evaluation, or why there is none.
 
-Run the step with **Execute single step** (`F3`) while designing a mask to see these values immediately. Switch **Display Mode** to `HEX` for binary protocols. The area stays empty if the last run got no answer, e.g. after a timeout.
+The last answer is processed again whenever you change **Mask**, **Skip** or **Length**, so you can work on a mask without running the step again. The answer is also shown while custom processing is off. `ASCII` mode shows line endings and tabs as `\r`, `\n` and `\t`. Of long answers, only the first 1000 bytes are displayed; the whole answer is processed.
+
+To get an answer to work with, run the step with **Execute single step** (`F3`). Switch **Display Mode** to `HEX` for binary protocols. The area stays empty if the last run got no answer, e.g. after a timeout.
 
 ## Mask syntax
 
 A mask is a sequence of elements separated by spaces. Text always needs quotes, and the bytes of a sequence are written without spaces (`0xAA55`, not `0xAA 55`). Anything else makes the mask invalid.
+
+Inside the quotes, write `\r` and `\n` for line endings, `\t` for a tab, `\"` for a quote and `\\` for a backslash, e.g. `"OK\r\n"`.
 
 ### Match rules
 
 | Element | Matches | Example |
 |---------|---------|---------|
 | `"text"` | The text appears in the data | `"OK"` |
-| `0x…` | The byte sequence appears in the data | `0xAA55` |
+| `0x…` | The byte sequence appears in the data; two digits per byte | `0xAA55` |
 
 Several match rules must all be found. Text rules are searched **in the given order**, e.g. `"ID:" ";OK"` requires `ID:` followed later by `;OK`; the same applies among byte-sequence rules. (Text and byte rules are tracked separately, so the order between a text rule and a byte rule is not enforced.)
 
@@ -56,7 +60,7 @@ Characters such as `°` or `µ` are found in UTF-8 and in Latin-1 answers. In `A
 |---------|------------------------------------|-----------------------|
 | `{float}` | ASCII decimal number with optional fraction/exponent; `.` or `,` as decimal separator, no thousands separators | `3.274` → 3.274, `3,274` → 3.274 |
 | `{dec}` | ASCII integer | `42` → 42 |
-| `{hex}` | ASCII hexadecimal digits (up to 16) | `1F` → 31 |
+| `{hex}` | ASCII hexadecimal digits (up to 16), with or without a `0x` prefix | `1F` → 31 |
 | `{bin}` | ASCII binary digits (up to 64) | `1010` → 10 |
 | `{byte:N}` | the first *N* raw bytes (1–8) as an unsigned integer, big-endian (most significant byte first) | `0x01 0x2C` with `{byte:2}` → 300 |
 | `{byte:N,le}` | the first *N* raw bytes, little-endian (least significant byte first) | `0x2C 0x01` with `{byte:2,le}` → 300 |
@@ -71,7 +75,7 @@ A mask can contain only one numeric extraction. Where it reads depends on its po
 
 - **Extraction first** (no match rule before it, e.g. `{float}` or `{dec} "OK"`): the extraction works on the **complete processed part** (after Skip/Length).
 - **Extraction after a match rule** (e.g. `"U3=" {float}`): the extraction starts **directly after the text or byte sequence** found by the last match rule before it.
-  - Text extractions (`{float}`, `{dec}`, `{hex}`, `{bin}`) read only the number at that point; leading spaces are skipped, and everything after the number is ignored. `{hex}` also accepts a `0x` prefix. For `{hex}` and `{bin}`, no letter or digit may follow the number directly: `FAIL` is not read as `FA`, but causes an execution error.
+  - Text extractions (`{float}`, `{dec}`, `{hex}`, `{bin}`) read only the number at that point; leading spaces are skipped, and everything after the number is ignored. The number must not be cut off: if `.` or `,` and another digit follow it directly, as in `1,234.5` or `3,5,7` (or `4.2` with `{dec}`), an execution error is reported. For `{hex}` and `{bin}`, no letter or digit may follow the number directly: `FAIL` is not read as `FA`, but causes an execution error.
   - Binary extractions (`{byte:N}`, `{f32}`) read the bytes directly following the match.
 
 #### Reading a number after a label
@@ -111,7 +115,7 @@ The step reports an **execution error** (instead of a result) if
 - the answer is shorter than **Skip** + **Length** (with Length > 0), e.g. a truncated frame,
 - no data is left after **Skip**, or the answer is empty,
 - the numeric extraction fails, e.g. `{dec}` on `4.2`, or `{byte:2}` on a single byte,
-- the mask is invalid, e.g. text without quotes (`OK`), a missing closing quote, bytes with spaces (`0xAA 55`), two extractions or an unknown one such as `{foo}`.
+- the mask is invalid, e.g. text without quotes (`OK`), a missing closing quote, bytes with spaces (`0xAA 55`), an odd number of digits (`0x414`), two extractions, or an unknown extraction or option such as `{foo}` or `{dec:3}`.
 
 The error message names the cause, e.g. *Response too short: expected 5 bytes after skipping 2, but only 3 available*.
 

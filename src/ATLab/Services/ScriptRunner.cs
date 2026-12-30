@@ -65,7 +65,7 @@ public class ScriptRunner : IScriptRunner
         if (isEvaluated && (result.Value == null || result.Value.Length == 0))
             return OperationResult<T>.Failure("The device sent an empty response.");
 
-        if (mask == null && (result.Value == null || result.Value.Length == 0))
+        if (mask is not { IsEnabled: true } && (result.Value == null || result.Value.Length == 0))
             return OperationResult<T>.Success(default!);
 
         string processedValue;

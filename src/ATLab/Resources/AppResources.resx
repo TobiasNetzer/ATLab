@@ -1428,6 +1428,9 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="Text_ScriptRunnerBlocked" xml:space="preserve">
     <value>A test is running. The script can be run again when it has finished.</value>
   </data>
+  <data name="Text_ResponsePreviewTruncated" xml:space="preserve">
+    <value> … (first {0} of {1} bytes)</value>
+  </data>
   <data name="Text_ScriptRunStopped" xml:space="preserve">
     <value>Run stopped.</value>
   </data>

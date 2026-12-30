@@ -2,7 +2,7 @@
 
 Messgeräte und Prüflinge antworten nicht immer mit einer reinen Zahl. Ein Multimeter antwortet vielleicht `+1.2001555E+01` (in Ordnung), ein Prüfling sendet aber womöglich `ID:42;OK\r\n`, einen binären Rahmen oder ein Statusregister. Die **Antwortverarbeitung** macht aus solchen Rohantworten die eine Zahl, die der Schritt bewertet.
 
-Der Bereich **Antwortverarbeitung** steht für die Auswertungsquellen **Skript**, **Gerätebefehl**, **Schnittstellenbefehl**, **Externes Programm** (mit **Ausgabe auswerten**), **Datei** und **Benutzereingabe** zur Verfügung.
+Der Bereich **Antwortverarbeitung** steht für die Auswertungsquellen **Skript**, **Gerätebefehl**, **Schnittstellenbefehl**, **Boundary-Scan-Bus**, **Externes Programm** (mit **Ausgabe auswerten**), **Datei** und **Benutzereingabe** zur Verfügung.
 
 ## Ohne benutzerdefinierte Verarbeitung
 
@@ -31,20 +31,24 @@ Nach der Ausführung des Schritts zeigt der Bereich **Empfangene Sequenz**:
 
 - **Original:** die vollständige Rohantwort,
 - **Verarbeitet:** den nach Überspringen/Länge verbleibenden Teil,
-- **Ergebnis:** den an die Grenzwertbewertung übergebenen Wert.
+- **Ergebnis:** den an die Grenzwertbewertung übergebenen Wert oder den Grund, warum es keinen gibt.
 
-Führen Sie den Schritt beim Entwerfen einer Maske mit **Einzelschritt ausführen** (`F3`) aus, um diese Werte sofort zu sehen. Schalten Sie für binäre Protokolle den **Anzeigemodus** auf `HEX`. Kam bei der letzten Ausführung keine Antwort an, z. B. nach einem Timeout, bleibt der Bereich leer.
+Sobald Sie **Maske**, **Überspringen** oder **Länge** ändern, wird die letzte Antwort neu verarbeitet. Sie können also an einer Maske arbeiten, ohne den Schritt erneut auszuführen. Die Antwort wird auch bei ausgeschalteter benutzerdefinierter Verarbeitung angezeigt. Im Modus `ASCII` erscheinen Zeilenenden und Tabulatoren als `\r`, `\n` und `\t`. Von langen Antworten werden nur die ersten 1000 Bytes angezeigt, verarbeitet wird die ganze Antwort.
+
+Um eine Antwort zum Arbeiten zu erhalten, führen Sie den Schritt mit **Einzelschritt ausführen** (`F3`) aus. Schalten Sie für binäre Protokolle den **Anzeigemodus** auf `HEX`. Kam bei der letzten Ausführung keine Antwort an, z. B. nach einem Timeout, bleibt der Bereich leer.
 
 ## Maskensyntax
 
 Eine Maske ist eine Folge von Elementen, getrennt durch Leerzeichen. Text steht immer in Anführungszeichen, und die Bytes einer Folge werden ohne Leerzeichen geschrieben (`0xAA55`, nicht `0xAA 55`). Alles andere macht die Maske ungültig.
+
+Innerhalb der Anführungszeichen stehen `\r` und `\n` für Zeilenenden, `\t` für einen Tabulator, `\"` für ein Anführungszeichen und `\\` für einen Backslash, z. B. `"OK\r\n"`.
 
 ### Prüfregeln
 
 | Element | Trifft zu, wenn | Beispiel |
 |---------|-----------------|----------|
 | `"Text"` | der Text in den Daten vorkommt | `"OK"` |
-| `0x…` | die Bytefolge in den Daten vorkommt | `0xAA55` |
+| `0x…` | die Bytefolge in den Daten vorkommt; zwei Ziffern pro Byte | `0xAA55` |
 
 Alle Prüfregeln müssen gefunden werden. Textregeln werden **in der angegebenen Reihenfolge** gesucht, z. B. verlangt `"ID:" ";OK"` ein `ID:`, auf das später `;OK` folgt; dasselbe gilt für Bytefolgen untereinander. (Text- und Byteregeln werden getrennt verfolgt; die Reihenfolge zwischen einer Text- und einer Byteregel wird daher nicht geprüft.)
 
@@ -56,7 +60,7 @@ Zeichen wie `°` oder `µ` werden in UTF-8- und in Latin-1-Antworten gefunden. I
 |---------|-------------------------------------------|--------------------------|
 | `{float}` | ASCII-Dezimalzahl mit optionalen Nachkommastellen/Exponent; `.` oder `,` als Dezimaltrennzeichen, keine Tausendertrennzeichen | `3.274` → 3,274, `3,274` → 3,274 |
 | `{dec}` | ASCII-Ganzzahl | `42` → 42 |
-| `{hex}` | ASCII-Hexadezimalziffern (bis zu 16) | `1F` → 31 |
+| `{hex}` | ASCII-Hexadezimalziffern (bis zu 16), mit oder ohne Präfix `0x` | `1F` → 31 |
 | `{bin}` | ASCII-Binärziffern (bis zu 64) | `1010` → 10 |
 | `{byte:N}` | die ersten *N* Rohbytes (1–8) als vorzeichenlose Ganzzahl, Big-Endian (höchstwertiges Byte zuerst) | `0x01 0x2C` mit `{byte:2}` → 300 |
 | `{byte:N,le}` | die ersten *N* Rohbytes, Little-Endian (niederwertigstes Byte zuerst) | `0x2C 0x01` mit `{byte:2,le}` → 300 |
@@ -71,7 +75,7 @@ Eine Maske darf nur eine Zahlenextraktion enthalten. Wo sie liest, hängt von ih
 
 - **Extraktion zuerst** (keine Prüfregel davor, z. B. `{float}` oder `{dec} "OK"`): Die Extraktion arbeitet auf dem **gesamten verarbeiteten Teil** (nach Überspringen/Länge).
 - **Extraktion nach einer Prüfregel** (z. B. `"U3=" {float}`): Die Extraktion beginnt **direkt hinter dem Text bzw. der Bytefolge**, die die letzte Prüfregel davor gefunden hat.
-  - Textextraktionen (`{float}`, `{dec}`, `{hex}`, `{bin}`) lesen nur die Zahl an dieser Stelle; führende Leerzeichen werden übersprungen, alles nach der Zahl wird ignoriert. `{hex}` akzeptiert zusätzlich ein Präfix `0x`. Bei `{hex}` und `{bin}` darf direkt hinter der Zahl kein Buchstabe und keine Ziffer stehen: `FAIL` wird nicht als `FA` gelesen, sondern führt zu einem Ausführungsfehler.
+  - Textextraktionen (`{float}`, `{dec}`, `{hex}`, `{bin}`) lesen nur die Zahl an dieser Stelle; führende Leerzeichen werden übersprungen, alles nach der Zahl wird ignoriert. Die Zahl darf nicht abgeschnitten sein: Folgen direkt darauf `.` oder `,` und eine weitere Ziffer, etwa bei `1,234.5` oder `3,5,7` (oder bei `4.2` mit `{dec}`), wird ein Ausführungsfehler gemeldet. Bei `{hex}` und `{bin}` darf direkt hinter der Zahl kein Buchstabe und keine Ziffer stehen: `FAIL` wird nicht als `FA` gelesen, sondern führt zu einem Ausführungsfehler.
   - Binäre Extraktionen (`{byte:N}`, `{f32}`) lesen die Bytes direkt hinter der Fundstelle.
 
 #### Zahl hinter einer Bezeichnung lesen
@@ -111,7 +115,7 @@ Der Schritt meldet einen **Ausführungsfehler** (statt eines Ergebnisses), wenn
 - die Antwort kürzer ist als **Überspringen** + **Länge** (bei Länge > 0), z. B. bei einem abgeschnittenen Frame,
 - nach dem **Überspringen** keine Daten übrig bleiben oder die Antwort leer ist,
 - die Zahlenextraktion fehlschlägt, z. B. `{dec}` auf `4.2` oder `{byte:2}` auf ein einzelnes Byte,
-- die Maske ungültig ist, z. B. bei Text ohne Anführungszeichen (`OK`), fehlendem schließendem Anführungszeichen, Bytes mit Leerzeichen (`0xAA 55`), zwei Extraktionen oder einer unbekannten wie `{foo}`.
+- die Maske ungültig ist, z. B. bei Text ohne Anführungszeichen (`OK`), fehlendem schließendem Anführungszeichen, Bytes mit Leerzeichen (`0xAA 55`), einer ungeraden Anzahl von Ziffern (`0x414`), zwei Extraktionen oder einer unbekannten Extraktion oder Option wie `{foo}` oder `{dec:3}`.
 
 Die Fehlermeldung nennt die Ursache, z. B. *Response too short: expected 5 bytes after skipping 2, but only 3 available*.
 

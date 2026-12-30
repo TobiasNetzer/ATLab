@@ -213,6 +213,7 @@ public partial class TestStep : ObservableObject
 
     private void HookEvents()
     {
+        ResponseMask.IsEnabled = IsCustomResponseMask;
         ScriptVariables.CollectionChanged += ScriptVariables_CollectionChanged;
         MatrixState.PropertyChanged += Child_PropertyChanged;
         OnPass.PropertyChanged += Child_PropertyChanged;
@@ -263,7 +264,10 @@ public partial class TestStep : ObservableObject
     {
         if (oldValue != null) oldValue.PropertyChanged -= Child_PropertyChanged;
         newValue.PropertyChanged += Child_PropertyChanged;
+        newValue.IsEnabled = IsCustomResponseMask;
     }
+
+    partial void OnIsCustomResponseMaskChanged(bool value) => ResponseMask.IsEnabled = value;
 
     partial void OnBoundaryScanChanged(BoundaryScanStepConfig? oldValue, BoundaryScanStepConfig newValue)
     {

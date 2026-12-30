@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using ATLab.Enums;
+using ATLab.Services;
 
 namespace ATLab.Helpers;
 
@@ -23,26 +24,70 @@ public sealed class ResponseProcessingException : Exception
 public static class ResponseProcessor
 {
     /// <summary>
-    /// Returns the value text of the response. Without mask the response is used as ASCII text; the mask editor's
-    /// preview fields are updated on the way.
+    /// Returns the value text of the response. Without mask, or with one that is switched off, the response is used as
+    /// ASCII text. The mask keeps the response and its result for the editor's preview.
     /// </summary>
     public static string Process(byte[] input, ResponseMask? mask)
     {
         if (mask == null)
             return Encoding.ASCII.GetString(input);
-        
-        var resultString = "0";
-
-        mask.Result = "";
-        mask.ProcessedInput = "";
 
         mask.RawOriginal = input.ToArray();
-        mask.OriginalResponse = Format(mask.RawOriginal, mask.ResponseDisplayMode);
+        return ProcessOriginal(mask);
+    }
 
-        var processedInput = ApplySkipAndLength(input, mask.Skip, mask.Length);
+    /// <summary>Processes the last response again after the mask was changed, for the editor's preview.</summary>
+    public static void UpdatePreview(ResponseMask mask)
+    {
+        if (mask.RawOriginal == null)
+            return;
 
-        mask.RawProcessed = processedInput.ToArray();
-        mask.ProcessedInput = Format(mask.RawProcessed, mask.ResponseDisplayMode);
+        try
+        {
+            ProcessOriginal(mask);
+        }
+        catch (ResponseProcessingException)
+        {
+            // shown in the preview as its result
+        }
+    }
+
+    private static string ProcessOriginal(ResponseMask mask)
+    {
+        var input = mask.RawOriginal!;
+        mask.RawProcessed = mask.IsEnabled ? ApplySkipAndLength(input, mask.Skip, mask.Length) : input;
+        UpdateDisplayedData(mask);
+
+        if (!mask.IsEnabled)
+        {
+            var text = Encoding.ASCII.GetString(input);
+            mask.Result = NumberHelper.TryParseDecimal(text, out var number)
+                ? number.ToString(CultureInfo.InvariantCulture)
+                : "The response is not a number.";
+            return text;
+        }
+
+        try
+        {
+            return mask.Result = ApplyMask(input, mask.RawProcessed, mask);
+        }
+        catch (ResponseProcessingException ex)
+        {
+            mask.Result = ex.Message;
+            throw;
+        }
+    }
+
+    /// <summary>Shows the last response in the display mode of the mask.</summary>
+    public static void UpdateDisplayedData(ResponseMask mask)
+    {
+        mask.OriginalResponse = FormatPreview(mask.RawOriginal, mask.ResponseDisplayMode);
+        mask.ProcessedInput = FormatPreview(mask.RawProcessed, mask.ResponseDisplayMode);
+    }
+
+    private static string ApplyMask(byte[] input, byte[] processedInput, ResponseMask mask)
+    {
+        string resultString;
 
         var skip = Math.Max(mask.Skip, 0);
 
@@ -107,8 +152,8 @@ public static class ResponseProcessor
             var spec = parsed.NumericExtraction;
             var isBinary = spec.Type is NumericExtractionType.BYTE or NumericExtractionType.FLOAT32;
             var shownData = isBinary
-                ?Format(processedInput, ResponseDisplayMode.HEX)
-                : ascii.Trim();
+                ? FormatPreview(processedInput, ResponseDisplayMode.HEX)
+                : FormatPreview(Encoding.ASCII.GetBytes(ascii.Trim()), ResponseDisplayMode.ASCII);
 
             double? result;
 
@@ -141,10 +186,24 @@ public static class ResponseProcessor
             resultString = "1";
         }
 
-        mask.Result = resultString;
         return resultString;
     }
-    
+
+    private const int PreviewLength = 1000;
+
+    /// <summary>The start of the data, long responses would take up the whole panel.</summary>
+    private static string FormatPreview(byte[]? data, ResponseDisplayMode mode)
+    {
+        if (data == null || data.Length <= PreviewLength)
+            return Format(data, mode);
+
+        return Format(data[..PreviewLength], mode)
+               + string.Format(LocalizationService.Instance["Text_ResponsePreviewTruncated"], PreviewLength, data.Length);
+    }
+
+    /// <summary>
+    /// The data as text. Line endings are made visible, they often decide whether a mask matches.
+    /// </summary>
     public static string Format(byte[]? data, ResponseDisplayMode mode)
     {
         if (data == null)
@@ -152,7 +211,10 @@ public static class ResponseProcessor
 
         return mode switch
         {
-            ResponseDisplayMode.ASCII => Encoding.ASCII.GetString(data),
+            ResponseDisplayMode.ASCII => Encoding.ASCII.GetString(data)
+                .Replace("\r", "\\r")
+                .Replace("\n", "\\n")
+                .Replace("\t", "\\t"),
             ResponseDisplayMode.HEX   => BitConverter.ToString(data).Replace("-", " "),
             _ => throw new NotSupportedException()
         };
@@ -217,10 +279,11 @@ public static class ResponseProcessor
 
             case NumericExtractionType.HEX_ASCII:
             {
-                if (ascii.Length == 0)
-                    return null;
-                
-                if (ulong.TryParse(ascii, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hex))
+                var digits = ascii.Trim();
+                if (digits.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                    digits = digits[2..];
+
+                if (ulong.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var hex))
                     return hex;
 
                 return null;
@@ -268,8 +331,9 @@ public static class ResponseProcessor
         }
     }
 
-    private static readonly Regex FloatToken = new(@"^\s*([+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?)", RegexOptions.Compiled);
-    private static readonly Regex DecToken = new(@"^\s*([+-]?\d+)", RegexOptions.Compiled);
+    // Another separator and digit right after the number means only a part of it was read: "1,234.5" is not 1.234
+    private static readonly Regex FloatToken = new(@"^\s*((?>[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?))(?![.,]?\d)", RegexOptions.Compiled);
+    private static readonly Regex DecToken = new(@"^\s*((?>[+-]?\d+))(?![.,]\d)", RegexOptions.Compiled);
 
     // A letter or digit right after the number means it is none: "FAIL" is not 0xFA, "1029" is not binary 10
     private static readonly Regex HexToken = new(@"^\s*(?:0[xX])?([0-9A-Fa-f]+)(?![0-9A-Za-z])", RegexOptions.Compiled);
@@ -493,18 +557,37 @@ internal static class MaskParser
     private static string ParseQuotedString(string s, ref int i)
     {
         i++;
-        var start = i;
+        var literal = new StringBuilder();
 
         while (i < s.Length && s[i] != '"')
-            i++;
+        {
+            if (s[i] != '\\')
+            {
+                literal.Append(s[i++]);
+                continue;
+            }
+
+            if (i + 1 >= s.Length)
+                throw new FormatException("closing quote is missing");
+
+            literal.Append(s[i + 1] switch
+            {
+                'r' => '\r',
+                'n' => '\n',
+                't' => '\t',
+                '"' => '"',
+                '\\' => '\\',
+                _ => throw new FormatException($"unknown '\\{s[i + 1]}', a backslash is written as '\\\\'")
+            });
+            i += 2;
+        }
 
         if (i >= s.Length)
             throw new FormatException("closing quote is missing");
 
-        var literal = s.Substring(start, i - start);
         i++;
 
-        return literal.Length > 0 ? literal : throw new FormatException("text between the quotes is empty");
+        return literal.Length > 0 ? literal.ToString() : throw new FormatException("text between the quotes is empty");
     }
 
     private static byte[] ParseHexBytes(string s, ref int i)
@@ -521,7 +604,7 @@ internal static class MaskParser
             throw new FormatException("hexadecimal digits are missing after 0x");
 
         if (hex.Length % 2 != 0)
-            hex = "0" + hex;
+            throw new FormatException($"'0x{hex}' has an odd number of digits, every byte needs two");
 
         var bytes = new byte[hex.Length / 2];
 
@@ -560,6 +643,9 @@ internal static class MaskParser
         var options = colon < 0
             ? Array.Empty<string>()
             : content[(colon + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (colon >= 0 && name is ("hex" or "bin" or "dec" or "float"))
+            throw new FormatException($"'{name}' has no options");
 
         switch (name)
         {

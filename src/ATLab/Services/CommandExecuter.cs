@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using ATLab.Enums;
@@ -340,7 +341,7 @@ public class CommandExecutor : ICommandExecutor
         if (command.IsExpectResponse && command.IsEvaluate && (result.Value == null || result.Value.Length == 0))
             return OperationResult<T>.Failure("The device sent an empty response.");
 
-        if (mask == null && (result.Value == null || result.Value.Length == 0))
+        if (mask is not { IsEnabled: true } && (result.Value == null || result.Value.Length == 0))
             return OperationResult<T>.Success(default!);
 
         string processedValue;
@@ -400,7 +401,7 @@ public class CommandExecutor : ICommandExecutor
         }
 
         result.CheckValue = processedValue;
-        var received = mask.OriginalResponse.Trim();
+        var received = Encoding.ASCII.GetString(result.Response ?? []).Trim();
 
         if (!NumberHelper.TryParseDecimal(processedValue, out var value))
         {
