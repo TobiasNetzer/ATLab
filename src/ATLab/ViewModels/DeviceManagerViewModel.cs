@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.IO.Ports;
 using System.Linq;
@@ -11,9 +11,11 @@ using ATLab.Enums;
 using ATLab.Interfaces;
 using ATLab.Models;
 using ATLab.Services;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using NationalInstruments.Visa;
+using Ivi.Visa;
+using ResourceManager = NationalInstruments.Visa.ResourceManager;
 
 namespace ATLab.ViewModels;
 
@@ -68,14 +70,18 @@ public partial class DeviceManagerViewModel : ViewModelBase
     [ObservableProperty]
     private string? _selectedVisaResource;
     
+    // The number fields: an emptied field goes back to the device's value
     [ObservableProperty]
-    private string _framingTimeoutMsString = "100";
-    
-    [ObservableProperty]
-    private string _visaTimeoutMsString = "2000";
+    private decimal? _framingTimeoutMs;
 
     [ObservableProperty]
-    private string _tcpTimeoutMsString = "2000";
+    private decimal? _visaTimeoutMs;
+
+    [ObservableProperty]
+    private decimal? _tcpTimeoutMs;
+
+    [ObservableProperty]
+    private decimal? _tcpPort;
 
     public ObservableCollection<string> AvailableSerialPorts { get; } = new();
     public ObservableCollection<string> AvailableVisaResources { get; } = new();
@@ -91,8 +97,9 @@ public partial class DeviceManagerViewModel : ViewModelBase
     public List<Parity> AvailableParities { get; } =
         new(Enum.GetValues<Parity>());
 
+    // SerialPort does not support StopBits.None
     public List<StopBits> AvailableStopBits { get; } =
-        new(Enum.GetValues<StopBits>());
+        [StopBits.One, StopBits.OnePointFive, StopBits.Two];
 
     public List<Handshake> AvailableHandshakes { get; } =
         new(Enum.GetValues<Handshake>());
@@ -225,14 +232,24 @@ public partial class DeviceManagerViewModel : ViewModelBase
         if (_isLoadingInstrumentProfile || value == null || SelectedDevice is not { } device)
             return;
 
+        // The previous profile stays in use until a file is chosen
         if (value.IsFile)
-        {
-            device.InstrumentProfile = string.Empty;
             return;
-        }
 
-        device.InstrumentProfilePath = string.Empty;
         device.InstrumentProfile = value.ProfileId ?? string.Empty;
+        device.InstrumentProfilePath = string.Empty;
+    }
+
+    private void SelectedDevicePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not Device device
+            || e.PropertyName is not (nameof(Device.InstrumentProfile) or nameof(Device.InstrumentProfilePath)))
+            return;
+
+        // A chosen file replaces the profile of the list
+        if (e.PropertyName == nameof(Device.InstrumentProfilePath) && device.InstrumentProfilePath.Length > 0)
+            device.InstrumentProfile = string.Empty;
+
         LoadProbeChannels();
     }
 
@@ -246,7 +263,6 @@ public partial class DeviceManagerViewModel : ViewModelBase
         if (file == null)
             return;
 
-        device.InstrumentProfile = string.Empty;
         device.InstrumentProfilePath = file.Path.LocalPath;
         LoadInstrumentProfileOption();
     }
@@ -307,117 +323,122 @@ public partial class DeviceManagerViewModel : ViewModelBase
         });
     }
     
+    /// <summary>Reads the serial ports or VISA resources again, also whenever one of the lists is opened.</summary>
     [RelayCommand]
-    private void RefreshResources()
+    private async Task RefreshResources()
     {
         switch (SelectedDevice?.Type)
         {
-            case DeviceType.SERIAL: RefreshSerialPorts();
+            case DeviceType.SERIAL:
+                ShowResources(AvailableSerialPorts, SerialPort.GetPortNames().Distinct().OrderBy(p => p.Length).ThenBy(p => p));
                 break;
-            case DeviceType.VISA: RefreshVisaResources();
+            case DeviceType.VISA:
+                try
+                {
+                    // Searching the network can take a while
+                    ShowResources(AvailableVisaResources, await Task.Run(FindVisaResources));
+                }
+                catch (Exception ex)
+                {
+                    AvailableVisaResources.Clear();
+                    _loggingService.Error($"An unexpected error occurred while accessing VISA: {ex.Message}");
+                }
                 break;
-            case DeviceType.TCP_IP:
-                break;
-            case null:
-                break;
-            default:
-                throw new ArgumentOutOfRangeException();
         }
     }
 
-    private void RefreshSerialPorts()
+    private static List<string> FindVisaResources()
     {
-        AvailableSerialPorts.Clear();
-
-        foreach (var port in SerialPort.GetPortNames())
-            AvailableSerialPorts.Add(port);
-    }
-
-    private void RefreshVisaResources()
-    {
-        AvailableVisaResources.Clear();
-
+        using var rm = new ResourceManager();
         try
         {
-            using var rm = new ResourceManager();
-            foreach (var res in rm.Find("(USB|GPIB|ASRL|TCPIP)?*"))
-                AvailableVisaResources.Add(res);
+            return rm.Find("(USB|GPIB|ASRL|TCPIP)?*").ToList();
         }
-        catch (Exception ex)
+        catch (NativeVisaException ex) when (ex.ErrorCode == NativeErrorCode.ResourceNotFound)
         {
-            _loggingService.Error($"An unexpected error occurred while accessing VISA: {ex.Message}");
+            // VISA reports an empty search result as an error
+            return [];
         }
     }
-    
-    partial void OnSelectedDeviceChanged(Device? value)
+
+    private static void ShowResources(ObservableCollection<string> list, IEnumerable<string> found)
     {
-        if (value == null)
+        var resources = found.ToList();
+        if (resources.SequenceEqual(list))
             return;
-        
+
+        list.Clear();
+        foreach (var resource in resources)
+            list.Add(resource);
+    }
+
+    partial void OnSelectedDeviceChanged(Device? oldValue, Device? newValue)
+    {
+        if (oldValue != null)
+            oldValue.PropertyChanged -= SelectedDevicePropertyChanged;
+
+        if (newValue == null)
+            return;
+
+        newValue.PropertyChanged += SelectedDevicePropertyChanged;
         LoadInstrumentProfileOption();
-        FramingTimeoutMsString = SelectedDevice?.Configuration.FramingTimeoutMs.ToString(CultureInfo.CurrentCulture) ?? "";
-        VisaTimeoutMsString = SelectedDevice?.Configuration.VisaTimeoutMs.ToString(CultureInfo.CurrentCulture) ?? "";
-        TcpTimeoutMsString = SelectedDevice?.Configuration.TcpTimeoutMs.ToString(CultureInfo.CurrentCulture) ?? "";
+        ShowNumbers();
     }
 
-    partial void OnFramingTimeoutMsStringChanged(string? oldValue, string newValue)
+    private void ShowNumbers()
     {
-        if (oldValue == newValue)
+        if (SelectedDevice?.Configuration is not { } configuration)
             return;
 
-        if (SelectedDevice == null)
-            return;
-        
-        if (string.IsNullOrWhiteSpace(newValue))
-            return;
-        
-        SelectedDevice.Configuration.FramingTimeoutMs = (int) double.Parse(newValue, CultureInfo.InvariantCulture);
+        FramingTimeoutMs = configuration.FramingTimeoutMs;
+        VisaTimeoutMs = configuration.VisaTimeoutMs;
+        TcpTimeoutMs = configuration.TcpTimeoutMs;
+        TcpPort = configuration.TcpPort;
     }
 
-    partial void OnVisaTimeoutMsStringChanged(string? oldValue, string newValue)
+    partial void OnFramingTimeoutMsChanged(decimal? value) => StoreNumber(value, (c, number) => c.FramingTimeoutMs = number);
+
+    partial void OnVisaTimeoutMsChanged(decimal? value) => StoreNumber(value, (c, number) => c.VisaTimeoutMs = number);
+
+    partial void OnTcpTimeoutMsChanged(decimal? value) => StoreNumber(value, (c, number) => c.TcpTimeoutMs = number);
+
+    partial void OnTcpPortChanged(decimal? value) => StoreNumber(value, (c, number) => c.TcpPort = number);
+
+    private void StoreNumber(decimal? value, Action<DeviceConfiguration, int> store)
     {
-        if (oldValue == newValue)
+        if (SelectedDevice is not { } device)
             return;
 
-        if (SelectedDevice == null)
-            return;
-        
-        if (string.IsNullOrWhiteSpace(newValue))
-            return;
-        
-        SelectedDevice.Configuration.VisaTimeoutMs = (int) double.Parse(newValue, CultureInfo.InvariantCulture);
+        if (value is { } number)
+            store(device.Configuration, (int)number);
+        else
+            Dispatcher.UIThread.Post(ShowNumbers); // after the field has written its empty value
     }
 
-    partial void OnTcpTimeoutMsStringChanged(string? oldValue, string newValue)
+    partial void OnSelectedSerialPortChanged(string? value)
     {
-        if (oldValue == newValue)
-            return;
-
-        if (SelectedDevice == null)
-            return;
-        
-        if (string.IsNullOrWhiteSpace(newValue))
-            return;
-        
-        SelectedDevice.Configuration.TcpTimeoutMs = (int) double.Parse(newValue, CultureInfo.InvariantCulture);
+        if (UseResource(value))
+            Dispatcher.UIThread.Post(() => SelectedSerialPort = null);
     }
 
-    partial void OnSelectedSerialPortChanged(string? oldValue, string? newValue)
+    partial void OnSelectedVisaResourceChanged(string? value)
     {
-        if (SelectedDevice is null)
-            return;
-
-        if (!string.IsNullOrWhiteSpace(newValue))
-            SelectedDevice.ResourceString = newValue;
+        if (UseResource(value))
+            Dispatcher.UIThread.Post(() => SelectedVisaResource = null);
     }
 
-    partial void OnSelectedVisaResourceChanged(string? oldValue, string? newValue)
+    /// <summary>
+    /// Takes over an entry picked from a list. The list is then cleared of its selection, so the same entry can be
+    /// picked again, e.g. for another device.
+    /// </summary>
+    private bool UseResource(string? resource)
     {
-        if (SelectedDevice is null)
-            return;
+        if (string.IsNullOrWhiteSpace(resource))
+            return false;
 
-        if (!string.IsNullOrWhiteSpace(newValue))
-            SelectedDevice.ResourceString = newValue;
+        if (SelectedDevice != null)
+            SelectedDevice.ResourceString = resource;
+        return true;
     }
 
     [RelayCommand]

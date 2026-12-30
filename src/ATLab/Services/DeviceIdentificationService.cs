@@ -41,7 +41,9 @@ public class DeviceIdentificationService : IDeviceIdentificationService
         if (result.Value == null || !result.IsSuccess)
             return null;
 
-        return Encoding.ASCII.GetString(result.Value);
+        // without the line ending of the answer
+        var identification = Encoding.ASCII.GetString(result.Value).Trim();
+        return identification.Length > 0 ? identification : null;
     }
 
     public async Task<IReadOnlyList<DeviceIdentification>> IdentifyReportDevicesAsync(

@@ -61,7 +61,7 @@ Steps refer to devices by an internal ID, so renaming a device does not break th
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| **Port** | – | COM port (Windows) or `/dev/tty…` (Linux). Use the refresh button to rescan. |
+| **Port** | – | COM port (Windows) or `/dev/tty…` (Linux). The list shows the ports found on this computer. |
 | **Baud Rate** | 115200 | |
 | **Data Bits** | 8 | |
 | **Parity** | None | |
@@ -93,7 +93,7 @@ Steps refer to devices by an internal ID, so renaming a device does not break th
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| **Resource** | – | VISA resource string, e.g. `USB0::0x1AB1::0x0588::DM3R123456::INSTR` or `TCPIP0::192.168.1.10::inst0::INSTR`. The refresh button lists all USB, GPIB, serial (ASRL) and TCPIP resources found by NI-VISA. |
+| **Resource** | – | VISA resource string, e.g. `USB0::0x1AB1::0x0588::DM3R123456::INSTR` or `TCPIP0::192.168.1.10::inst0::INSTR`. The list shows all USB, GPIB, serial (ASRL) and TCPIP resources found by NI-VISA. |
 | **Timeout (ms)** | 2000 | VISA I/O timeout. |
 | **Termination Character** | LF | Ends the responses that are read, and is appended to every command that does not already end with it. |
 
@@ -108,7 +108,7 @@ Instruments of different makers use different commands. An instrument profile te
 | **None** | The device is no instrument (default). Script and Device Command steps can still use it. |
 | A built-in profile, e.g. **Rigol DM858 / DM858E (Multimeter)** | Commands for this instrument family, shipped with ATLab. The copy button next to it copies the profile into your profile folder, where you can adapt it. |
 | An own profile, e.g. **Rigol DM858 / DM858E (Multimeter, own)** | A profile from your profile folder. |
-| **Profile file** | A JSON file anywhere, e.g. on a network drive shared by several test stations. Pick it with the folder button. Files inside the project folder are stored relatively, so the project can be moved together with them. |
+| **Profile file** | A JSON file anywhere, e.g. on a network drive shared by several test stations. Pick it with the folder button; until then the previous profile stays in use. Files inside the project folder are stored relatively, so the project can be moved together with them. |
 
 Built-in profiles are in the `InstrumentProfiles` folder next to `ATLab.exe`, and every update replaces them. Your own profiles go in `%LOCALAPPDATA%\ATLab\InstrumentProfiles`; the folder button next to the list opens it. Every JSON file there is listed. If one has the same file name as a built-in profile, it replaces that profile for every device that uses it. The project stores only the file name, so on another PC the device uses the profile of the same name there. A name that PC does not have is listed as *not found*, and a file that cannot be read as *invalid*. Changes to a profile apply at the next step.
 
@@ -256,7 +256,7 @@ Placeholders in commands: `{channel}`, `{coupling}`, `{verticalScale}`, `{vertic
 
 ### Connection handling
 
-ATLab opens the connection to a device the first time a step needs it and keeps it open for the rest of the run, also while other steps talk to other devices. It reconnects when the device configuration has changed, and it releases all devices at the end of each test run. Two devices on the same port or resource share it: opening one closes the other.
+ATLab opens the connection to a device the first time a step needs it and keeps it open for the rest of the run, also while other steps talk to other devices. It reconnects when the device configuration has changed, and it releases all devices at the end of each test run. Two devices on the same port or resource share it: opening one closes the other. TCP/IP devices with the same address but different ports each keep their own connection.
 
 ---
 

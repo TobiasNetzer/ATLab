@@ -87,6 +87,7 @@
                                             
                                             <ComboBox
                                                 Width="40"
+                                                DropDownOpened="ResourceList_DropDownOpened"
                                                 ItemsSource="{Binding AvailableSerialPorts}"
                                                 SelectedItem="{Binding SelectedSerialPort}" />
 
@@ -104,6 +105,7 @@
                                             
                                             <ComboBox
                                                 Width="40"
+                                                DropDownOpened="ResourceList_DropDownOpened"
                                                 ItemsSource="{Binding AvailableVisaResources}"
                                                 SelectedItem="{Binding SelectedVisaResource}" />
 
@@ -200,7 +202,8 @@
                                                Maximum="10000"
                                                HorizontalAlignment="Left"
                                                FormatString="0"
-                                               Value="{Binding FramingTimeoutMsString}"/>
+                                               ParsingNumberStyle="Integer"
+                                               Value="{Binding FramingTimeoutMs}"/>
                             </StackPanel>
                             
                         </StackPanel>
@@ -216,7 +219,8 @@
                                                Maximum="10000"
                                                HorizontalAlignment="Left"
                                                FormatString="0"
-                                               Value="{Binding VisaTimeoutMsString}"/>
+                                               ParsingNumberStyle="Integer"
+                                               Value="{Binding VisaTimeoutMs}"/>
                             </StackPanel>
                             
                             <StackPanel Spacing="2"
@@ -239,7 +243,8 @@
                                                Maximum="65535"
                                                HorizontalAlignment="Left"
                                                FormatString="0"
-                                               Value="{Binding SelectedDevice?.Configuration.TcpPort}"/>
+                                               ParsingNumberStyle="Integer"
+                                               Value="{Binding TcpPort}"/>
                             </StackPanel>
                             
                             <StackPanel Spacing="2"
@@ -250,7 +255,8 @@
                                                Maximum="10000"
                                                HorizontalAlignment="Left"
                                                FormatString="0"
-                                               Value="{Binding TcpTimeoutMsString}"/>
+                                               ParsingNumberStyle="Integer"
+                                               Value="{Binding TcpTimeoutMs}"/>
                             </StackPanel>
                             
                             <StackPanel Spacing="2"
@@ -318,7 +324,7 @@
                                         <ContentControl Content="{LucideIconContent FolderOpen}"/>
                                     </shadui:ButtonAssist.Icon>
                                 </Button>
-                                <TextBox Text="{Binding SelectedDevice?.InstrumentProfilePath}"
+                                <TextBox Text="{Binding SelectedDevice?.InstrumentProfilePath, UpdateSourceTrigger=LostFocus}"
                                          ToolTip.Tip="{Binding SelectedDevice?.InstrumentProfilePath}"/>
                             </DockPanel>
                         </StackPanel>

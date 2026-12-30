@@ -61,7 +61,7 @@ Schritte verweisen über eine interne ID auf Geräte; Umbenennen eines Geräts s
 
 | Feld | Standard | Beschreibung |
 |------|----------|--------------|
-| **Port** | – | COM-Port (Windows) oder `/dev/tty…` (Linux). Mit der Aktualisieren-Schaltfläche neu suchen. |
+| **Port** | – | COM-Port (Windows) oder `/dev/tty…` (Linux). Die Liste zeigt die auf diesem Rechner gefundenen Ports. |
 | **Baudrate** | 115200 | |
 | **Datenbits** | 8 | |
 | **Parität** | None | |
@@ -93,7 +93,7 @@ Schritte verweisen über eine interne ID auf Geräte; Umbenennen eines Geräts s
 
 | Feld | Standard | Beschreibung |
 |------|----------|--------------|
-| **Ressource** | – | VISA-Ressourcenstring, z. B. `USB0::0x1AB1::0x0588::DM3R123456::INSTR` oder `TCPIP0::192.168.1.10::inst0::INSTR`. Die Aktualisieren-Schaltfläche listet alle von NI-VISA gefundenen USB-, GPIB-, seriellen (ASRL) und TCPIP-Ressourcen. |
+| **Ressource** | – | VISA-Ressourcenstring, z. B. `USB0::0x1AB1::0x0588::DM3R123456::INSTR` oder `TCPIP0::192.168.1.10::inst0::INSTR`. Die Liste zeigt alle von NI-VISA gefundenen USB-, GPIB-, seriellen (ASRL) und TCPIP-Ressourcen. |
 | **Timeout (ms)** | 2000 | VISA-I/O-Timeout. |
 | **Abschlusszeichen** | LF | Beendet gelesene Antworten und wird an jeden Befehl angehängt, der nicht schon damit endet. |
 
@@ -108,7 +108,7 @@ Messgeräte verschiedener Hersteller verstehen unterschiedliche Befehle. Ein Ger
 | **Keins** | Das Gerät ist kein Messgerät (Standard). Skript- und Gerätebefehl-Schritte können es trotzdem ansprechen. |
 | Ein mitgeliefertes Profil, z. B. **Rigol DM858 / DM858E (Multimeter)** | Befehle für diese Gerätefamilie, die ATLab mitbringt. Die Kopieren-Schaltfläche daneben legt eine Kopie in Ihrem Profilordner an, die Sie dort anpassen können. |
 | Ein eigenes Profil, z. B. **Rigol DM858 / DM858E (Multimeter, eigenes)** | Ein Profil aus Ihrem Profilordner. |
-| **Profildatei** | Eine JSON-Datei an beliebiger Stelle, etwa auf einem Netzlaufwerk, das sich mehrere Prüfplätze teilen. Sie wählen sie über die Ordner-Schaltfläche aus. Liegt die Datei im Projektordner, wird ihr Pfad relativ gespeichert, sodass sich das Projekt samt Datei verschieben lässt. |
+| **Profildatei** | Eine JSON-Datei an beliebiger Stelle, etwa auf einem Netzlaufwerk, das sich mehrere Prüfplätze teilen. Sie wählen sie über die Ordner-Schaltfläche aus; bis dahin gilt das bisherige Profil weiter. Liegt die Datei im Projektordner, wird ihr Pfad relativ gespeichert, sodass sich das Projekt samt Datei verschieben lässt. |
 
 Die mitgelieferten Profile liegen im Ordner `InstrumentProfiles` neben `ATLab.exe`; jedes Update ersetzt sie. Eigene Profile gehören nach `%LOCALAPPDATA%\ATLab\InstrumentProfiles`, den die Ordner-Schaltfläche neben der Liste öffnet. Jede JSON-Datei dort erscheint in der Liste. Trägt eine denselben Dateinamen wie ein mitgeliefertes Profil, ersetzt sie dieses für alle Geräte, die es verwenden. Das Projekt speichert nur den Dateinamen; auf einem anderen PC nutzt das Gerät also das dortige Profil gleichen Namens. Fehlt es dort, steht es als *nicht gefunden* in der Liste, eine unlesbare Datei als *fehlerhaft*. Änderungen an einem Profil gelten ab dem nächsten Schritt.
 
@@ -256,7 +256,7 @@ Platzhalter in Befehlen: `{channel}`, `{coupling}`, `{verticalScale}`, `{vertica
 
 ### Verbindungsverwaltung
 
-ATLab öffnet die Verbindung zu einem Gerät, sobald ein Schritt sie erstmals benötigt, und hält sie bis zum Ende des Laufs offen – auch wenn zwischendurch andere Geräte angesprochen werden. Neu verbunden wird nur, wenn sich die Gerätekonfiguration geändert hat. Am Ende jedes Testlaufs werden alle Geräte freigegeben. Teilen sich zwei Geräte denselben Port oder dieselbe Ressource, schließt das Öffnen des einen die Verbindung des anderen.
+ATLab öffnet die Verbindung zu einem Gerät, sobald ein Schritt sie erstmals benötigt, und hält sie bis zum Ende des Laufs offen – auch wenn zwischendurch andere Geräte angesprochen werden. Neu verbunden wird nur, wenn sich die Gerätekonfiguration geändert hat. Am Ende jedes Testlaufs werden alle Geräte freigegeben. Teilen sich zwei Geräte denselben Port oder dieselbe Ressource, schließt das Öffnen des einen die Verbindung des anderen. TCP/IP-Geräte mit gleicher Adresse, aber unterschiedlichen Ports behalten jeweils ihre eigene Verbindung.
 
 ---
 

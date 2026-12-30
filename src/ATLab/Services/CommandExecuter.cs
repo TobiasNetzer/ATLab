@@ -173,27 +173,32 @@ public class CommandExecutor : ICommandExecutor
     /// </summary>
     private async Task<OperationResult<ICommunication>> ConnectAsync(Device device)
     {
+        // Pasted addresses often have spaces or a line break around them
+        var resource = device.ResourceString.Trim();
+
         if (_connections.TryGetValue(device.Id, out var existing))
         {
             if (existing.Transport.IsConnected &&
                 existing.Type == device.Type &&
-                existing.Resource == device.ResourceString &&
+                existing.Resource == resource &&
                 existing.Config.Equals(device.Configuration))
                 return OperationResult<ICommunication>.Success(existing.Transport);
 
             await CloseAsync(device.Id, existing);
         }
 
-        // A port or resource can only be open once: another device entry on it gives it up
+        // A port or resource can only be open once: another device entry on it gives it up. Different TCP ports of
+        // one address are different resources.
         foreach (var (id, other) in _connections.Where(c => c.Value.Type == device.Type &&
-                                                           string.Equals(c.Value.Resource, device.ResourceString, StringComparison.OrdinalIgnoreCase)).ToList())
+                                                           string.Equals(c.Value.Resource, resource, StringComparison.OrdinalIgnoreCase) &&
+                                                           (device.Type != DeviceType.TCP_IP || c.Value.Config.TcpPort == device.Configuration.TcpPort)).ToList())
             await CloseAsync(id, other);
 
         var transport = device.Type switch
         {
-            DeviceType.SERIAL => _communicationFactory.CreateSerial(device.ResourceString, device.Configuration),
-            DeviceType.VISA   => _communicationFactory.CreateVisa(device.ResourceString, device.Configuration),
-            DeviceType.TCP_IP => _communicationFactory.CreateTcp(device.ResourceString, device.Configuration),
+            DeviceType.SERIAL => _communicationFactory.CreateSerial(resource, device.Configuration),
+            DeviceType.VISA   => _communicationFactory.CreateVisa(resource, device.Configuration),
+            DeviceType.TCP_IP => _communicationFactory.CreateTcp(resource, device.Configuration),
             _ => throw new NotSupportedException($"Device type {device.Type} is not supported.")
         };
 
@@ -204,7 +209,7 @@ public class CommandExecutor : ICommandExecutor
             return OperationResult<ICommunication>.Failure(connected.ErrorMessage);
         }
 
-        _connections[device.Id] = new Connection(transport, device.Type, device.ResourceString, device.Configuration.Clone());
+        _connections[device.Id] = new Connection(transport, device.Type, resource, device.Configuration.Clone());
         return OperationResult<ICommunication>.Success(transport);
     }
 
