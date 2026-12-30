@@ -106,6 +106,8 @@ Steps that refer to a missing matrix channel fail with *"Matrix Channel is not a
 
 Project files are human-readable, indented JSON. This makes them well suited to version control: changes to individual steps show up as small, readable diffs. Editing the file by hand is possible but not recommended; always keep a backup.
 
+Selections such as the evaluation source are stored by name (e.g. `"SCRIPT"`).
+
 The test steps are stored per module (`Modules` → `TestSteps`). Each module and each test step has a permanent internal ID. *Jump To* targets refer to the step ID, so jumps keep working when steps are moved or renumbered.
 
-The file contains a `FormatId`, which identifies it as an ATLab project file, a `FormatVersion` and the `TargetTestHardwareId` (the device ID in hexadecimal, e.g. `0xA101`, see [Target test hardware](#target-test-hardware)). Files without a valid `FormatId` or `TargetTestHardwareId` are rejected.
+The file contains a `FormatId`, which identifies it as an ATLab project file, a `FormatVersion` and the `TargetTestHardwareId` (the device ID in hexadecimal, e.g. `0xA101`, see [Target test hardware](#target-test-hardware)). Files without a valid `FormatId` or `TargetTestHardwareId` and files with a different `FormatVersion` are rejected.

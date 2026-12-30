@@ -307,7 +307,7 @@ Test steps use the chain configured on this tab, in the [Boundary Scan panel](08
 - **Steps without boundary scan let all chips run normally.** There is nothing to switch off. The probe stays connected between the steps.
 - The probe is connected at the **first** step that uses boundary scan, not at test start. The chain is checked against the project (number of chips, IDCODEs, instruction lengths) then, and again every time boundary scan is used after a step without it. If it does not match, for example because the wrong board is inserted, the step fails with the same message as the status line on this tab, e.g. *Boundary scan chain: Found 2 device(s), the project expects 3.*
 - **Every scan checks the chain.** If a chip loses its supply or the chain is interrupted while boundary scan is in use, the step fails with *The scan chain does not respond as expected* instead of reading wrong levels.
-- A connection opened on this tab is taken over by the test. The tab is locked until the test releases the probe.
+- **A connection opened on this tab is closed** when a test or a single step starts, so no chip stays in EXTEST. While the test uses the probe, the tab is locked.
 - An [External Program](09-evaluation-sources.md#external-program) step without boundary scan pins **releases the probe**, so a programming tool can use the same J-Link. The next step with boundary scan connects again.
 - The probe is also released when the run ends, when it is stopped (`Esc`) and when another project is opened.
 - **Execute single step** (`F3`) keeps the pins of the step driven, so you can measure on the board. Press **Stop** (`Esc`) to release them.

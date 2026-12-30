@@ -84,7 +84,7 @@ The file grows over time; you can delete it while ATLab is closed. Error message
 | *SCL is held low* | An I²C target stretches the clock (not supported), or SCL is shorted or has no pull-up. |
 | *SDA is held low before the start* | SDA is shorted to GND, has no pull-up, or a device is stuck in an interrupted transfer. Switch its supply off and on. |
 | *No ACK from 0x… for address …* | Wrong I²C address, device not powered, missing pull-ups on SCL/SDA, or SCL/SDA swapped in the bus setup. |
-| Programming tool cannot open the J-Link | The test still holds the probe. Remove the pins and the test mode in the **Boundary Scan** panel of the **External Program** step; without them the step releases the probe. After single steps, press **Stop**. Close the connection on the Boundary Scan tab. |
+| Programming tool cannot open the J-Link | The test still holds the probe. Remove the pins and the test mode in the **Boundary Scan** panel of the **External Program** step; without them the step releases the probe. After single steps, press **Stop**. |
 
 ## Results and reports
 

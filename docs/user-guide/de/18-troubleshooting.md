@@ -84,7 +84,7 @@ Die Datei wächst mit der Zeit; Sie können sie löschen, während ATLab geschlo
 | *SCL is held low* | Ein I²C-Baustein nutzt Clock-Stretching (nicht unterstützt) oder SCL ist kurzgeschlossen bzw. hat keinen Pull-up. |
 | *SDA is held low before the start* | SDA hat einen Kurzschluss nach GND oder keinen Pull-up, oder ein Baustein hängt in einer abgebrochenen Übertragung fest. Seine Versorgung aus- und wieder einschalten. |
 | *No ACK from 0x… for address …* | Falsche I²C-Adresse, Baustein ohne Versorgung, fehlende Pull-ups an SCL/SDA oder SCL/SDA in der Buseinrichtung vertauscht. |
-| Programmier-Software kann den J-Link nicht öffnen | Der Test belegt die Probe noch. Im Schritt **Externes Programm** die Pins und den Testmodus aus dem Bereich **Boundary Scan** entfernen; ohne sie gibt der Schritt die Probe frei. Nach Einzelschritten **Stopp** drücken. Eine Verbindung auf der Registerkarte Boundary Scan trennen. |
+| Programmier-Software kann den J-Link nicht öffnen | Der Test belegt die Probe noch. Im Schritt **Externes Programm** die Pins und den Testmodus aus dem Bereich **Boundary Scan** entfernen; ohne sie gibt der Schritt die Probe frei. Nach Einzelschritten **Stopp** drücken. |
 
 ## Ergebnisse und Berichte
 

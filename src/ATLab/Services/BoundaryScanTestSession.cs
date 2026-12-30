@@ -101,12 +101,28 @@ public class BoundaryScanTestSession : IBoundaryScanTestSession
         };
     }
 
+    public async Task BeginRunAsync()
+    {
+        await EndAsync();
+
+        await _lock.WaitAsync();
+        try
+        {
+            await CloseManualConnectionAsync();
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
     public async Task<OperationResult> PrepareStepAsync(TestStep step, CancellationToken token)
     {
         await _lock.WaitAsync(token);
         try
         {
             _plan = null;
+            await CloseManualConnectionAsync();
 
             if (!IsUsedBy(step))
             {
@@ -249,10 +265,6 @@ public class BoundaryScanTestSession : IBoundaryScanTestSession
 
         if (!_isConnected)
         {
-            // A connection opened in the Boundary Scan tab is taken over by the test
-            if (_boundaryScanService.IsConnected)
-                await _boundaryScanService.DisconnectAsync();
-
             var connected = await _boundaryScanService.ConnectAsync(
                 configuration.ProbeType,
                 configuration.ProbeSerialNumber,
@@ -302,6 +314,16 @@ public class BoundaryScanTestSession : IBoundaryScanTestSession
         _isConnected = false;
         _isOn = false;
         ActiveChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// Closes a connection opened in the Boundary Scan tab. It could hold chips in EXTEST while a step expects them to
+    /// run normally, or keep the probe from an external program.
+    /// </summary>
+    private async Task CloseManualConnectionAsync()
+    {
+        if (!_isConnected && _boundaryScanService.IsConnected)
+            await _boundaryScanService.DisconnectAsync();
     }
 
     /// <summary>

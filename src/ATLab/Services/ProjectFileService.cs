@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using ATLab.Interfaces;
@@ -11,7 +12,16 @@ namespace ATLab.Services;
 /// <summary>Reads and writes project files as JSON.</summary>
 public class ProjectFileService : IProjectFileService
 {
-    private readonly JsonSerializerOptions _options = new() { WriteIndented = true };
+    // Selections are stored by name: a number would mean something else as soon as a list changes
+    private readonly JsonSerializerOptions _options = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) }
+    };
+
+    /// <summary>The part of a project file that every version has.</summary>
+    private sealed record FileHeader(string? FormatId, int FormatVersion);
+
     private readonly SemaphoreSlim _semaphore = new(1, 1);
     private readonly ILoggingService _loggingService;
 
@@ -27,7 +37,7 @@ public class ProjectFileService : IProjectFileService
 
     private AtlabFileDto? Deserialize(string json)
     {
-        return JsonSerializer.Deserialize<AtlabFileDto>(json);
+        return JsonSerializer.Deserialize<AtlabFileDto>(json, _options);
     }
 
     public async Task SaveAsync(string path, AtlabFileDto dto)
@@ -64,18 +74,21 @@ public class ProjectFileService : IProjectFileService
         {
             var json = await File.ReadAllTextAsync(path);
 
-            var project = Deserialize(json);
+            // Checked first, the content of another version may not be readable at all
+            var header = JsonSerializer.Deserialize<FileHeader>(json);
 
-            if (project != null && project.FormatId != AtlabFileDto.CurrentFormatId)
+            if (header != null && header.FormatId != AtlabFileDto.CurrentFormatId)
             {
                 throw new NotSupportedException("The file is not an ATLab project file.");
             }
 
-            if (project != null && project.FormatVersion != AtlabFileDto.CurrentFormatVersion)
+            if (header != null && header.FormatVersion != AtlabFileDto.CurrentFormatVersion)
             {
                 throw new NotSupportedException(
-                    $"Unsupported project file format version {project.FormatVersion} (expected {AtlabFileDto.CurrentFormatVersion}).");
+                    $"Unsupported project file format version {header.FormatVersion} (expected {AtlabFileDto.CurrentFormatVersion}).");
             }
+
+            var project = Deserialize(json);
 
             if (project != null && !TestHardwareIdFormat.TryParse(project.TargetTestHardwareId, out _))
             {

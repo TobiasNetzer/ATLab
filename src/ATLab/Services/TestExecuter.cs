@@ -136,8 +136,8 @@ public class TestExecutor : ITestExecutor
 
         try
         {
-            // A run starts from the safe pin values, state left over from single steps is released
-            await _boundaryScanSession.EndAsync();
+            // A run starts with all chips running normally, whatever single steps or the Boundary Scan tab left behind
+            await _boundaryScanSession.BeginRunAsync();
 
             ResetRelayClearFlag();
             await EnsureRelayStatesClearedAsync();

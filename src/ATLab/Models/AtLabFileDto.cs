@@ -7,7 +7,7 @@ public class AtlabFileDto
 {
     // Only files of this version are read. Increase it when an older ATLab would lose or misread something new,
     // so that it refuses the file.
-    public const int CurrentFormatVersion = 4;
+    public const int CurrentFormatVersion = 5;
     public const string CurrentFormatId = "0xA71AB";
 
     public string? FormatId { get; init; }

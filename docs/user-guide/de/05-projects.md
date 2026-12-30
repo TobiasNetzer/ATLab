@@ -106,6 +106,8 @@ Schritte, die einen fehlenden Matrix-Kanal verwenden, schlagen bei der Ausführu
 
 Projektdateien sind lesbares, eingerücktes JSON. Damit eignen sie sich gut für die Versionsverwaltung: Änderungen an einzelnen Schritten erscheinen als kleine, lesbare Diffs. Bearbeiten von Hand ist möglich, aber nicht empfohlen; legen Sie immer eine Sicherung an.
 
+Auswahlwerte wie die Auswertungsquelle werden als Name gespeichert (z. B. `"SCRIPT"`).
+
 Die Testschritte werden je Modul gespeichert (`Modules` → `TestSteps`). Jedes Modul und jeder Testschritt hat eine dauerhafte interne ID. *Springe zu*-Ziele verweisen auf die Schritt-ID, sodass Sprünge auch nach Verschieben oder Umnummerieren von Schritten funktionieren.
 
-Die Datei enthält eine `FormatId`, die sie als ATLab-Projektdatei kennzeichnet, eine `FormatVersion` und die `TargetTestHardwareId` (die Geräte-ID hexadezimal, z. B. `0xA101`, siehe [Ziel-Test-Hardware](#ziel-test-hardware)). Dateien ohne gültige `FormatId` oder `TargetTestHardwareId` werden abgelehnt.
+Die Datei enthält eine `FormatId`, die sie als ATLab-Projektdatei kennzeichnet, eine `FormatVersion` und die `TargetTestHardwareId` (die Geräte-ID hexadezimal, z. B. `0xA101`, siehe [Ziel-Test-Hardware](#ziel-test-hardware)). Dateien ohne gültige `FormatId` oder `TargetTestHardwareId` sowie Dateien mit anderer `FormatVersion` werden abgelehnt.

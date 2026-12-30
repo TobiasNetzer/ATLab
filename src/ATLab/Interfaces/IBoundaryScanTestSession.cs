@@ -23,9 +23,15 @@ public interface IBoundaryScanTestSession
     event Action? ActiveChanged;
 
     /// <summary>
+    /// Called when a run starts: all chips run normally and the probe is free, whether single steps or the Boundary
+    /// Scan tab used them before.
+    /// </summary>
+    Task BeginRunAsync();
+
+    /// <summary>
     /// Runs before the relays of a step switch: checks its boundary scan set-up and releases the pins and chips it no
     /// longer needs. Pins driven to the same level by both steps are not interrupted. An External Program step
-    /// without boundary scan also gets the probe.
+    /// without boundary scan also gets the probe. A connection opened in the Boundary Scan tab is closed.
     /// </summary>
     Task<OperationResult> PrepareStepAsync(TestStep step, CancellationToken token);
 
