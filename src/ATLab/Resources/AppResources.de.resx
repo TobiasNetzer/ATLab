@@ -1488,6 +1488,18 @@ Wiedererkannte Bausteine behalten ihre Einstellungen. Alle anderen Bausteine wer
   <data name="Title_WrongTestHardware" xml:space="preserve">
     <value>Falsche Test-Hardware</value>
   </data>
+  <data name="Label_AssignEnteredText" xml:space="preserve">
+    <value>Text wie eingegeben zuweisen</value>
+  </data>
+  <data name="Text_InputEmpty" xml:space="preserve">
+    <value>Bitte geben Sie einen Text ein.</value>
+  </data>
+  <data name="Text_InputWrongFormat" xml:space="preserve">
+    <value>Diese Eingabe hat nicht das erwartete Format.</value>
+  </data>
+  <data name="Text_InputNoNumber" xml:space="preserve">
+    <value>Diese Eingabe ergibt keine Zahl.</value>
+  </data>
   <data name="Text_WrongTestHardware" xml:space="preserve">
     <value>Das Projekt '{0}' wurde für die Test-Hardware {1} entwickelt, angeschlossen ist aber {2}. Es kann nur mit dieser Test-Hardware oder ihrem Simulator geöffnet werden.</value>
   </data>

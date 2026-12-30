@@ -1488,6 +1488,18 @@ Devices that are found again keep their settings. All other devices are removed 
   <data name="Title_WrongTestHardware" xml:space="preserve">
     <value>Wrong Test Hardware</value>
   </data>
+  <data name="Label_AssignEnteredText" xml:space="preserve">
+    <value>Assign Text as Entered</value>
+  </data>
+  <data name="Text_InputEmpty" xml:space="preserve">
+    <value>Please enter a text.</value>
+  </data>
+  <data name="Text_InputWrongFormat" xml:space="preserve">
+    <value>This entry does not have the expected format.</value>
+  </data>
+  <data name="Text_InputNoNumber" xml:space="preserve">
+    <value>This entry does not give a number.</value>
+  </data>
   <data name="Text_WrongTestHardware" xml:space="preserve">
     <value>The project '{0}' was developed for the test hardware {1}, but {2} is connected. It can only be opened with that test hardware or its simulator.</value>
   </data>

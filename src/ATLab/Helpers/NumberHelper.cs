@@ -33,4 +33,8 @@ public static class NumberHelper
 
         return isValid && address is >= 0 and <= 0x7F;
     }
+
+    /// <summary>Text of a device or program for a message, cut off if it is long.</summary>
+    public static string Shorten(string text, int maxLength = 200) =>
+        text.Length <= maxLength ? text : $"{text[..maxLength]}… ({text.Length} characters)";
 }

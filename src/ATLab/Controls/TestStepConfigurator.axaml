@@ -295,6 +295,12 @@
                         
                     </Grid>
                     
+                    <CheckBox Content="{helpers:Localize Label_AssignEnteredText}"
+                              TabIndex="16"
+                              IsVisible="{Binding TestStepViewModel.TestStep.EvaluationSource, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=USER_INPUT, FallbackValue='False'}"
+                              IsEnabled="{Binding TestStepViewModel.TestStep.IsAssignResultToVariable, FallbackValue='False'}"
+                              IsChecked="{Binding TestStepViewModel.TestStep.IsAssignEnteredText, FallbackValue='False'}"/>
+                    
                     <Grid ColumnDefinitions="*,*">
                         
                         <StackPanel Grid.Column="0"

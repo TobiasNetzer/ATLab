@@ -514,11 +514,11 @@ public class TestExecutor : ITestExecutor
         // Nothing to evaluate; checked first, as negative infinity would also count as an overflow
         if (double.IsNegativeInfinity(value))
         {
-            step.Result = string.Empty;
+            step.Result = step.EnteredText ?? string.Empty;
             step.ResultNoFormatting = string.Empty;
             step.IsPassed = true;
             step.Deviation = string.Empty;
-            variable?.Value = string.Empty;
+            variable?.Value = step.EnteredText ?? string.Empty;
             return;
         }
 
@@ -528,7 +528,7 @@ public class TestExecutor : ITestExecutor
             step.ResultNoFormatting = "Overflow";
             step.IsPassed = false;
             step.Deviation = string.Empty;
-            variable?.Value = "Overflow";
+            variable?.Value = step.EnteredText ?? "Overflow";
             return;
         }
 
@@ -540,7 +540,11 @@ public class TestExecutor : ITestExecutor
         var evaluation = _evaluator.Evaluate(step.TestStep, value);
         step.Deviation = evaluation.Deviation is { } deviation ? $"{deviation:F2} %" : string.Empty;
         step.IsPassed = evaluation.IsValid && !step.IsResponseCheckFailed;
-        variable?.SetNumber(value);
+
+        if (step.EnteredText != null)
+            variable?.Value = step.EnteredText;
+        else
+            variable?.SetNumber(value);
     }
     
     // Called once the step has finished, also after repeats, so a step that repeats until a device answers only

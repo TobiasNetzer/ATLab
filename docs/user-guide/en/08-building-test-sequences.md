@@ -124,7 +124,7 @@ Click **Advanced Settings** to expand.
 | **Accent Color** | Colour of the stripe next to the step number. Use it to group steps visually. |
 | **Show Comment** | Before the step executes, the comment is shown in a dialog with **Continue** / **Cancel**. Cancel aborts the test. Use the image button next to it to add a picture (PNG, JPG, BMP, GIF, WEBP) to the dialog — e.g. a photo showing where to connect a probe. For *User Confirmation* and *User Input* steps the checkbox is disabled, because their dialog already shows the comment; the image is shown in that dialog. |
 | **Apply Expression** | Expression that converts the measured value before it is evaluated, e.g. a shunt voltage into a current. See [Apply Expression](#apply-expression). |
-| **Assign Result to Variable** | After execution, the measured value is written to the selected runtime variable. `Timeout`, `NACK`, `No signal`, `Pin mismatch` and `Overflow` are written as text; using such a variable in a calculation or limit stops the test (see [chapter 10](10-commands-variables-expressions.md#variables)). |
+| **Assign Result to Variable** | After execution, the measured value is written to the selected runtime variable. For a [User Input](09-evaluation-sources.md#user-input) step, **Assign Text as Entered** writes the entered text instead. `Timeout`, `NACK`, `No signal`, `Pin mismatch` and `Overflow` are written as text; using such a variable in a calculation or limit stops the test (see [chapter 10](10-commands-variables-expressions.md#variables)). |
 
 ### Apply Expression
 

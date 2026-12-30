@@ -82,7 +82,7 @@ public class ScriptRunner : IScriptRunner
         {
             return NumberHelper.TryParseDecimal(processedValue, out var number)
                 ? OperationResult<T>.Success((T)(object)number)
-                : OperationResult<T>.Failure($"Failed to convert result '{processedValue}' to a number.");
+                : OperationResult<T>.Failure($"Failed to convert result '{NumberHelper.Shorten(processedValue)}' to a number.");
         }
 
         try
@@ -93,7 +93,7 @@ public class ScriptRunner : IScriptRunner
         catch (Exception ex)
         {
             return OperationResult<T>.Failure(
-                $"Failed to convert result '{processedValue}': {ex.Message}");
+                $"Failed to convert result '{NumberHelper.Shorten(processedValue)}': {ex.Message}");
         }
     }
 

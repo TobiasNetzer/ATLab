@@ -14,6 +14,9 @@ namespace ATLab.Helpers;
 /// <summary>A response could not be processed with the configured mask, e.g. because it is too short.</summary>
 public sealed class ResponseProcessingException : Exception
 {
+    /// <summary>The mask itself is wrong, not the response.</summary>
+    public bool IsInvalidMask { get; init; }
+
     public ResponseProcessingException(string message) : base(message) { }
 }
 
@@ -111,7 +114,7 @@ public static class ResponseProcessor
         }
         catch (FormatException ex)
         {
-            throw new ResponseProcessingException($"Invalid mask '{mask.Mask}': {ex.Message}");
+            throw new ResponseProcessingException($"Invalid mask '{mask.Mask}': {ex.Message}") { IsInvalidMask = true };
         }
 
         var ascii = Encoding.ASCII.GetString(processedInput);

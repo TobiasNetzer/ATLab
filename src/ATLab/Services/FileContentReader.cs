@@ -24,8 +24,12 @@ public class FileContentReader : IFileContentReader
                 return OperationResult<byte[]>.Failure($"File not found: {path}");
             }
 
-            var content = await File.ReadAllBytesAsync(path, token);
-            return OperationResult<byte[]>.Success(content);
+            // Another program may still write to the file, e.g. a log
+            await using var file = new FileStream(path, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete, bufferSize: 4096, useAsync: true);
+            using var content = new MemoryStream();
+            await file.CopyToAsync(content, token);
+            return OperationResult<byte[]>.Success(content.ToArray());
         }
         catch (OperationCanceledException)
         {

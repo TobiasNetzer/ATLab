@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Threading.Tasks;
 using ATLab.Enums;
 using ATLab.Interfaces;
@@ -130,7 +131,8 @@ public partial class MessageBoxService : ObservableObject, IMessageBoxService
     public async Task<string?> ShowInputImageAsync(
         string title,
         string message,
-        string imagePath)
+        string imagePath,
+        Func<string, string?>? validate = null)
     {
         var result = await ShowImageDialogAsync(
             title,
@@ -138,7 +140,8 @@ public partial class MessageBoxService : ObservableObject, IMessageBoxService
             imagePath,
             string.Empty,
             false,
-            DialogFunction.USER_INPUT);
+            DialogFunction.USER_INPUT,
+            validate);
 
         return result ? _messageBoxViewModel.InputText : null;
     }
@@ -182,7 +185,8 @@ public partial class MessageBoxService : ObservableObject, IMessageBoxService
         string imagePath,
         string? resultText,
         bool isPassed,
-        DialogFunction dialogFunction)
+        DialogFunction dialogFunction,
+        Func<string, string?>? validate = null)
     {
         string okText;
         string cancelText;
@@ -208,15 +212,7 @@ public partial class MessageBoxService : ObservableObject, IMessageBoxService
                 return false;
         }
 
-        var bitmap = null as Bitmap;
-
-        if (!string.IsNullOrWhiteSpace(imagePath))
-        {
-            if (File.Exists(imagePath))
-                bitmap = new Bitmap(imagePath);
-            else
-                _loggingService.Error($"Image not found: {imagePath}");
-        }
+        var bitmap = LoadImage(imagePath);
 
         _controlModuleService.SetButtonColor(0, ControlModuleColors.LED_MODE_GREEN);
         _controlModuleService.SetButtonColor(1, ControlModuleColors.LED_MODE_RED);
@@ -230,18 +226,19 @@ public partial class MessageBoxService : ObservableObject, IMessageBoxService
             dialogFunction,
             bitmap,
             resultText,
-            isPassed);
+            isPassed,
+            validate);
 
         var tcs = new TaskCompletionSource<bool>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         IsDialogOpen = true;
 
+        // Not dismissible: a click next to the dialog would fail the board or cancel the test
         DialogManager
             .CreateDialog(_messageBoxViewModel)
             .WithMaxWidth(1000)
             .WithMinWidth(300)
-            .Dismissible()
             .WithSuccessCallback(() => tcs.TrySetResult(true))
             .WithCancelCallback(() => tcs.TrySetResult(false))
             .Show();
@@ -255,6 +252,29 @@ public partial class MessageBoxService : ObservableObject, IMessageBoxService
         _controlModuleService.SetUserResponseMode(false);
 
         return result;
+    }
+
+    // A picture that is missing or damaged is no reason to stop the test
+    private Bitmap? LoadImage(string imagePath)
+    {
+        if (string.IsNullOrWhiteSpace(imagePath))
+            return null;
+
+        if (!File.Exists(imagePath))
+        {
+            _loggingService.Error($"Image not found: {imagePath}");
+            return null;
+        }
+
+        try
+        {
+            return new Bitmap(imagePath);
+        }
+        catch (Exception ex)
+        {
+            _loggingService.Error($"Image cannot be shown: {imagePath}. {ex.Message}");
+            return null;
+        }
     }
 
     public async Task ShowMessageAsync(string title, string message)

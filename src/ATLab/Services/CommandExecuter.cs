@@ -359,7 +359,7 @@ public class CommandExecutor : ICommandExecutor
         {
             return NumberHelper.TryParseDecimal(processedValue, out var number)
                 ? OperationResult<T>.Success((T)(object)number)
-                : OperationResult<T>.Failure($"Failed to convert result '{processedValue}' to a number.");
+                : OperationResult<T>.Failure($"Failed to convert result '{NumberHelper.Shorten(processedValue)}' to a number.");
         }
 
         try
@@ -370,7 +370,7 @@ public class CommandExecutor : ICommandExecutor
         catch (Exception ex)
         {
             return OperationResult<T>.Failure(
-                $"Failed to convert result '{processedValue}': {ex.Message}");
+                $"Failed to convert result '{NumberHelper.Shorten(processedValue)}': {ex.Message}");
         }
     }
     
@@ -405,7 +405,7 @@ public class CommandExecutor : ICommandExecutor
 
         if (!NumberHelper.TryParseDecimal(processedValue, out var value))
         {
-            result.CheckMessage = $"received '{received}', result '{processedValue}' is not a number.";
+            result.CheckMessage = $"received '{received}', result '{NumberHelper.Shorten(processedValue)}' is not a number.";
             return;
         }
 

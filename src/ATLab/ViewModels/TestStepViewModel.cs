@@ -39,6 +39,12 @@ public partial class TestStepViewModel : ViewModelBase
 
     public bool HasResultDetails => ResultDetailLines.Count > 0;
 
+    /// <summary>Text the operator entered, if the step stores it in a variable; otherwise null.</summary>
+    public string? EnteredText { get; set; }
+
+    /// <summary>The step stores the entered text and has no response processing that gives a value to evaluate.</summary>
+    public bool IsTextOnly => EnteredText != null && !TestStep.ResponseMask.IsEnabled;
+
     /// <summary>Waveform of the last run of a scope step, shown in the scope view and the report.</summary>
     [ObservableProperty]
     private ScopeWaveform? _scopeCapture;
@@ -109,6 +115,7 @@ public partial class TestStepViewModel : ViewModelBase
     {
         Result = null;
         ResultNoFormatting = null;
+        EnteredText = null;
         Deviation = null;
         IsPassed  = false;
         IsExecuted = false;

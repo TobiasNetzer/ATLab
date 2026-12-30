@@ -7,7 +7,7 @@
              MinWidth="400">
     
     <Grid Margin="20"
-          RowDefinitions="Auto,20,Auto,Auto,Auto,Auto,20,Auto">
+          RowDefinitions="Auto,20,Auto,Auto,Auto,Auto,Auto,20,Auto">
         
         <TextBlock Grid.Row="0"
             Classes="Large"
@@ -56,7 +56,15 @@
                  helpers:FocusExtensions.FocusWhenVisible="True"
                  IsVisible="{Binding DialogFunction, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=PASSWORD_INPUT}"/>
 
-        <StackPanel Grid.Row="7"
+        <TextBlock Grid.Row="6"
+                   Text="{Binding InputError}"
+                   TextWrapping="Wrap"
+                   MaxWidth="1000"
+                   Foreground="{DynamicResource DestructiveColor}"
+                   IsVisible="{Binding InputError, Converter={StaticResource StringNotEmptyConverter}}"
+                   Margin="0 5 0 0"/>
+
+        <StackPanel Grid.Row="8"
                     HorizontalAlignment="Right"
                     Orientation="Horizontal"
                     Spacing="10"
@@ -72,7 +80,7 @@
             
         </StackPanel>
         
-        <StackPanel Grid.Row="7"
+        <StackPanel Grid.Row="8"
                     HorizontalAlignment="Right"
                     Orientation="Horizontal"
                     Spacing="10"
@@ -95,7 +103,7 @@
             
         </StackPanel>
         
-        <StackPanel Grid.Row="7"
+        <StackPanel Grid.Row="8"
                     HorizontalAlignment="Right"
                     Orientation="Horizontal"
                     Spacing="10"
@@ -118,7 +126,7 @@
             
         </StackPanel>
         
-        <StackPanel Grid.Row="7"
+        <StackPanel Grid.Row="8"
                     HorizontalAlignment="Right"
                     Orientation="Horizontal"
                     Spacing="10"
@@ -147,7 +155,7 @@
 
         </StackPanel>
 
-        <StackPanel Grid.Row="7"
+        <StackPanel Grid.Row="8"
                     HorizontalAlignment="Right"
                     Orientation="Horizontal"
                     Spacing="10"

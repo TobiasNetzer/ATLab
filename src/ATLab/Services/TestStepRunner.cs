@@ -64,7 +64,7 @@ public class TestStepRunner : ITestStepRunner
     
     /// <summary>
     /// Returns the measured value after the step's result expression. NegativeInfinity means the step has nothing to
-    /// evaluate and passes.
+    /// evaluate and passes: it has no source, or it only stores the entered text.
     /// </summary>
     public async Task<OperationResult<double>> ExecuteAsync(TestStepViewModel step, List<CustomVariable> runtimeVariables, CancellationToken token)
     {
@@ -86,10 +86,11 @@ public class TestStepRunner : ITestStepRunner
         if (!measured.IsSuccess)
             return measured;
 
-        // Only a step without evaluation has nothing to evaluate. From any other source, negative infinity is an answer that
+        // Only such a step has nothing to evaluate. From any other source, negative infinity is an answer that
         // must not pass as "nothing to evaluate"
         if (double.IsNegativeInfinity(measured.Value)
-            && step.TestStep.EvaluationSource != TestEvaluationSource.NONE)
+            && step.TestStep.EvaluationSource != TestEvaluationSource.NONE
+            && !step.IsTextOnly)
             return OperationResult<double>.Success(double.PositiveInfinity);
 
         return ApplyResultExpression(step, measured, runtimeVariables);
@@ -131,6 +132,34 @@ public class TestStepRunner : ITestStepRunner
         return Calculate(expression, [measuredValue, .. runtimeVariables]);
     }
 
+    /// <summary>
+    /// The value of an entry. A failure has a message for the operator, who can then correct the entry. Without
+    /// response processing, an entry that is stored as text has no value to evaluate.
+    /// </summary>
+    private static OperationResult<double> ParseUserInput(string input, ResponseMask? mask, bool isTextStored)
+    {
+        try
+        {
+            var processed = ResponseProcessor.Process(Encoding.UTF8.GetBytes(input), mask).Trim();
+
+            if (isTextStored && mask is not { IsEnabled: true })
+                return string.IsNullOrWhiteSpace(input)
+                    ? OperationResult<double>.Failure(LocalizationService.Instance["Text_InputEmpty"])
+                    : OperationResult<double>.Success(double.NegativeInfinity);
+
+            return NumberHelper.TryParseDecimal(processed, out var number)
+                ? OperationResult<double>.Success(number)
+                : OperationResult<double>.Failure(LocalizationService.Instance["Text_InputNoNumber"]);
+        }
+        catch (ResponseProcessingException ex)
+        {
+            // A wrong mask is a mistake in the test, no entry can correct it
+            return OperationResult<double>.Failure(ex.IsInvalidMask
+                ? ex.Message
+                : LocalizationService.Instance["Text_InputWrongFormat"]);
+        }
+    }
+
     private static OperationResult<double> Calculate(string expression, List<CustomVariable> variables)
     {
         if (string.IsNullOrWhiteSpace(expression))
@@ -147,6 +176,7 @@ public class TestStepRunner : ITestStepRunner
     private async Task<OperationResult<double>> MeasureAsync(TestStepViewModel step, List<CustomVariable> runtimeVariables, CancellationToken token)
     {
         step.ResultDetailLines = [];
+        step.EnteredText = null;
         step.IsResponseCheckFailed = false;
         step.IsResultDetailsLogged = true;
         step.ScopeCapture = null;
@@ -321,19 +351,26 @@ public class TestStepRunner : ITestStepRunner
                 {
                     var resolvedComment = CommandProcessor.CompileToString(step.TestStep.Comment, runtimeVariables);
 
+                    var isTextStored = step.TestStep is { IsAssignResultToVariable: true, IsAssignEnteredText: true };
+
                     var userInput = await _messageBoxService.ShowInputImageAsync(
                         LocalizationService.Instance["Title_AwaitingUserInput"],
                         resolvedComment,
-                        step.TestStep.CustomMessageBoxImagePath);
+                        step.TestStep.CustomMessageBoxImagePath,
+                        input => ParseUserInput(input, mask, isTextStored) is { IsFailure: true } invalid ? invalid.ErrorMessage : null);
 
                     if (userInput == null)
                         throw new OperationCanceledException();
 
-                    var processed = ResponseProcessor.Process(Encoding.UTF8.GetBytes(userInput), mask).Trim();
-                    
-                    return NumberHelper.TryParseDecimal(processed, out var doubleResult)
-                        ? OperationResult<double>.Success(doubleResult)
-                        : OperationResult<double>.Failure($"Failed to parse user input to double: {processed}");
+                    if (isTextStored)
+                    {
+                        // Information only, nothing to warn about
+                        step.EnteredText = userInput.Trim();
+                        step.ResultDetailLines = [$"Entered text: {step.EnteredText}"];
+                        step.IsResultDetailsLogged = false;
+                    }
+
+                    return ParseUserInput(userInput, mask, isTextStored);
                 }
                 
                 case TestEvaluationSource.EXPRESSION:
@@ -341,7 +378,12 @@ public class TestStepRunner : ITestStepRunner
 
                 case TestEvaluationSource.FILE:
                 {
-                    var fileResult = await _fileContentReader.ReadAsync(step.TestStep.FilePath, token);
+                    // Also a path typed since the project was opened starts at the project folder
+                    var path = PathService.TrimQuotes(step.TestStep.FilePath);
+                    if (!string.IsNullOrWhiteSpace(_projectModel.FilePath))
+                        path = new PathService(_projectModel.FilePath).ToAbsolute(path);
+
+                    var fileResult = await _fileContentReader.ReadAsync(path, token);
 
                     if (!fileResult.IsSuccess)
                         return OperationResult<double>.Failure(fileResult.ErrorMessage);
@@ -350,7 +392,7 @@ public class TestStepRunner : ITestStepRunner
 
                     return NumberHelper.TryParseDecimal(processed, out var doubleResult)
                         ? OperationResult<double>.Success(doubleResult)
-                        : OperationResult<double>.Failure($"Failed to parse file content to double: {processed}");
+                        : OperationResult<double>.Failure($"Failed to parse file content to double: {NumberHelper.Shorten(processed)}");
                 }
                 
                 case TestEvaluationSource.BOUNDARY_SCAN_INTERCONNECT:
@@ -397,7 +439,7 @@ public class TestStepRunner : ITestStepRunner
 
                     return NumberHelper.TryParseDecimal(processedBusResponse, out var busValue)
                         ? OperationResult<double>.Success(busValue)
-                        : OperationResult<double>.Failure($"Failed to convert result '{processedBusResponse}' to a number.");
+                        : OperationResult<double>.Failure($"Failed to convert result '{NumberHelper.Shorten(processedBusResponse)}' to a number.");
                 }
 
                 case TestEvaluationSource.SCOPE:

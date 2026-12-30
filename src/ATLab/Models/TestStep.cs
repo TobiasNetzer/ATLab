@@ -109,6 +109,10 @@ public partial class TestStep : ObservableObject
     [ObservableProperty]
     [property: JsonPropertyOrder(16)]
     private bool _isAssignResultToVariable;
+
+    // User Input only: the variable gets the text as entered instead of the measured value
+    [ObservableProperty]
+    private bool _isAssignEnteredText;
     
     [ObservableProperty]
     [property: JsonPropertyOrder(17)]
@@ -413,6 +417,7 @@ public partial class TestStep : ObservableObject
             IsIgnoreStep = IsIgnoreStep,
             IsExcludeFromExport = IsExcludeFromExport,
             IsAssignResultToVariable = IsAssignResultToVariable,
+            IsAssignEnteredText = IsAssignEnteredText,
             VariableName = VariableName,
             OnPass = new PassFailAction(OnPass),
             OnFail = new PassFailAction(OnFail),

@@ -36,6 +36,10 @@ public class InterfaceCommandExecuter : IInterfaceCommandExecuter
         if (config.BytesToRead is < 0 or > byte.MaxValue)
             return OperationResult<double>.Failure($"Bytes to read must be between 0 and {byte.MaxValue}, is {config.BytesToRead}.");
 
+        // Such a step would pass with the default limits without having done anything
+        if (string.IsNullOrEmpty(config.Command) && config.BytesToRead == 0)
+            return OperationResult<double>.Failure("The step has no command and no bytes to read.");
+
         switch (config.InterfaceType)
         {
             case CommunicationInterfaceType.I2C:
@@ -125,7 +129,7 @@ public class InterfaceCommandExecuter : IInterfaceCommandExecuter
 
             return NumberHelper.TryParseDecimal(processed, out var converted)
                 ? OperationResult<double>.Success(converted)
-                : OperationResult<double>.Failure($"Failed to convert result '{processed}' to a number.");
+                : OperationResult<double>.Failure($"Failed to convert result '{NumberHelper.Shorten(processed)}' to a number.");
 
         }
         
@@ -183,7 +187,7 @@ public class InterfaceCommandExecuter : IInterfaceCommandExecuter
 
         return NumberHelper.TryParseDecimal(processed, out var converted)
             ? OperationResult<double>.Success(converted)
-            : OperationResult<double>.Failure($"Failed to convert result '{processed}' to a number.");
+            : OperationResult<double>.Failure($"Failed to convert result '{NumberHelper.Shorten(processed)}' to a number.");
     }
     
     private static byte[] ApplyTermination(byte[] data, SerialTerminationMode mode)

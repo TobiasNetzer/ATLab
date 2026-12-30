@@ -42,6 +42,12 @@ public partial class MessageBoxViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private string _inputText = string.Empty;
 
+    /// <summary>Why the entry was not accepted, empty until then.</summary>
+    [ObservableProperty]
+    private string _inputError = string.Empty;
+
+    private Func<string, string?>? _validate;
+
     [ObservableProperty]
     private DialogFunction _dialogFunction = DialogFunction.INFORMATION;
 
@@ -72,7 +78,7 @@ public partial class MessageBoxViewModel : ViewModelBase, IDisposable
         _controlModuleService.FailPressed += CancelHandler;
     }
 
-    public void Initialize(string title, string message, string okText = "Continue", string cancelText = "Cancel", DialogFunction dialogFunction = DialogFunction.INFORMATION, Bitmap? bitmap = null, string? resultText = null, bool isPassed = false)
+    public void Initialize(string title, string message, string okText = "Continue", string cancelText = "Cancel", DialogFunction dialogFunction = DialogFunction.INFORMATION, Bitmap? bitmap = null, string? resultText = null, bool isPassed = false, Func<string, string?>? validate = null)
     {
         Title = title;
         Message = message;
@@ -83,12 +89,25 @@ public partial class MessageBoxViewModel : ViewModelBase, IDisposable
         Bitmap = bitmap;
         IsPassed = isPassed;
         InputText = string.Empty;
+        InputError = string.Empty;
+        _validate = validate;
         IsDiscardChosen = false;
     }
+
+    partial void OnInputTextChanged(string value) => InputError = string.Empty;
 
     [RelayCommand]
     private void Submit()
     {
+        if (_validate?.Invoke(InputText) is { } error)
+        {
+            InputError = error;
+
+            // The green button ended the response mode, the next press must answer the dialog again
+            _controlModuleService.SetUserResponseMode(true);
+            return;
+        }
+
         _dialogManager.Close(this, new CloseDialogOptions { Success = true });
     }
 

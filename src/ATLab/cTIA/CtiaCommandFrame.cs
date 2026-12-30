@@ -14,7 +14,7 @@ public class CtiaCommandFrame
     public byte Crc { get; set; } = 0x00;
 
     private const int MinFrameSize = 7;
-    private const int MaxPayloadSize = 120;
+    public const int MaxPayloadSize = 120;
 
     public byte[] ToByteArray()
     {

@@ -172,6 +172,8 @@ Der Befehl wird meist mit Kodierungsblöcken geschrieben, z. B. `{hex:0A 1F}` zu
 - Der Befehl wird mit Abschlusszeichen gesendet; danach erwartet der Schritt so viele Bytes, wie unter **Bytes lesen** angegeben. Kommen weniger an, zeigt der Schritt das in den [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) und protokolliert es nach Abschluss des Schritts als Warnung.
 - Bei **Bytes lesen** = 0 ist der Messwert `0`.
 
+Ein Schritt ohne Befehl und mit **Bytes lesen** = 0 hat nichts zu tun und ist ein Ausführungsfehler. Ein Befehl darf einschließlich Abschlusszeichen bis zu 115 Bytes lang sein.
+
 Die Schnittstelle muss an der angeschlossenen Test-Hardware vorhanden sein (siehe Registerkarte Test-Hardware); sonst schlägt der Schritt mit *„Interface not available“* fehl. RS485 ist in der Liste aufgeführt, wird für Testschritte aber noch nicht unterstützt.
 
 ## Boundary-Scan-Bus
@@ -224,7 +226,7 @@ Führt den Verbindungstest aus. Welche Netze geprüft werden, wird in der [Ansic
 
 ## Benutzerbestätigung
 
-Zeigt den **Kommentar** des Schritts in einem Dialog mit dem Titel *Warten auf Benutzerbestätigung* und den Schaltflächen **Bestanden** und **Fehlgeschlagen**. **Bestanden** ergibt `1`, **Fehlgeschlagen** ergibt `0`. Setzen Sie alle Grenzwerte auf `1`, damit nur *Bestanden* besteht.
+Zeigt den **Kommentar** des Schritts in einem Dialog mit dem Titel *Warten auf Benutzerbestätigung* und den Schaltflächen **Bestanden** und **Fehlgeschlagen**. **Bestanden** (oder die Eingabetaste) ergibt `1`, **Fehlgeschlagen** (oder Escape) ergibt `0`. Ein Klick neben den Dialog bewirkt nichts. Setzen Sie alle Grenzwerte auf `1`, damit nur *Bestanden* besteht.
 
 Ein über die Bild-Schaltfläche neben *Kommentar anzeigen* (Erweiterte Einstellungen) hinzugefügtes Bild wird im Dialog angezeigt. Mit aktiviertem [Steuermodul](14-running-tests.md#steuermodul) beantwortet die grüne Taste *Bestanden* und die rote *Fehlgeschlagen*.
 
@@ -235,7 +237,8 @@ Fordert den Bediener auf, einen Wert einzugeben – z. B. die Ablesung eines Zei
 - Der eingegebene Wert ist der Messwert und wird wie jede andere Messung mit den Grenzwerten verglichen.
 - Sowohl `.` als auch `,` werden als Dezimaltrennzeichen akzeptiert (`1.5` und `1,5` ergeben beide 1,5). Tausendertrennzeichen und SI-Präfixe (`k`, `m` …) werden nicht unterstützt – geben Sie eine einfache Zahl ein, z. B. `4700` oder `4.7e3`.
 - Ist die [Antwortverarbeitung](11-response-processing.md) aktiviert, wird der eingegebene Text vor der Umwandlung wie eine Geräteantwort verarbeitet, z. B. um die Zahl aus einem gescannten Etikett wie `R=4.7` herauszulösen.
-- Text, der sich nicht in eine Zahl umwandeln lässt, ist ein Ausführungsfehler und stoppt den Test.
+- Ergibt die Eingabe keine Zahl, bleibt der Dialog mit einer Meldung geöffnet, und der Bediener kann sie korrigieren. Bei einer Maske wie `"OK"` ergibt ein Text, der nicht passt, ganz normal den Wert `0`.
+- Um einen Text zu speichern, z. B. eine gescannte Chargennummer `A-1234`, aktivieren Sie **Ergebnis einer Variable zuweisen** und darunter **Text wie eingegeben zuweisen**. Die Variable erhält dann statt des Messwerts den eingegebenen Text ohne Leerzeichen am Anfang und Ende und lässt sich in späteren Befehlen und Kommentaren verwenden. Ohne Antwortverarbeitung wird der Text nicht ausgewertet: Jeder Text außer einem leeren besteht, Grenzwerte und *Ausdruck anwenden* werden ignoriert. Mit Antwortverarbeitung wird deren Ergebnis wie gewohnt ausgewertet, und der Text wird auch dann gespeichert, wenn der Schritt fehlschlägt. Der Text steht außerdem in den [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) und in den Exporten.
 - **Abbrechen** stoppt den Test.
 
 Ein über die Bild-Schaltfläche neben *Kommentar anzeigen* (Erweiterte Einstellungen) hinzugefügtes Bild wird im Dialog angezeigt. Mit aktiviertem [Steuermodul](14-running-tests.md#steuermodul) wirkt die grüne Taste als **Weiter** und die rote als **Abbrechen**.
@@ -260,7 +263,7 @@ Liest eine Datei und extrahiert daraus eine Zahl.
 
 | Feld | Beschreibung |
 |------|--------------|
-| **Dateipfad** | Pfad zur Datei. Mit der Durchsuchen-Schaltfläche auswählen. Pfade im Projektordner werden relativ gespeichert. |
+| **Dateipfad** | Pfad zur Datei. Mit der Durchsuchen-Schaltfläche auswählen. Pfade im Projektordner werden relativ gespeichert; ein relativer Pfad beginnt immer im Projektordner. |
 
 Ohne Antwortverarbeitung muss der gesamte Dateiinhalt eine Zahl sein (z. B. eine Datei mit `3.274`). Sowohl `.` als auch `,` werden als Dezimaltrennzeichen akzeptiert (`3,274` ergibt ebenfalls 3,274); Tausendertrennzeichen werden nicht unterstützt. Mit Antwortverarbeitung können Sie einen Wert an fester Position mit **Überspringen**/**Länge** aus einer größeren Datei herausschneiden oder einfach prüfen, ob die Datei einen bestimmten Text enthält (siehe [Antwortverarbeitung](11-response-processing.md)). Ein typisches Muster ist ein Schritt mit der Auswertungsquelle *Externes Programm*, der ein externes Werkzeug startet, das sein Ergebnis in eine Datei schreibt, gefolgt von einem Datei-Schritt, der sie auswertet.
 
@@ -271,7 +274,7 @@ Führt ein Programm auf dem Prüfrechner aus. Standardmäßig ist der **Exit-Cod
 | Feld | Beschreibung |
 |------|--------------|
 | **Befehl** | Befehlszeile. Darf `{Variable}`-Verweise enthalten. Das erste Wort (oder ein `"Pfad in Anführungszeichen"`) ist das Programm, der Rest sind Argumente. |
-| **Ausgabe auswerten** | Aus: Der Exit-Code ist der Messwert. Ein: Das Programm läuft ohne Fenster, seine Standardausgabe wird wie eine Geräteantwort ausgewertet (bei Bedarf mit [Antwortverarbeitung](11-response-processing.md)) und muss eine Zahl ergeben. Ein Exit-Code ungleich `0` lässt den Schritt fehlschlagen; die Fehlermeldung enthält die Fehlerausgabe des Programms. |
+| **Ausgabe auswerten** | Aus: Der Exit-Code ist der Messwert. Ein: Das Programm läuft ohne Fenster, seine Standardausgabe wird wie eine Geräteantwort ausgewertet (bei Bedarf mit [Antwortverarbeitung](11-response-processing.md)) und muss eine Zahl ergeben. Ein Exit-Code ungleich `0` ist ein Ausführungsfehler und stoppt den Test; die Fehlermeldung enthält die Fehlerausgabe des Programms. |
 
 Der Befehl wird genau so ausgeführt, wie er eingegeben wurde – ohne Shell dazwischen. Für Shell-Funktionen wie Pipes, Umleitungen, eingebaute Befehle (`dir`, `echo`, `type`) oder Batch-Dateien rufen Sie die Shell selbst auf:
 
@@ -286,7 +289,7 @@ Der Befehl wird genau so ausgeführt, wie er eingegeben wurde – ohne Shell daz
 >
 > `--wait` lässt `gnome-terminal` warten, bis der Befehl beendet ist. Beachten Sie, dass `{...}` als ATLab-Variablenverweis interpretiert wird; vermeiden Sie daher Bash-Syntax wie `${VAR}` im Befehl.
 
-Arbeitsverzeichnis ist der Projektordner; Skripte neben dem Projekt lassen sich also mit relativen Pfaden aufrufen. Während der Schritt wartet, zeigt der Statusbereich *Warten auf externe Anwendung...*. Wird der Testlauf gestoppt, beendet ATLab das Programm und alle von ihm gestarteten Prozesse.
+Arbeitsverzeichnis ist der Projektordner; Skripte neben dem Projekt lassen sich also mit relativen Pfaden aufrufen. Auch das Programm selbst wird zuerst dort gesucht. Während der Schritt wartet, zeigt der Statusbereich *Warten auf externe Anwendung...*. Wird der Testlauf gestoppt, beendet ATLab das Programm und alle von ihm gestarteten Prozesse. Der Schritt endet, sobald das Programm selbst beendet ist: Auf Programme, die es im Hintergrund weiterlaufen lässt, wird nicht gewartet, und sie werden auch nicht beendet.
 
 Beispiele:
 

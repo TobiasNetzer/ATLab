@@ -172,6 +172,8 @@ The command is usually written with encoding blocks, e.g. `{hex:0A 1F}` to send 
 - The command (plus termination) is sent and **Read Bytes** bytes are awaited. If fewer arrive, the step shows it in the [result details](08-building-test-sequences.md#result-details) and logs it as a warning once the step has finished.
 - With **Read Bytes** = 0, the measured value is `0`.
 
+A step without a command and with **Read Bytes** = 0 has nothing to do and is an execution error. One command can have up to 115 bytes, including the termination.
+
 The interface must be available on the connected test hardware (see the Test Hardware tab); otherwise the step fails with *"Interface not available"*. RS485 is listed but not yet supported for test steps.
 
 ## Boundary Scan Bus
@@ -224,7 +226,7 @@ Runs the interconnect test of the nets set up in the [Interconnect view](12-boun
 
 ## User Confirmation
 
-Shows the step's **Comment** in a dialog titled *Waiting for User Confirmation* with the buttons **Passed** and **Failed**. Clicking **Passed** yields `1`, **Failed** yields `0`. Set all limits to `1` so that only *Passed* passes.
+Shows the step's **Comment** in a dialog titled *Waiting for User Confirmation* with the buttons **Passed** and **Failed**. Clicking **Passed** (or pressing Enter) yields `1`, **Failed** (or Escape) yields `0`. A click next to the dialog does nothing. Set all limits to `1` so that only *Passed* passes.
 
 An image added with the image button next to *Show Comment* (Advanced Settings) is shown in the dialog. With the [control module](14-running-tests.md#control-module) enabled, the green button answers *Passed* and the red one *Failed*.
 
@@ -235,7 +237,8 @@ Asks the operator to enter a value — for example a reading from an analog gaug
 - The entered value is the measured value and is compared with the limits like any other measurement.
 - Both `.` and `,` are accepted as decimal separator (`1.5` and `1,5` both give 1.5). Thousands separators and SI prefixes (`k`, `m` …) are not supported — enter a plain number such as `4700` or `4.7e3`.
 - With [Response Processing](11-response-processing.md) enabled, the entered text is processed like a device answer before it is converted, e.g. to extract the number from a scanned label such as `R=4.7`.
-- Text that cannot be converted to a number is an execution error and stops the test.
+- If the entry does not give a number, the dialog stays open and shows a message, so the operator can correct it. With a mask such as `"OK"`, a text that does not match is a normal result of `0`.
+- To store a text, e.g. a scanned batch number `A-1234`, turn on **Assign Result to Variable** and, below it, **Assign Text as Entered**. The variable then gets the entered text instead of the measured value, without spaces at the ends, and can be used in later commands and comments. Without response processing, the text is not evaluated: any text except an empty one passes, limits and *Apply Expression* are ignored. With response processing, its result is evaluated as usual, and the text is stored even if the step fails. The text is also in the [result details](08-building-test-sequences.md#result-details) and the exports.
 - **Cancel** stops the test.
 
 An image added with the image button next to *Show Comment* (Advanced Settings) is shown in the dialog. With the [control module](14-running-tests.md#control-module) enabled, the green button acts as **Continue** and the red one as **Cancel**.
@@ -260,7 +263,7 @@ Reads a file and extracts a number from its content.
 
 | Field | Description |
 |-------|-------------|
-| **File Path** | Path to the file. Use the browse button to pick it. Paths inside the project folder are stored relatively. |
+| **File Path** | Path to the file. Use the browse button to pick it. Paths inside the project folder are stored relatively, and a relative path always starts at the project folder. |
 
 Without response processing, the entire file content must be a number (e.g. a file containing `3.274`). Both `.` and `,` are accepted as decimal separator (`3,274` is also 3.274); thousands separators are not supported. With response processing you can cut a fixed-position value out of a larger file with **Skip**/**Length**, or simply check that the file contains a given text (see [Response Processing](11-response-processing.md)). A typical pattern is an External Program step that runs an external tool which writes its result into a file, followed by a File step that evaluates it.
 
@@ -271,7 +274,7 @@ Runs a program on the test PC. By default the **exit code** is the measured valu
 | Field | Description |
 |-------|-------------|
 | **Command** | Command line. May contain `{Variable}` references. The first word (or a `"quoted path"`) is the program, the rest are its arguments. |
-| **Evaluate Output** | Off: the exit code is the measured value. On: the program runs without a window, its standard output is evaluated like a device response (with [Response Processing](11-response-processing.md) if configured) and must yield a number. A non-zero exit code fails the step; the error message contains the program's error output. |
+| **Evaluate Output** | Off: the exit code is the measured value. On: the program runs without a window, its standard output is evaluated like a device response (with [Response Processing](11-response-processing.md) if configured) and must yield a number. A non-zero exit code is an execution error and stops the test; the error message contains the program's error output. |
 
 The command is executed exactly as entered — there is no shell in between. To use shell features such as pipes, redirection, built-in commands (`dir`, `echo`, `type`) or batch files, call the shell yourself:
 
@@ -286,7 +289,7 @@ The command is executed exactly as entered — there is no shell in between. To 
 >
 > `--wait` makes `gnome-terminal` block until the command has finished. Note that `{...}` is interpreted as an ATLab variable reference, so avoid bash syntax like `${VAR}` in the command.
 
-The working directory is the project folder, so you can call scripts stored next to the project with relative paths. While the step waits, the status panel shows *Waiting for external application…*. Stopping the test run terminates the program and everything it started.
+The working directory is the project folder, so you can call scripts stored next to the project with relative paths. A program is also looked up there first. While the step waits, the status panel shows *Waiting for external application…*. Stopping the test run terminates the program and everything it started. The step ends as soon as the program itself ends: programs that it leaves running in the background are not waited for and not terminated.
 
 Examples:
 

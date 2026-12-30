@@ -32,6 +32,8 @@ public class PathService
         if (string.IsNullOrWhiteSpace(filePath))
             return filePath;
 
+        filePath = TrimQuotes(filePath);
+
         // Typed as a relative path: it starts at the project folder, not at the folder ATLab was started in
         if (!Path.IsPathRooted(filePath))
             return filePath.Replace('\\', '/');
@@ -49,12 +51,17 @@ public class PathService
         if (string.IsNullOrWhiteSpace(storedPath))
             return storedPath;
 
+        storedPath = TrimQuotes(storedPath);
+
         if (Path.IsPathRooted(storedPath))
             return storedPath;
         
         var portable = storedPath.Replace('\\', '/');
         return Path.GetFullPath(Path.Combine(_root, portable));
     }
+
+    /// <summary>Windows copies a path in quotation marks ("Copy as path").</summary>
+    public static string TrimQuotes(string path) => path.Trim().Trim('"');
 
     private bool IsUnderRoot(string fullPath)
     {

@@ -793,10 +793,19 @@ public class CtiaCommand
             : $"Unexpected response: CMD:{responseFrame.Command:X4} MSG:{status}");
     }
 
+    // The first 5 bytes of the payload are the address or byte count and the timeout
+    private const int MaxInterfaceDataSize = CtiaCommandFrame.MaxPayloadSize - 5;
+
+    private static string DescribeTooLong(byte[] data) =>
+        $"The command has {data.Length} bytes, the test hardware can send at most {MaxInterfaceDataSize} at once.";
+
     public async Task<OperationResult<I2CResponse>> ExecuteI2CTransmit(byte deviceAddr, byte[] data, int timeoutMs)
     {
         if (data.Length == 0)
             return OperationResult<I2CResponse>.Failure("Invalid payload.");
+
+        if (data.Length > MaxInterfaceDataSize)
+            return OperationResult<I2CResponse>.Failure(DescribeTooLong(data));
 
         var payload = new byte[data.Length + 5];
 
@@ -882,7 +891,9 @@ public class CtiaCommand
     
     public async Task<OperationResult<byte[]>> ExecuteUartTransceive(byte[] data, byte rxSize, int timeoutMs)
     {
-        
+        if (data.Length > MaxInterfaceDataSize)
+            return OperationResult<byte[]>.Failure(DescribeTooLong(data));
+
         var payload = new byte[data.Length + 5];
 
         payload[0] = rxSize;

@@ -279,6 +279,10 @@ public class AppResources
     public static string ToolTip_SelectDatabasePath => ResourceManager.GetString("ToolTip_SelectDatabasePath", resourceCulture) ?? "Select an existing result database or enter a name for a new one";
     public static string ToolTip_SelectPdfOutputPath => ResourceManager.GetString("ToolTip_SelectPdfOutputPath", resourceCulture) ?? "Select folder for the PDF test reports";
     public static string Title_WrongTestHardware => ResourceManager.GetString("Title_WrongTestHardware", resourceCulture) ?? "Wrong Test Hardware";
+    public static string Label_AssignEnteredText => ResourceManager.GetString("Label_AssignEnteredText", resourceCulture) ?? "Assign Text as Entered";
+    public static string Text_InputEmpty => ResourceManager.GetString("Text_InputEmpty", resourceCulture) ?? "Please enter a text.";
+    public static string Text_InputWrongFormat => ResourceManager.GetString("Text_InputWrongFormat", resourceCulture) ?? "This entry does not have the expected format.";
+    public static string Text_InputNoNumber => ResourceManager.GetString("Text_InputNoNumber", resourceCulture) ?? "This entry does not give a number.";
     public static string Text_WrongTestHardware => ResourceManager.GetString("Text_WrongTestHardware", resourceCulture) ?? "The project '{0}' was developed for the test hardware {1}, but {2} is connected. It can only be opened with that test hardware or its simulator.";
     public static string Text_WrongSimulatedTestHardware => ResourceManager.GetString("Text_WrongSimulatedTestHardware", resourceCulture) ?? "The project '{0}' was developed for the test hardware {1}, but {2} is active. It can only be opened with that test hardware or its simulator.";
     public static string Label_TotalFailedSteps => ResourceManager.GetString("Label_TotalFailedSteps", resourceCulture) ?? "Failed Steps (All Loops)";
