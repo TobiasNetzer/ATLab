@@ -26,7 +26,7 @@ Um Schritte in ein anderes Modul zu verschieben, schneiden Sie sie aus, wählen 
 | **Nr.** | Schrittnummer. Der farbige Streifen links zeigt die *Akzentfarbe* des Schritts. |
 | **Name** | Name des Schritts. |
 | **Untergrenze / Sollwert / Obergrenze** | Grenzwerte, formatiert mit Einheit und SI-Präfix (z. B. `10,8V`, `1,3mA`). |
-| **Messwert** | Ergebnis des letzten Laufs; grün bei bestanden, rot bei fehlgeschlagen. Kann auch `Timeout`, `NACK`, `No signal` oder `Overflow` zeigen. Manche Schritte haben [Ergebnisdetails](#ergebnisdetails), z. B. die abweichenden Pins oder ein I²C-NACK. |
+| **Messwert** | Ergebnis des letzten Laufs; grün bei bestanden, rot bei fehlgeschlagen. Kann auch `Timeout`, `NACK`, `No signal`, `Pin mismatch` oder `Overflow` zeigen. Manche Schritte haben [Ergebnisdetails](#ergebnisdetails), z. B. die abweichenden Pins oder ein I²C-NACK. |
 | **Abweichung** | Abweichung vom Sollwert in Prozent. |
 | **Ergebnis** | ✔ oder ✘, nachdem der Schritt ausgeführt wurde. Ein ⓘ daneben kennzeichnet einen Schritt mit Ergebnisdetails. |
 
@@ -98,11 +98,11 @@ Grenzwerte, Sollwert und Verzögerung können Laufzeitvariablen enthalten, z. B.
 
 ### Verzögerung
 
-Wartezeit zwischen dem Schalten der Relais und dem Erfassen des Werts, zum Einschwingen. Der Wert ist in **Sekunden**, sofern kein Präfix angegeben wird: `0.5`, `500ms`, `2`, `2s`. Verzögerungen über einer Sekunde zeigen einen Fortschrittsbalken mit *Warten...*.
+Wartezeit zwischen dem Schalten der Relais (und dem Setzen der [Boundary-Scan-Pins](#boundary-scan-pins)) und dem Erfassen des Werts, zum Einschwingen. Der Wert ist in **Sekunden**, sofern kein Präfix angegeben wird: `0.5`, `500ms`, `2`, `2s`. Verzögerungen über einer Sekunde zeigen einen Fortschrittsbalken mit *Warten...*.
 
 ### Auswertung
 
-Wählt die [Auswertungsquelle](09-evaluation-sources.md): **Keine**, **Skript**, **Gerätebefehl**, **Schnittstellenbefehl**, **Externes Programm**, **Benutzerbestätigung**, **Benutzereingabe**, **Ausdruck**, **Datei**, **Boundary Scan**, **Boundary-Scan-Bus** oder **Boundary-Scan-Verbindungstest**. Darunter erscheint der passende Editorbereich.
+Wählt die [Auswertungsquelle](09-evaluation-sources.md): **Keine**, **Skript**, **Gerätebefehl**, **Schnittstellenbefehl**, **Externes Programm**, **Benutzerbestätigung**, **Benutzereingabe**, **Ausdruck**, **Datei**, **Boundary-Scan-Bus** oder **Boundary-Scan-Verbindungstest**. Darunter erscheint der passende Editorbereich.
 
 ### Kommentar
 
@@ -121,7 +121,7 @@ Zum Aufklappen auf **Erweiterte Einstellungen** klicken.
 | **Akzentfarbe** | Farbe des Streifens neben der Schrittnummer. Zum optischen Gruppieren von Schritten. |
 | **Kommentar anzeigen** | Vor der Ausführung des Schritts wird der Kommentar in einem Dialog mit **Weiter** / **Abbrechen** angezeigt. Abbrechen bricht den Test ab. Über die Bild-Schaltfläche daneben (**Bild zu Meldungsfenster hinzufügen**) fügen Sie dem Dialog ein Bild hinzu (PNG, JPG, BMP, GIF, WEBP) – z. B. ein Foto, wo eine Prüfspitze anzusetzen ist. Bei *Benutzerbestätigung*- und *Benutzereingabe*-Schritten ist das Kontrollkästchen deaktiviert, da deren Dialog den Kommentar bereits anzeigt; das Bild erscheint in diesem Dialog. |
 | **Ausdruck anwenden** | Ausdruck, der den Messwert vor der Bewertung umrechnet, z. B. eine Shunt-Spannung in einen Strom. Siehe [Ausdruck anwenden](#ausdruck-anwenden). |
-| **Ergebnis einer Variable zuweisen** | Nach der Ausführung wird der Messwert in die gewählte Laufzeitvariable geschrieben. `Timeout`, `NACK`, `No signal` und `Overflow` werden als Text geschrieben; wird eine solche Variable in einer Berechnung oder einem Grenzwert verwendet, stoppt der Test (siehe [Kapitel 10](10-commands-variables-expressions.md#variablen)). |
+| **Ergebnis einer Variable zuweisen** | Nach der Ausführung wird der Messwert in die gewählte Laufzeitvariable geschrieben. `Timeout`, `NACK`, `No signal`, `Pin mismatch` und `Overflow` werden als Text geschrieben; wird eine solche Variable in einer Berechnung oder einem Grenzwert verwendet, stoppt der Test (siehe [Kapitel 10](10-commands-variables-expressions.md#variablen)). |
 
 ### Ausdruck anwenden
 
@@ -138,7 +138,7 @@ Rechnet den Messwert direkt im selben Schritt um, ein eigener *Ausdruck*-Schritt
 
 - Grenzwerte, Abweichung, Anzeige, Export und *Ergebnis einer Variable zuweisen* verwenden den umgerechneten Wert. Den Wert vor der Umrechnung zeigen die [Ergebnisdetails](#ergebnisdetails).
 - Die Einheit des umgerechneten Werts tragen Sie selbst ein. Wählen Sie eine andere Multimeterfunktion oder Oszilloskopmessung, wird die Einheit wieder passend zu dieser Messung gesetzt.
-- `Timeout`, `NACK`, `No signal` und `Overflow` werden nicht umgerechnet. Eine Division durch null ergibt `Overflow`.
+- `Timeout`, `NACK`, `No signal`, `Pin mismatch` und `Overflow` werden nicht umgerechnet. Eine Division durch null ergibt `Overflow`.
 - Ein ungültiger Ausdruck oder einer ohne `{sys.Value}` ist ein Ausführungsfehler und beendet den Test.
 - Bei *Keine*- und *Ausdruck*-Schritten gibt es das Feld nicht. Um mit den Ergebnissen mehrerer Schritte zu rechnen, verwenden Sie einen [Ausdruck](09-evaluation-sources.md#ausdruck)-Schritt.
 
@@ -160,7 +160,7 @@ Hinweise:
 - Ein sich wiederholender Schritt kann mit der Schaltfläche **Testausführung fortsetzen** in der Werkzeugleiste (oder `Enter`) manuell beendet werden. Die Sequenz fährt dann mit dem nächsten Schritt fort.
 - Ohne Verzögerung laufen wiederholte Schritte so schnell wie möglich (mit einer minimalen Pause, damit die Oberfläche reagiert). Eine Verzögerung begrenzt die Abfragerate.
 - Ein Sprung zu einem gelöschten oder ignorierten Schritt oder zu einem Schritt in einem deaktivierten Modul protokolliert einen Fehler, markiert den Schritt als fehlgeschlagen und beendet den Test.
-- Jede Wiederholung überschreibt das vorherige Ergebnis; nur das letzte zählt. Das gilt auch für Versuche, die mit `Timeout`, `NACK` oder `No signal` enden.
+- Jede Wiederholung überschreibt das vorherige Ergebnis; nur das letzte zählt. Das gilt auch für Versuche, die mit `Timeout`, `NACK`, `No signal` oder `Pin mismatch` enden.
 - Ein Ausführungsfehler (z. B. ein nicht erreichbares Gerät) beendet den Test, ohne dass die Fail-Action greift. Er kann also nie zu einem Bestanden umgedreht werden.
 
 **Beispiel – warten, bis eine Versorgung hochgefahren ist:**
@@ -175,7 +175,7 @@ Kombinieren Sie dies mit einer Zählervariable und einem Sprung, wenn Sie ein fe
 
 ## Relais-Routing
 
-Die unteren drei Bereiche stellen die Relais des Test Interface Adapters **für den ausgewählten Schritt** ein. Beim Start des Schritts wird genau diese Konfiguration angewendet; am Testende (oder beim Stoppen) werden alle Relais zurückgesetzt.
+Drei Bereiche stellen die Relais des Test Interface Adapters **für den ausgewählten Schritt** ein. Beim Start des Schritts wird genau diese Konfiguration angewendet; am Testende (oder beim Stoppen) werden alle Relais zurückgesetzt.
 
 ### Matrix-Kanäle
 
@@ -193,3 +193,65 @@ Wählen Sie **Off**, um eine Seite unverbunden zu lassen. Die Liste zeigt Kanaln
 Ein Kontrollkästchen pro Relais. Haken Sie die Relais an, die während dieses Schritts geschlossen sein sollen. Kanalnamen aus der Registerkarte Konfiguration stehen neben den Nummern.
 
 > **Tipp:** Um einen Stimulus (z. B. die Versorgungsspannung) über viele Schritte aktiv zu halten, wählen Sie alle diese Schritte aus und aktivieren das Relais einmal – die Änderung gilt für die gesamte Auswahl.
+
+## Boundary-Scan-Pins
+
+Hat das Projekt eine [Boundary-Scan-Kette](12-boundary-scan.md), gibt es in jedem Schritt unterhalb der Relais den Bereich **Boundary Scan**, unabhängig von der Auswertungsquelle. Er treibt und prüft Pins der Bausteine auf der Baugruppe. So lässt sich zum Beispiel eine LED einschalten und im selben Schritt ihr Strom messen.
+
+Die Pins **gehören zum Schritt, genau wie die Relais**: Ein Schritt treibt nur die Pins, die er auflistet; aus früheren Schritten wird nichts übernommen. Ist ein Pin in aufeinanderfolgenden Schritten gleich eingestellt, wird er ohne Unterbrechung weiter getrieben.
+
+| Feld | Beschreibung |
+|------|--------------|
+| **Testmodus** | Eine Schaltfläche pro Baustein, siehe [Testmodus](#testmodus). |
+| Aktionstabelle | Eine Zeile pro Pin: **Baustein**, **Pin** (Port und Bezeichnung) und **Aktion**. Zum Ändern die Aktion doppelklicken. |
+| Zeile zum Hinzufügen | Baustein, Pin und Aktion wählen, dann **+** klicken. Ein Pin wird pro Schritt höchstens einmal getrieben und einmal geprüft; erneutes Hinzufügen ersetzt die vorhandene Aktion. JTAG- und Versorgungspins sind nicht auswählbar. |
+| Schaltfläche **−** | Entfernt die ausgewählte Aktion. |
+| **Getriebene Pins prüfen** | Liest zusätzlich jeden auf `0` oder `1` getriebenen Pin zurück, siehe [Pin-Prüfung](#pin-prüfung). Standardmäßig an. |
+| **Einschwingzeit (ms)** | Wartezeit zwischen dem Setzen und dem Prüfen der Pins. |
+
+| Aktion | Wirkung |
+|--------|---------|
+| **Drive 0** / **Drive 1** | Treibt den Pin auf Low bzw. High. Ein Open-Drain-Ausgang kann nicht auf High treiben: Bei *Drive 1* gibt er den Pin frei, und der Pull-up zieht ihn hoch. |
+| **Drive Z** | Schaltet den Ausgang ab (nur bei Pins, deren Ausgang abschaltbar ist). |
+| **Expect 0** / **Expect 1** | Liest den Pin und prüft seinen Pegel. |
+
+Manche Bausteine schalten mehrere Pins über eine gemeinsame Ausgangsfreigabe. Treibt ein Schritt einen davon und setzt einen anderen auf *Drive Z*, zeigt der Bereich den Konflikt rot an, und der Schritt wird nicht ausgeführt.
+
+### Testmodus
+
+Ein Baustein führt entweder seine Firmware aus, oder er ist im **Testmodus**; dann steuert das Boundary-Register seine Pins (EXTEST). Standardmäßig laufen alle Bausteine normal, Funktionstests brauchen also keine Einstellung.
+
+- Sobald ein Schritt einen Pin eines Bausteins treibt, ist der Baustein im Testmodus. Seine Schaltfläche ist dann an und gesperrt. Alle Pins, die der Schritt nicht auflistet, liegen auf den **sicheren Werten** der BSDL-Datei; meist sind die Ausgänge damit abgeschaltet.
+- Mit einem Klick auf die Schaltfläche halten Sie einen Baustein im Testmodus, ohne einen Pin zu treiben – etwa um an einem Netz zu messen, das die Firmware solange nicht treiben darf.
+- Eine *Expect*-Aktion allein hält den Baustein nicht an: Der Pegel wird gelesen, während die Firmware läuft. Soll er im Testmodus gelesen werden, die Schaltfläche einschalten.
+- Ist ein Baustein in aufeinanderfolgenden Schritten im Testmodus, bleibt er es ohne Unterbrechung. Ein Schritt ohne Testmodus lässt ihn wieder normal laufen.
+
+> **Hinweis:** Ob die Firmware nach dem Testmodus weiterläuft, neu startet oder einen Reset braucht, hängt vom Baustein ab. Folgt ein Funktionstest, bei Bedarf einen Reset oder eine Verzögerung einplanen.
+
+### Ablauf eines Schritts
+
+1. Pins und Bausteine, die der Schritt nicht mehr braucht, werden freigegeben.
+2. Die Relais schalten.
+3. Die Pins werden gesetzt.
+4. Nach der **Einschwingzeit** werden die Pins geprüft.
+5. Die **Verzögerung** des Schritts läuft ab, danach wird gemessen.
+
+Wenn die Pins gesetzt werden, muss die Kette bereits versorgt sein. Schaltet ein Relais die Versorgung ein, gehört das in einen früheren Schritt mit ausreichend langer Verzögerung.
+
+### Pin-Prüfung
+
+Der Schritt prüft alle *Expect*-Aktionen und mit **Getriebene Pins prüfen** auch alle Pins mit *Drive 0* oder *Drive 1*. Stimmt ein Pegel nicht, schlägt der Schritt mit dem Ergebnis `Pin mismatch` fehl, und es wird nichts gemessen. Die [Fehlgeschlagen-Aktion](#bestanden-aktion-und-fehlgeschlagen-aktion) greift. Ein Schritt kann sich also wiederholen, bis ein Pin den erwarteten Pegel hat, etwa bis der Bediener einen Taster drückt.
+
+Die [Ergebnisdetails](#ergebnisdetails) nennen die Pins, z. B. `U3 IO(5) (FAULT_N): expected 0, read 1` oder `U1 PB3 (LED_RED): driven 1, read 0`. Ins Ereignisprotokoll kommen sie einmal, wenn der Schritt endgültig fehlgeschlagen ist.
+
+Um nur Pins zu prüfen, ohne etwas zu messen, die Auswertungsquelle **Keine** wählen: Der Schritt besteht, wenn alle Pins stimmen.
+
+**Getriebene Pins prüfen** findet Kurzschlüsse nach GND, VCC oder zu einem anderen Treiber sowie defekte Ausgangstreiber. Eine Unterbrechung weiter im Netz findet es nicht, weil der treibende Pin weiterhin seinen eigenen Pegel liest. Dafür den empfangenden Pin mit einer Expect-Aktion prüfen. Pins ohne Eingangszelle und *Drive Z* werden nicht geprüft; eine Expect-Aktion für denselben Pin hat Vorrang.
+
+Beispiel – eine LED-Ansteuerung prüfen, den LED-Strom messen und danach die laufende Firmware testen:
+
+| Schritt | Auswertung | Bereich Boundary Scan |
+|---------|------------|-----------------------|
+| *LED-Rückmeldung* | Keine | `U1 PB3 (LED_RED)`: Drive 1 · `U2 PA0 (LED_SENSE)`: Expect 1 |
+| *LED-Strom* | Multimeter | `U1 PB3 (LED_RED)`: Drive 1 |
+| *Firmware-Version* | Schnittstellenbefehl | *(leer)*: Die Bausteine laufen normal |

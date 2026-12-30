@@ -26,7 +26,7 @@ To move steps to another module, cut them, select the target module and paste th
 | **No.** | Step number. The coloured stripe on the left shows the step's *Accent Color*. |
 | **Name** | Step name. |
 | **Lower Limit / Nominal Value / Upper Limit** | Limits, formatted with the step's unit and SI prefix (e.g. `10,8V`, `1,3mA`). |
-| **Measured Value** | Result of the last run; green when passed, red when failed. Can also show `Timeout`, `NACK`, `No signal` or `Overflow`. Some steps have [result details](#result-details), e.g. the pins that did not match or an I²C NACK. |
+| **Measured Value** | Result of the last run; green when passed, red when failed. Can also show `Timeout`, `NACK`, `No signal`, `Pin mismatch` or `Overflow`. Some steps have [result details](#result-details), e.g. the pins that did not match or an I²C NACK. |
 | **Deviation** | Deviation from the nominal value in percent. |
 | **Result** | ✔ or ✘ after the step has been executed. An ⓘ next to it marks a step with result details. |
 
@@ -98,11 +98,11 @@ Limits, nominal value and delay can reference runtime variables, e.g. `{V_Ref}` 
 
 ### Delay
 
-Wait time between switching the relays and acquiring the value, for settling. The value is in **seconds** unless you give a prefix: `0.5`, `500ms`, `2`, `2s`. Delays longer than one second show a progress bar labelled *Waiting…*.
+Wait time between switching the relays (and setting the [boundary scan pins](#boundary-scan-pins)) and acquiring the value, for settling. The value is in **seconds** unless you give a prefix: `0.5`, `500ms`, `2`, `2s`. Delays longer than one second show a progress bar labelled *Waiting…*.
 
 ### Evaluate
 
-Selects the [evaluation source](09-evaluation-sources.md): **None**, **Script**, **Device Command**, **Interface Command**, **External Program**, **User Confirmation**, **User Input**, **Expression**, **File**, **Boundary Scan**, **Boundary Scan Bus** or **Boundary Scan Interconnect Test**. The matching editor panel appears below.
+Selects the [evaluation source](09-evaluation-sources.md): **None**, **Script**, **Device Command**, **Interface Command**, **External Program**, **User Confirmation**, **User Input**, **Expression**, **File**, **Boundary Scan Bus** or **Boundary Scan Interconnect Test**. The matching editor panel appears below.
 
 ### Comment
 
@@ -121,7 +121,7 @@ Click **Advanced Settings** to expand.
 | **Accent Color** | Colour of the stripe next to the step number. Use it to group steps visually. |
 | **Show Comment** | Before the step executes, the comment is shown in a dialog with **Continue** / **Cancel**. Cancel aborts the test. Use the image button next to it to add a picture (PNG, JPG, BMP, GIF, WEBP) to the dialog — e.g. a photo showing where to connect a probe. For *User Confirmation* and *User Input* steps the checkbox is disabled, because their dialog already shows the comment; the image is shown in that dialog. |
 | **Apply Expression** | Expression that converts the measured value before it is evaluated, e.g. a shunt voltage into a current. See [Apply Expression](#apply-expression). |
-| **Assign Result to Variable** | After execution, the measured value is written to the selected runtime variable. `Timeout`, `NACK`, `No signal` and `Overflow` are written as text; using such a variable in a calculation or limit stops the test (see [chapter 10](10-commands-variables-expressions.md#variables)). |
+| **Assign Result to Variable** | After execution, the measured value is written to the selected runtime variable. `Timeout`, `NACK`, `No signal`, `Pin mismatch` and `Overflow` are written as text; using such a variable in a calculation or limit stops the test (see [chapter 10](10-commands-variables-expressions.md#variables)). |
 
 ### Apply Expression
 
@@ -138,7 +138,7 @@ Converts the measured value within the same step, without a separate *Expression
 
 - Limits, deviation, display, export and *Assign Result to Variable* use the converted value. The [result details](#result-details) show the value before the conversion.
 - Enter the unit of the converted value yourself. Selecting another multimeter function or oscilloscope measurement sets the unit to match that measurement again.
-- `Timeout`, `NACK`, `No signal` and `Overflow` are not converted. A division by zero gives `Overflow`.
+- `Timeout`, `NACK`, `No signal`, `Pin mismatch` and `Overflow` are not converted. A division by zero gives `Overflow`.
 - An invalid expression, or one without `{sys.Value}`, is an execution error and ends the test.
 - The field is not available for *None* and *Expression* steps. Use an [Expression](09-evaluation-sources.md#expression) step to calculate with the results of several steps.
 
@@ -160,7 +160,7 @@ Notes:
 - A repeating step can be ended manually with the **Continue test execution** button in the toolbar (or `Enter`). The sequence then proceeds with the next step.
 - Without a delay, repeated steps run as fast as possible (with a minimal pause to keep the UI responsive). Add a delay to limit the polling rate.
 - Jumping to a deleted or ignored step, or to a step in a disabled module, logs an error, marks the step as failed and ends the test.
-- Each repetition overwrites the previous result; only the final one counts. This also applies to attempts that end with `Timeout`, `NACK` or `No signal`.
+- Each repetition overwrites the previous result; only the final one counts. This also applies to attempts that end with `Timeout`, `NACK`, `No signal` or `Pin mismatch`.
 - An execution error (e.g. a device that cannot be reached) ends the test without applying the Fail-Action, so it is never inverted into a pass.
 
 **Example – wait for a supply to come up (max. ~10 s):**
@@ -175,7 +175,7 @@ Combine with a counter variable and a jump if you need a hard timeout.
 
 ## Relay routing
 
-The bottom three panels set the Test Interface Adapter's relays **for the selected step**. When a step starts, exactly this configuration is applied; when the test ends (or is stopped), all relays are cleared.
+Three panels set the Test Interface Adapter's relays **for the selected step**. When a step starts, exactly this configuration is applied; when the test ends (or is stopped), all relays are cleared.
 
 ### Matrix Channels
 
@@ -193,3 +193,65 @@ Choose **Off** to leave a side unconnected. The list shows channel numbers with 
 One checkbox per relay. Tick the relays that must be closed during this step. Channel names from the Configuration tab are shown next to the numbers.
 
 > **Tip:** To keep a stimulus (e.g. supply voltage) active over many steps, select all those steps and enable the relay once — the change is applied to the whole selection.
+
+## Boundary scan pins
+
+If the project has a [boundary scan chain](12-boundary-scan.md), every step has a **Boundary Scan** panel below the relays, whatever its evaluation source. It drives and checks pins of the chips on the board, for example to switch on an LED and measure its current in the same step.
+
+The pins **belong to the step, like the relays**: a step drives exactly the pins it lists, nothing is carried over from earlier steps. A pin with the same setting in consecutive steps stays driven without interruption.
+
+| Field | Description |
+|-------|-------------|
+| **Test mode** | One button per chip, see [Test mode](#test-mode). |
+| Action table | One row per pin: **Device**, **Pin** (port and user label) and **Action**. Double-click an action to change it. |
+| Add row | Choose device, pin and action, then click **+**. A pin is driven and checked at most once per step; adding it again replaces the existing action. JTAG and power pins cannot be selected. |
+| **−** button | Removes the selected action. |
+| **Verify driven pins** | Also reads back every pin driven to `0` or `1`, see [Pin check](#pin-check). On by default. |
+| **Settle time (ms)** | Wait time between setting and checking the pins. |
+
+| Action | Effect |
+|--------|--------|
+| **Drive 0** / **Drive 1** | Drives the pin low or high. An open-drain output cannot drive high: with *Drive 1* it releases the pin to its pull-up. |
+| **Drive Z** | Disables the output (only for pins whose output can be switched off). |
+| **Expect 0** / **Expect 1** | Reads the pin and checks its level. |
+
+Some chips switch several pins with one shared output enable. If a step drives one of them and sets another to *Drive Z*, the panel shows the conflict in red and the step is not executed.
+
+### Test mode
+
+A chip either runs its firmware or is in **test mode**, where the boundary register controls its pins (EXTEST). By default all chips run normally, so functional tests need no setting.
+
+- As soon as a step drives a pin of a chip, the chip is in test mode. Its button is on and locked. All pins the step does not list are at the **safe values** of the BSDL file, which usually means that the outputs are switched off.
+- Click the button to hold a chip in test mode without driving a pin, e.g. to measure on a net while the firmware must not drive it.
+- An *Expect* action alone does not hold the chip: the level is read while the firmware runs. Switch the button on if the level should be read in test mode.
+- A chip that is in test mode in consecutive steps stays there without interruption. A step without test mode lets it run again.
+
+> **Note:** Whether the firmware continues, restarts or needs a reset after test mode depends on the chip. If a functional test follows, plan a reset or a delay if necessary.
+
+### Order within a step
+
+1. Pins and chips that the step no longer needs are released.
+2. The relays switch.
+3. The pins are set.
+4. After the **settle time**, the pins are checked.
+5. The step's **Delay** runs, then the value is measured.
+
+The chain must have its supply when the pins are set. If a relay switches the supply on, do that in an earlier step with a delay that is long enough.
+
+### Pin check
+
+The step checks all *Expect* actions and, with **Verify driven pins**, all pins with *Drive 0* or *Drive 1*. If a level is wrong, the step fails with the result `Pin mismatch` and nothing is measured. The [Fail-Action](#pass-action-and-fail-action) applies, so a step can repeat until a pin has the expected level, e.g. until the operator presses a button.
+
+The [result details](#result-details) show the pins, e.g. `U3 IO(5) (FAULT_N): expected 0, read 1` or `U1 PB3 (LED_RED): driven 1, read 0`. They are written to the event log once, when the step has finally failed.
+
+To check pins without measuring anything, choose the evaluation source **None**: the step passes if all pins match.
+
+**Verify driven pins** finds shorts to GND, VCC or another driver and broken output drivers. It does not find an open connection further along the net, because the driving pin still reads its own level. For that, check the receiving pin with an expect action. Pins without input cell and *Drive Z* are not checked; an expect action for the same pin takes precedence.
+
+Example — check an LED driver, measure the LED current, then test the running firmware:
+
+| Step | Evaluate | Boundary Scan panel |
+|------|----------|---------------------|
+| *LED sense* | None | `U1 PB3 (LED_RED)`: Drive 1 · `U2 PA0 (LED_SENSE)`: Expect 1 |
+| *LED current* | Multimeter | `U1 PB3 (LED_RED)`: Drive 1 |
+| *Firmware version* | Interface Command | *(empty)*: the chips run normally |

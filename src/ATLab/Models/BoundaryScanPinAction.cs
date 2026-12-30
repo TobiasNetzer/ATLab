@@ -25,6 +25,15 @@ public partial class BoundaryScanPinAction : ObservableObject
     [JsonIgnore]
     public bool IsExpect => !IsDrive;
 
+    /// <summary>State of the output for a drive action.</summary>
+    [JsonIgnore]
+    public PinDriveState DriveState => Action switch
+    {
+        BoundaryScanPinActionType.DRIVE_HIGH => PinDriveState.HIGH,
+        BoundaryScanPinActionType.DRIVE_LOW => PinDriveState.LOW,
+        _ => PinDriveState.HIGH_Z
+    };
+
     public static bool IsDriveAction(BoundaryScanPinActionType action) =>
         action is BoundaryScanPinActionType.DRIVE_LOW or BoundaryScanPinActionType.DRIVE_HIGH or BoundaryScanPinActionType.DRIVE_Z;
 

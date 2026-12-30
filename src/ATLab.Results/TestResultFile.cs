@@ -140,6 +140,9 @@ public enum TestValueStatus
     /// <summary>The oscilloscope's waveform had no amplitude, edge or pulse to measure.</summary>
     NoSignal,
 
+    /// <summary>A boundary scan pin did not have the expected level, so nothing was measured.</summary>
+    PinMismatch,
+
     /// <summary>The result could not be interpreted.</summary>
     Unknown
 }

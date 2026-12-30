@@ -420,6 +420,9 @@
   <data name="Enum_TestValueStatus_NoSignal" xml:space="preserve">
     <value>Kein Signal</value>
   </data>
+  <data name="Enum_TestValueStatus_PinMismatch" xml:space="preserve">
+    <value>Pin-Abweichung</value>
+  </data>
   <data name="Enum_TestValueStatus_Unknown" xml:space="preserve">
     <value>Unbekannt</value>
   </data>

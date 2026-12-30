@@ -86,10 +86,10 @@ public class TestStepRunner : ITestStepRunner
         if (!measured.IsSuccess)
             return measured;
 
-        // Only these sources can have nothing to evaluate. From any other one, negative infinity is an answer that
+        // Only a step without evaluation has nothing to evaluate. From any other source, negative infinity is an answer that
         // must not pass as "nothing to evaluate"
         if (double.IsNegativeInfinity(measured.Value)
-            && step.TestStep.EvaluationSource is not (TestEvaluationSource.NONE or TestEvaluationSource.BOUNDARY_SCAN))
+            && step.TestStep.EvaluationSource != TestEvaluationSource.NONE)
             return OperationResult<double>.Success(double.PositiveInfinity);
 
         return ApplyResultExpression(step, measured, runtimeVariables);
@@ -196,6 +196,11 @@ public class TestStepRunner : ITestStepRunner
             // Stopped while the instruments were prepared: the relays are not switched any more
             token.ThrowIfCancellationRequested();
 
+            // Boundary scan pins belong to the step like the relays: what it no longer needs is released first
+            var released = await _boundaryScanSession.PrepareStepAsync(step.TestStep, token);
+            if (released.IsFailure)
+                return OperationResult<double>.Failure(released.ErrorMessage);
+
             _testHardware.StimChannelStates = step.TestStep.LiveStimState.ToBoolArray();
             _testHardware.ExtStimChannelStates = step.TestStep.LiveExtStimState.ToBoolArray();
             _testHardware.ActiveMeasChannelH = Convert.ToByte(step.TestStep.MatrixState.ActiveChannelHigh);
@@ -207,6 +212,19 @@ public class TestStepRunner : ITestStepRunner
             if (!result.IsSuccess)
             {
                 return OperationResult<double>.Failure(result.ErrorMessage);
+            }
+
+            var mismatches = await _boundaryScanSession.ApplyPinsAsync(token);
+            if (mismatches.IsFailure)
+                return OperationResult<double>.Failure(mismatches.ErrorMessage);
+
+            // A wrong pin level is a result of the board: the measurement would not mean anything
+            if (mismatches.Value!.Count > 0)
+            {
+                step.ResultDetailLines = mismatches.Value;
+                if (scope is { IsUsePreviousCapture: false })
+                    _scopeSession.SkipCapture();
+                return OperationResult<double>.PinMismatch(string.Join("; ", mismatches.Value));
             }
 
             const int updateIntervalMs = 100;
@@ -333,19 +351,6 @@ public class TestStepRunner : ITestStepRunner
                         : OperationResult<double>.Failure($"Failed to parse file content to double: {processed}");
                 }
                 
-                case TestEvaluationSource.BOUNDARY_SCAN:
-                {
-                    var boundaryScanResult = await _boundaryScanSession.ExecuteStepAsync(step.TestStep.BoundaryScan, token);
-
-                    if (boundaryScanResult.IsFailure)
-                        return OperationResult<double>.Failure(boundaryScanResult.ErrorMessage);
-
-                    // Steps that only drive pins have nothing to evaluate, checks report the number of mismatches
-                    var outcome = boundaryScanResult.Value!;
-                    step.ResultDetailLines = outcome.Messages;
-                    return OperationResult<double>.Success(outcome.HasChecks ? outcome.Mismatches : double.NegativeInfinity);
-                }
-
                 case TestEvaluationSource.BOUNDARY_SCAN_INTERCONNECT:
                 {
                     var interconnect = await _boundaryScanSession.ExecuteInterconnectAsync(token);
@@ -354,7 +359,7 @@ public class TestStepRunner : ITestStepRunner
 
                     // The number of faults: opens, shorts and stuck nets
                     step.ResultDetailLines = interconnect.Value!.Messages;
-                    return OperationResult<double>.Success(interconnect.Value.Mismatches);
+                    return OperationResult<double>.Success(interconnect.Value.Faults);
                 }
 
                 case TestEvaluationSource.BOUNDARY_SCAN_BUS:

@@ -7,7 +7,7 @@
 - mit I²C- oder SPI-Bausteinen (EEPROMs, Sensoren, Flash-Speicher) kommunizieren, deren Busleitungen an einem Boundary-Scan-Baustein hängen,
 - eine Baugruppe untersuchen, die nicht startet.
 
-Auf der Registerkarte **Boundary Scan** wird die Scan-Kette eingerichtet und manuell mit den Pins gearbeitet. Testschritte nutzen diese Einrichtung über die Auswertungsquellen [Boundary Scan](09-evaluation-sources.md#boundary-scan) und [Boundary-Scan-Bus](09-evaluation-sources.md#boundary-scan-bus).
+Auf der Registerkarte **Boundary Scan** wird die Scan-Kette eingerichtet und manuell mit den Pins gearbeitet. Testschritte nutzen diese Einrichtung, um [Pins zu treiben und zu prüfen](08-building-test-sequences.md#boundary-scan-pins), auf [Busse](09-evaluation-sources.md#boundary-scan-bus) zuzugreifen und [Verbindungen zu testen](09-evaluation-sources.md#boundary-scan-verbindungstest).
 
 Boundary Scan verwendet nicht den Test Interface Adapter, sondern eine eigene JTAG-Probe am JTAG-Anschluss der Baugruppe.
 
@@ -169,7 +169,7 @@ Die Signaltabelle listet die Signale des Bustyps. Zum Zuordnen eines Bausteins u
 | **SPI** | SCK, MOSI, MISO, CS | SCK ist erforderlich, MOSI, MISO und CS sind optional, mindestens MOSI oder MISO wird jedoch benötigt. Ausgänge für SCK, MOSI und CS, ein Eingang für MISO. |
 | **Pin Group** | Bit 0 … Bit n | Ausgänge zum Schreiben; Eingänge (und auf `Z` schaltbare Ausgänge) zum Lesen. |
 
-Unter der Tabelle listet ATLab auf, was noch fehlt oder nicht möglich ist, z. B. *SDA has no pin assigned.* oder *SCL: U1 PB6 cannot be switched to Z.* Ist alles in Ordnung, erscheint *Der Bus kann in Testschritten verwendet werden.*
+Unter der Tabelle listet ATLab auf, was noch fehlt oder nicht möglich ist, z. B. *SDA has no pin assigned.*, *SCL: U1 PB6 cannot be switched to Z.* oder *SCK, MISO share an output enable of U1 and cannot be switched separately.* Ist alles in Ordnung, erscheint *Der Bus kann in Testschritten verwendet werden.*
 
 Eine **Pin-Gruppe** behandelt mehrere Pins als eine Zahl: Beim Schreiben wird der Wert auf Bit 0 … n getrieben, beim Lesen werden die Pins freigegeben und eingelesen. Geeignet für Bestückungsoptionen, DIP-Schalter oder LED-Ports. Sie hat keine Steuerleitungen und kann daher keine Speicher oder anderen parallelen Busse mit Strobe-Signalen ansprechen.
 
@@ -185,12 +185,12 @@ Beispiel: TCK 1000 kHz und ein Baustein mit 100 Zellen im Boundary-Register erge
 Alle Scans einer Übertragung werden in einem einzigen Transfer an die Probe geschickt; die USB-Latenz spielt daher kaum eine Rolle, und ein I²C-Registerzugriff dauert nur wenige Millisekunden. So wird ein Bus schneller:
 
 - **TCK-Frequenz (kHz)** erhöhen; der Bustakt steigt im gleichen Verhältnis.
-- Bausteine, die der Bus nicht nutzt, in BYPASS lassen. Ein Baustein, der aus einem früheren Schritt oder von dieser Registerkarte noch in EXTEST oder SAMPLE ist, verlängert jeden Scan um sein ganzes Boundary-Register. EXTEST bleibt bis zum Ende des Testlaufs aktiv.
+- Bausteine, die der Bus nicht nutzt, in BYPASS lassen. Ein Baustein in EXTEST oder SAMPLE verlängert jeden Scan um sein ganzes Boundary-Register. In einem Testschritt betrifft das nur die Bausteine, die am Bus liegen, deren Pins der Schritt verwendet oder die er im Testmodus hält.
 - Wenn möglich, Pins eines Bausteins mit kurzem Boundary-Register verwenden.
 
 I²C und SPI haben keine Mindesttaktrate; EEPROMs, Sensoren, Port-Expander und Flash-Speicher funktionieren damit.
 
-- I²C-**Clock-Stretching** wird nicht unterstützt. Hält ein Baustein SCL low, schlägt der Schritt mit *SCL is held low* fehl.
+- I²C-**Clock-Stretching** wird nicht unterstützt. Hält ein Baustein SCL low, endet der Schritt mit `NACK` und der Meldung *SCL is held low*.
 - UART, 1-Wire und andere Protokolle mit festem Timing lassen sich nicht nachbilden.
 
 ## Ansicht Verbindungstest
@@ -272,7 +272,7 @@ Bei *n* Drive-Netzen besteht ein Durchgang aus 2 × ⌈log₂(*n* + 2)⌉ Muster
 
 Es gibt so viele Durchgänge, wie ein Netz höchstens Pins mit Ausgang hat. Liegen an einem Netz Pins von U1 und U2, treibt im ersten Durchgang U1 und im zweiten U2; die übrigen Pins lesen jedes Mal mit. Netze mit weniger Treibern setzen ihre Treiber erneut ein, sodass jedes Netz in jedem Durchgang getrieben wird. Ein Pin ohne Ausgangsfreigabe lässt sich nicht abschalten und ist deshalb der einzige Treiber seines Netzes (die Spalte **Hinweis** weist darauf hin). Alle Durchgänge gehen in einer einzigen Übertragung an die Probe.
 
-Während des Tests sind alle Bausteine mit BSDL-Datei in EXTEST. Alle Zellen beginnen auf ihren sicheren Werten. In jedem Muster sind nur die Pins eingeschaltet, die gerade an der Reihe sind; nach dem letzten Muster kehren alle Zellen auf ihre sicheren Werte zurück.
+Während des Tests sind alle Bausteine mit BSDL-Datei in EXTEST. Alle Zellen beginnen auf ihren sicheren Werten. In jedem Muster sind nur die Pins eingeschaltet, die gerade an der Reihe sind; nach dem letzten Muster kehren alle Zellen auf ihre sicheren Werte zurück. Pins, die der Schritt im Bereich **Boundary Scan** treibt, behalten währenddessen ihren Pegel.
 
 Aus dem Vergleich der Durchgänge ergibt sich, wo ein Fehler liegt:
 
@@ -304,12 +304,12 @@ Grenzen des Tests:
 
 ## Boundary Scan während der Testausführung
 
-Testschritte verwenden die auf dieser Registerkarte eingerichtete Kette:
+Testschritte verwenden die auf dieser Registerkarte eingerichtete Kette: im [Bereich Boundary Scan](08-building-test-sequences.md#boundary-scan-pins) eines Schritts und mit den Auswertungsquellen [Boundary-Scan-Bus](09-evaluation-sources.md#boundary-scan-bus) und [Boundary-Scan-Verbindungstest](09-evaluation-sources.md#boundary-scan-verbindungstest).
 
-- Die Probe wird beim **ersten** Boundary-Scan-Schritt eines Laufs verbunden, nicht beim Teststart. Anschließend wird die Kette mit dem Projekt verglichen (Anzahl der Bausteine, IDCODEs, Befehlslängen). Passt sie nicht, z. B. weil die falsche Baugruppe eingelegt ist, schlägt der Schritt mit derselben Meldung wie die Statuszeile dieser Registerkarte fehl, z. B. *Boundary scan chain: Found 2 device(s), the project expects 3.*
-- Eine auf dieser Registerkarte geöffnete Verbindung wird vom Test übernommen. Die Registerkarte bleibt gesperrt, bis der Test die Kette freigibt.
-- Pins, die ein Schritt nicht auflistet, behalten ihren Zustand aus den vorherigen Schritten. Die Ausnahme ist ein Schritt **Boundary-Scan-Verbindungstest**: Er beginnt mit den sicheren Werten und hinterlässt alle Pins auf ihren sicheren Werten. Ein Baustein, dessen Ausgänge getrieben wurden, bleibt in EXTEST, bis die Kette freigegeben wird.
-- Die Kette wird freigegeben, wenn der Lauf endet oder gestoppt wird (`Esc`), bei einem Schritt im Modus **Boundary Scan ausschalten** und wenn ein anderes Projekt geöffnet wird. Dabei kehren alle Bausteine in den Normalbetrieb zurück, und die Probe wird geschlossen.
-- Nach **Einzelschritt ausführen** (`F3`) behält der Test die Kontrolle über die Kette, sodass mehrere Einzelschritte aufeinander aufbauen können. Erst **Stopp** (`Esc`) gibt sie frei. Ein vollständiger Lauf beginnt immer mit den sicheren Werten.
-
-Verwenden Sie **Boundary Scan ausschalten** vor Schritten, die die Bausteine im Normalbetrieb benötigen oder selbst auf die Probe zugreifen, z. B. das Programmieren des Bausteins mit einem externen Programm über denselben J-Link.
+- **In Schritten ohne Boundary Scan laufen alle Bausteine normal.** Ausschalten muss man nichts. Die Probe bleibt zwischen den Schritten verbunden.
+- Die Probe wird beim **ersten** Schritt verbunden, der Boundary Scan verwendet, nicht beim Teststart. Dabei wird die Kette mit dem Projekt verglichen (Anzahl der Bausteine, IDCODEs, Befehlslängen), und erneut jedes Mal, wenn Boundary Scan nach einem Schritt ohne wieder gebraucht wird. Passt sie nicht, z. B. weil die falsche Baugruppe eingelegt ist, schlägt der Schritt mit derselben Meldung wie die Statuszeile dieser Registerkarte fehl, z. B. *Boundary scan chain: Found 2 device(s), the project expects 3.*
+- **Jeder Scan prüft die Kette mit.** Verliert ein Baustein während der Nutzung seine Versorgung oder wird die Kette unterbrochen, schlägt der Schritt mit *The scan chain does not respond as expected* fehl, statt falsche Pegel zu lesen.
+- Eine auf dieser Registerkarte geöffnete Verbindung wird vom Test übernommen. Die Registerkarte bleibt gesperrt, bis der Test die Probe freigibt.
+- Ein Schritt [Externes Programm](09-evaluation-sources.md#externes-programm) ohne Boundary-Scan-Pins **gibt die Probe frei**, sodass eine Programmier-Software denselben J-Link nutzen kann. Der nächste Schritt mit Boundary Scan verbindet neu.
+- Freigegeben wird die Probe auch, wenn der Lauf endet oder gestoppt wird (`Esc`) und wenn ein anderes Projekt geöffnet wird.
+- Nach **Einzelschritt ausführen** (`F3`) werden die Pins des Schritts weiter getrieben, sodass Sie an der Baugruppe messen können. **Stopp** (`Esc`) gibt sie frei.

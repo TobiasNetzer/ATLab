@@ -8,41 +8,60 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace ATLab.Models;
 
 /// <summary>
-/// Boundary scan settings of a test step. Pins that are not listed keep the state of the previous steps.
+/// Boundary scan pins of a test step. Like the relays they belong to the step: pins that are not listed are at their
+/// safe values, and chips without driven pin or test mode run normally.
 /// </summary>
 public partial class BoundaryScanStepConfig : ObservableObject
 {
-    [ObservableProperty]
-    private BoundaryScanStepMode _mode;
-
-    /// <summary>Wait time between driving the outputs and reading the inputs.</summary>
+    /// <summary>Wait time between setting and checking the pins.</summary>
     [ObservableProperty]
     private int _settleTimeMs;
 
     /// <summary>
-    /// Reads back every pin driven to 0 or 1 and counts a different level as mismatch, which finds shorts
-    /// and broken drivers. Pins without input cell are not checked.
+    /// Reads back every pin driven to 0 or 1 and fails the step on a different level, which finds shorts and
+    /// broken drivers. Pins without input cell are not checked.
     /// </summary>
     [ObservableProperty]
-    private bool _isVerifyDrivenPins;
+    private bool _isVerifyDrivenPins = true;
 
     [ObservableProperty]
     private ObservableCollection<BoundaryScanPinAction> _pinActions = new();
 
+    /// <summary>
+    /// Ids of the chips held in test mode by hand, with all pins that are not listed at their safe values. A chip with
+    /// a driven pin is in test mode anyway.
+    /// </summary>
+    [ObservableProperty]
+    private ObservableCollection<string> _testModeDevices = new();
+
     public BoundaryScanStepConfig()
     {
         Subscribe(PinActions);
+        TestModeDevices.CollectionChanged += TestModeDevicesCollectionChanged;
     }
 
     public BoundaryScanStepConfig(BoundaryScanStepConfig other) : this()
     {
-        Mode = other.Mode;
         SettleTimeMs = other.SettleTimeMs;
         IsVerifyDrivenPins = other.IsVerifyDrivenPins;
 
         foreach (var action in other.PinActions)
             PinActions.Add(new BoundaryScanPinAction(action));
+
+        foreach (var deviceId in other.TestModeDevices)
+            TestModeDevices.Add(deviceId);
     }
+
+    partial void OnTestModeDevicesChanged(ObservableCollection<string>? oldValue, ObservableCollection<string> newValue)
+    {
+        if (oldValue != null)
+            oldValue.CollectionChanged -= TestModeDevicesCollectionChanged;
+
+        newValue.CollectionChanged += TestModeDevicesCollectionChanged;
+    }
+
+    private void TestModeDevicesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+        OnPropertyChanged(nameof(TestModeDevices));
 
     partial void OnPinActionsChanged(ObservableCollection<BoundaryScanPinAction>? oldValue, ObservableCollection<BoundaryScanPinAction> newValue)
     {

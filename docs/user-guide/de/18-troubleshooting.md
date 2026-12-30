@@ -77,11 +77,14 @@ Die Datei wächst mit der Zeit; Sie können sie löschen, während ATLab geschlo
 | *Instruction register is … bits, the devices add up to … bits* | Die Befehlslängen der Bausteine ergeben nicht die erkannte Gesamtlänge. Prüfen, ob jede BSDL-Datei zum richtigen Baustein an der richtigen Position der Kette gehört. |
 | IDCODE rot dargestellt | Der IDCODE des Bausteins passt nicht zu seiner BSDL-Datei – falsche Datei, andere Bausteinvariante oder Bausteine in der Kette vertauscht. |
 | Schritt schlägt fehl mit *Boundary scan chain: …* | Die Baugruppe im Prüfadapter hat nicht die Kette, für die das Projekt eingerichtet ist (falsche Baugruppe, Baustein ohne Versorgung, Kette unterbrochen). Die Meldung nennt die Abweichung wie die Statuszeile der Registerkarte Boundary Scan. |
+| *The scan chain does not respond as expected* | Die Kette war zunächst in Ordnung, ist es aber nicht mehr: Ein Baustein hat seine Versorgung verloren oder wurde zurückgesetzt, oder die JTAG-Verbindung ist unterbrochen. Prüfen, ob ein Relais des Schritts die Versorgung schaltet, und die Kontakte des Prüfadapters prüfen. Der nächste Schritt mit Boundary Scan verbindet neu. |
+| *… share an output enable* | Der Baustein schaltet diese Pins gemeinsam; einer kann nicht getrieben werden, während der andere freigegeben ist. Beide treiben oder einen anderen Pin verwenden. |
 | *… cannot be driven* / *cannot be read* / *cannot be switched to Z* | Die Boundary-Zelle des Pins unterstützt die Aktion nicht, z. B. ein reiner Eingang oder ein Ausgang ohne Steuerzelle. |
 | Getriebener Ausgang zeigt sich nicht an einem anderen Pin | Andere Treiber am Netz (Baustein im Normalbetrieb, Pull-Widerstände) oder die Pins sind nicht verbunden. Alle Bausteine am Netz in EXTEST oder SAMPLE schalten und den Schaltplan prüfen. |
 | *SCL is held low* | Ein I²C-Baustein nutzt Clock-Stretching (nicht unterstützt) oder SCL ist kurzgeschlossen bzw. hat keinen Pull-up. |
+| *SDA is held low before the start* | SDA hat einen Kurzschluss nach GND oder keinen Pull-up, oder ein Baustein hängt in einer abgebrochenen Übertragung fest. Seine Versorgung aus- und wieder einschalten. |
 | *No ACK from 0x… for address …* | Falsche I²C-Adresse, Baustein ohne Versorgung, fehlende Pull-ups an SCL/SDA oder SCL/SDA in der Buseinrichtung vertauscht. |
-| Programmier-Software kann den J-Link nicht öffnen | Der Test belegt die Probe noch. Vor dem Programmierschritt einen Schritt mit **Boundary Scan ausschalten** einfügen oder nach Einzelschritten **Stopp** drücken. |
+| Programmier-Software kann den J-Link nicht öffnen | Der Test belegt die Probe noch. Im Schritt **Externes Programm** die Pins und den Testmodus aus dem Bereich **Boundary Scan** entfernen; ohne sie gibt der Schritt die Probe frei. Nach Einzelschritten **Stopp** drücken. Eine Verbindung auf der Registerkarte Boundary Scan trennen. |
 
 ## Ergebnisse und Berichte
 
@@ -99,7 +102,7 @@ Die Datei wächst mit der Zeit; Sie können sie löschen, während ATLab geschlo
 | ATLab oder der Analyzer startet nach der Installation nicht | Die **.NET 11 Runtime** (x64) fehlt. Installieren unter <https://dotnet.microsoft.com/download/dotnet/11.0>. |
 | Dateien werden als übersprungen gemeldet | Auf **… Datei(en) übersprungen** klicken, um den Grund zu sehen. Häufig: andere JSON-Dateien im Ordner (*Not an ATLab test result file*), Datenbanken anderer Programme (*not an ATLab result database*), beschädigte Dateien oder Dateien einer neueren ATLab-Version (*Format version … is newer than the supported version*) — den Analyzer aktualisieren. |
 | Es erscheinen keine Läufe | Prüfen, ob ATLab Ergebnisse für die Auswertung speichert (**Ergebnisdatei für Auswertung exportieren (JSON)** oder **Ergebnisse in Datenbank speichern (SQLite)**), und die Filter mit der Trichter-Schaltfläche zurücksetzen. |
-| Histogramm und Trend zeigen *Keine Messwerte* | Der Schritt liefert keinen Zahlenwert (z. B. eine Kommunikationsprüfung) oder nur Timeout/NACK/No signal. Seine Bestanden/Fehlgeschlagen-Zahlen stehen trotzdem in der Tabelle. |
+| Histogramm und Trend zeigen *Keine Messwerte* | Der Schritt liefert keinen Zahlenwert (z. B. eine Kommunikationsprüfung) oder nur Timeout/NACK/No signal/Pin mismatch. Seine Bestanden/Fehlgeschlagen-Zahlen stehen trotzdem in der Tabelle. |
 | Cp und Cpk sind leer | Der Schritt hat weniger als zwei Werte, keine Streuung oder gleiche Unter- und Obergrenze (eine Gut/Schlecht-Prüfung). |
 
 ## ATLab Fixture Designer

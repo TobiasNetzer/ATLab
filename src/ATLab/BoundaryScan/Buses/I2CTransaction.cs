@@ -17,6 +17,7 @@ public sealed class I2CTransaction : IBusTransaction
     private readonly List<(int Sample, string What)> _acks = new();
     private readonly List<int> _clockChecks = new();
     private readonly List<int[]> _readBytes = new();
+    private int? _idleDataCheck;
 
     public BusWaveform Waveform { get; } = new();
 
@@ -60,6 +61,10 @@ public sealed class I2CTransaction : IBusTransaction
         if (_clockChecks.Any(i => !samples[i]))
             return new BusTransactionResult([], false, ["SCL is held low. Clock stretching is not supported, check SCL for a short and the pull-up."]);
 
+        // A stuck SDA would look like an ACK for every byte
+        if (_idleDataCheck is { } idle && !samples[idle])
+            return new BusTransactionResult([], false, ["SDA is held low before the start. Check SDA for a short and the pull-up, or a device stuck in an earlier transfer."]);
+
         // SDA high at the ACK clock means nobody acknowledged
         var nack = _acks.FirstOrDefault(a => samples[a.Sample]);
         if (nack != default)
@@ -77,6 +82,7 @@ public sealed class I2CTransaction : IBusTransaction
         Waveform.Release(Sda);
         Waveform.Commit();
         ClockHigh();
+        _idleDataCheck ??= Waveform.Sample(Sda);
         Waveform.Drive(Sda, false);
         Waveform.Commit();
         Waveform.Drive(Scl, false);

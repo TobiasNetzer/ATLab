@@ -53,164 +53,175 @@
 
             <StackPanel Margin="10" Spacing="10">
 
-                <StackPanel Orientation="Horizontal" Spacing="20">
-                    <RadioButton GroupName="BoundaryScanStepMode"
-                                 Content="{helpers:Localize Label_PinActions}"
-                                 IsChecked="{Binding TestStep.BoundaryScan.Mode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=PIN_ACTIONS, FallbackValue=False}"/>
-                    <RadioButton GroupName="BoundaryScanStepMode"
-                                 Content="{helpers:Localize Label_TurnBoundaryScanOff}"
-                                 IsChecked="{Binding TestStep.BoundaryScan.Mode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=TURN_OFF, FallbackValue=False}"/>
-                </StackPanel>
+                <DockPanel>
+                    <TextBlock Text="{helpers:Localize Label_TestMode}"
+                               DockPanel.Dock="Left"
+                               Margin="0 0 10 0"
+                               VerticalAlignment="Center"/>
 
-                <TextBlock Text="{helpers:Localize Text_TurnBoundaryScanOff}"
+                    <ItemsControl ItemsSource="{Binding TestModes}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="5" LineSpacing="5"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BoundaryScanTestModeViewModel">
+                                <Button Content="{Binding Device.DisplayName}"
+                                        Background="{Binding IsOn, Converter={StaticResource ButtonEnabledConverter}}"
+                                        Height="30"
+                                        MinWidth="50"
+                                        Padding="12 0"
+                                        ToolTip.Tip="{helpers:Localize ToolTip_TestMode}"
+                                        ToolTip.ShowOnDisabled="True"
+                                        Command="{Binding $parent[controls:BoundaryScanStepEditor].BoundaryScanStepEditorVm.ToggleTestModeCommand, FallbackValue={x:Null}}"
+                                        CommandParameter="{Binding}">
+                                    <Button.IsEnabled>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="!IsLocked"/>
+                                            <Binding Path="Device.HasBsdl"/>
+                                        </MultiBinding>
+                                    </Button.IsEnabled>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+
+                <DataGrid ItemsSource="{Binding Actions}"
+                          SelectedItem="{Binding SelectedAction}"
+                          AutoGenerateColumns="False"
+                          CanUserSortColumns="False"
+                          IsReadOnly="False"
+                          GridLinesVisibility="All"
+                          BorderThickness="2"
+                          BorderBrush="{DynamicResource OutlineColor}"
+                          Height="240">
+
+                    <DataGrid.Styles>
+                        <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+                            <Setter Property="Fill" Value="{DynamicResource InfoColor}"/>
+                            <Setter Property="Opacity" Value="1"/>
+                        </Style>
+                    </DataGrid.Styles>
+
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="{helpers:Localize Header_ChainDevice}" Width="110" IsReadOnly="True">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:BoundaryScanPinActionViewModel">
+                                    <TextBlock Text="{Binding DeviceName}"
+                                               Margin="10 0"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{helpers:Localize Header_Pin}" Binding="{Binding PinText}" Width="*" IsReadOnly="True"/>
+                        <DataGridTemplateColumn Header="{helpers:Localize Header_PinAction}" Width="130" IsReadOnly="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate x:DataType="vm:BoundaryScanPinActionViewModel">
+                                    <TextBlock Text="{Binding Action, Converter={StaticResource EnumLocalizationConverter}}"
+                                               Margin="10 0"
+                                               VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellEditingTemplate>
+                                <DataTemplate x:DataType="vm:BoundaryScanPinActionViewModel">
+                                    <ComboBox ItemsSource="{Binding $parent[controls:BoundaryScanStepEditor].BoundaryScanStepEditorVm.AvailableActions, FallbackValue={x:Null}}"
+                                              SelectedItem="{Binding Action}"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={StaticResource EnumLocalizationConverter}}"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellEditingTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Grid ColumnDefinitions="110,*,130,Auto" ColumnSpacing="5">
+                    <ComboBox Grid.Column="0"
+                              ItemsSource="{Binding Devices}"
+                              SelectedItem="{Binding NewDevice}"
+                              PlaceholderText="{helpers:Localize Header_ChainDevice}"
+                              HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BoundaryScanDeviceViewModel">
+                                <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox Grid.Column="1"
+                              ItemsSource="{Binding NewPins}"
+                              SelectedItem="{Binding NewPin}"
+                              PlaceholderText="{helpers:Localize Header_Pin}"
+                              HorizontalAlignment="Stretch"
+                              MaxDropDownHeight="300">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BoundaryScanPinViewModel">
+                                <TextBlock Text="{Binding DisplayText}" TextTrimming="CharacterEllipsis"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox Grid.Column="2"
+                              ItemsSource="{Binding AvailableActions}"
+                              SelectedItem="{Binding NewAction}"
+                              PlaceholderText="{helpers:Localize Header_PinAction}"
+                              HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource EnumLocalizationConverter}}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="3"
+                            Background="{DynamicResource ButtonBackground}"
+                            Classes="Icon"
+                            Width="35"
+                            Height="35"
+                            ToolTip.Tip="{helpers:Localize ToolTip_AddPinAction}"
+                            Command="{Binding AddActionCommand}">
+                        <shadui:ButtonAssist.Icon>
+                            <ContentControl Content="{LucideIconContent Plus}"/>
+                        </shadui:ButtonAssist.Icon>
+                    </Button>
+                </Grid>
+
+                <TextBlock Text="{Binding Conflict}"
                            TextWrapping="Wrap"
-                           Foreground="{DynamicResource MutedColor}"
-                           IsVisible="{Binding TestStep.BoundaryScan.Mode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=TURN_OFF, FallbackValue=False}"/>
+                           Foreground="{DynamicResource ErrorColor}"
+                           IsVisible="{Binding Conflict, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}"/>
 
-                <StackPanel Spacing="10"
-                            IsVisible="{Binding TestStep.BoundaryScan.Mode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=PIN_ACTIONS, FallbackValue=False}">
+                <CheckBox Content="{helpers:Localize Label_VerifyDrivenPins}"
+                          ToolTip.Tip="{helpers:Localize ToolTip_VerifyDrivenPins}"
+                          IsChecked="{Binding TestStep.BoundaryScan.IsVerifyDrivenPins, FallbackValue=False}"/>
 
-                    <DataGrid ItemsSource="{Binding Actions}"
-                              SelectedItem="{Binding SelectedAction}"
-                              AutoGenerateColumns="False"
-                              CanUserSortColumns="False"
-                              IsReadOnly="False"
-                              GridLinesVisibility="All"
-                              BorderThickness="2"
-                              BorderBrush="{DynamicResource OutlineColor}"
-                              Height="240">
-
-                        <DataGrid.Styles>
-                            <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
-                                <Setter Property="Fill" Value="{DynamicResource InfoColor}"/>
-                                <Setter Property="Opacity" Value="1"/>
-                            </Style>
-                        </DataGrid.Styles>
-
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="{helpers:Localize Header_ChainDevice}" Width="110" IsReadOnly="True">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate x:DataType="vm:BoundaryScanPinActionViewModel">
-                                        <TextBlock Text="{Binding DeviceName}"
-                                                   Margin="10 0"
-                                                   VerticalAlignment="Center"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="{helpers:Localize Header_Pin}" Binding="{Binding PinText}" Width="*" IsReadOnly="True"/>
-                            <DataGridTemplateColumn Header="{helpers:Localize Header_PinAction}" Width="130" IsReadOnly="False">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate x:DataType="vm:BoundaryScanPinActionViewModel">
-                                        <TextBlock Text="{Binding Action, Converter={StaticResource EnumLocalizationConverter}}"
-                                                   Margin="10 0"
-                                                   VerticalAlignment="Center"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                                <DataGridTemplateColumn.CellEditingTemplate>
-                                    <DataTemplate x:DataType="vm:BoundaryScanPinActionViewModel">
-                                        <ComboBox ItemsSource="{Binding $parent[controls:BoundaryScanStepEditor].BoundaryScanStepEditorVm.AvailableActions, FallbackValue={x:Null}}"
-                                                  SelectedItem="{Binding Action}"
-                                                  HorizontalAlignment="Stretch">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding Converter={StaticResource EnumLocalizationConverter}}"/>
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellEditingTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-
-                    <Grid ColumnDefinitions="110,*,130,Auto" ColumnSpacing="5">
-                        <ComboBox Grid.Column="0"
-                                  ItemsSource="{Binding Devices}"
-                                  SelectedItem="{Binding NewDevice}"
-                                  PlaceholderText="{helpers:Localize Header_ChainDevice}"
-                                  HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:BoundaryScanDeviceViewModel">
-                                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding NewPins}"
-                                  SelectedItem="{Binding NewPin}"
-                                  PlaceholderText="{helpers:Localize Header_Pin}"
-                                  HorizontalAlignment="Stretch"
-                                  MaxDropDownHeight="300">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:BoundaryScanPinViewModel">
-                                    <TextBlock Text="{Binding DisplayText}" TextTrimming="CharacterEllipsis"/>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <ComboBox Grid.Column="2"
-                                  ItemsSource="{Binding AvailableActions}"
-                                  SelectedItem="{Binding NewAction}"
-                                  PlaceholderText="{helpers:Localize Header_PinAction}"
-                                  HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Converter={StaticResource EnumLocalizationConverter}}"/>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <Button Grid.Column="3"
-                                Background="{DynamicResource ButtonBackground}"
-                                Classes="Icon"
-                                Width="35"
-                                Height="35"
-                                ToolTip.Tip="{helpers:Localize ToolTip_AddPinAction}"
-                                Command="{Binding AddActionCommand}">
-                            <shadui:ButtonAssist.Icon>
-                                <ContentControl Content="{LucideIconContent Plus}"/>
-                            </shadui:ButtonAssist.Icon>
-                        </Button>
-                    </Grid>
-
-                    <CheckBox Content="{helpers:Localize Label_VerifyDrivenPins}"
-                              ToolTip.Tip="{helpers:Localize ToolTip_VerifyDrivenPins}"
-                              IsChecked="{Binding TestStep.BoundaryScan.IsVerifyDrivenPins, FallbackValue=False}"/>
-
-                    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="5">
-                        <Button Grid.Column="0"
-                                Background="{DynamicResource ButtonBackground}"
-                                Classes="Icon"
-                                Width="35"
-                                Height="35"
-                                ToolTip.Tip="{helpers:Localize ToolTip_RemovePinAction}"
-                                Command="{Binding RemoveActionCommand}">
-                            <shadui:ButtonAssist.Icon>
-                                <ContentControl Content="{LucideIconContent Minus}"/>
-                            </shadui:ButtonAssist.Icon>
-                        </Button>
-                        <Button Grid.Column="1"
-                                Background="{DynamicResource ButtonBackground}"
-                                Classes="Icon"
-                                Width="35"
-                                Height="35"
-                                ToolTip.Tip="{helpers:Localize ToolTip_TeachInPinActions}"
-                                Command="{Binding TeachInCommand}">
-                            <shadui:ButtonAssist.Icon>
-                                <ContentControl Content="{LucideIconContent Import}"/>
-                            </shadui:ButtonAssist.Icon>
-                        </Button>
-                        <TextBlock Grid.Column="3"
-                                   Text="{helpers:Localize Label_SettleTimeMs}"
-                                   VerticalAlignment="Center"/>
-                        <NumericUpDown Grid.Column="4"
-                                       Value="{Binding TestStep.BoundaryScan.SettleTimeMs, FallbackValue=0}"
-                                       Minimum="0"
-                                       Maximum="60000"
-                                       Increment="10"
-                                       FormatString="0"
-                                       Width="140"/>
-                    </Grid>
-                </StackPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="5">
+                    <Button Grid.Column="0"
+                            Background="{DynamicResource ButtonBackground}"
+                            Classes="Icon"
+                            Width="35"
+                            Height="35"
+                            ToolTip.Tip="{helpers:Localize ToolTip_RemovePinAction}"
+                            Command="{Binding RemoveActionCommand}">
+                        <shadui:ButtonAssist.Icon>
+                            <ContentControl Content="{LucideIconContent Minus}"/>
+                        </shadui:ButtonAssist.Icon>
+                    </Button>
+                    <TextBlock Grid.Column="2"
+                               Text="{helpers:Localize Label_SettleTimeMs}"
+                               VerticalAlignment="Center"/>
+                    <NumericUpDown Grid.Column="3"
+                                   Value="{Binding TestStep.BoundaryScan.SettleTimeMs, FallbackValue=0}"
+                                   Minimum="0"
+                                   Maximum="60000"
+                                   Increment="10"
+                                   FormatString="0"
+                                   Width="140"/>
+                </Grid>
             </StackPanel>
         </Border>
     </StackPanel>

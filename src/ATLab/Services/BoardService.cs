@@ -294,14 +294,15 @@ public partial class BoardService : ObservableObject
         }
 
         // Boundary scan: the pins of the devices on their footprints
-        if (!Shown(BoardRole.BoundaryScan))
-        {
-            // Pins and chip of boundary scan steps hidden
-        }
-        else if (step.EvaluationSource == TestEvaluationSource.BOUNDARY_SCAN)
+        if (Shown(BoardRole.BoundaryScan))
         {
             foreach (var action in step.BoundaryScan.PinActions)
                 AddScanPin(action.DeviceId, action.Port, null, pads, nets, footprints);
+        }
+
+        if (!Shown(BoardRole.BoundaryScan))
+        {
+            // Pins and chip of boundary scan steps hidden
         }
         else if (step.EvaluationSource == TestEvaluationSource.BOUNDARY_SCAN_BUS &&
                  _project.BoundaryScan.Buses.FirstOrDefault(b => b.Id == step.BoundaryScanBus.BusId) is { } bus)

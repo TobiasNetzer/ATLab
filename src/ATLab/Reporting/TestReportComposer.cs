@@ -349,7 +349,8 @@ public class TestReportComposer
                 
                 table.Cell().Element(BodyCell).Text(lower).FontSize(10).LineHeight(1.3f);
 
-                var measured = row.TestStep.EvaluationSource == TestEvaluationSource.NONE
+                // Without evaluation there can still be a result: a boundary scan pin mismatch
+                var measured = row.TestStep.EvaluationSource == TestEvaluationSource.NONE && string.IsNullOrEmpty(row.Result)
                     ? "-"
                     : $"{row.Result}";
 

@@ -32,7 +32,8 @@ public class OperationResult
         new(OperationStatus.NACK, message ?? "NACK");
 }
 
-/// <summary>Outcome of an operation that returns a value on success, or no signal for an oscilloscope measurement.</summary>
+/// <summary>Outcome of an operation that returns a value on success, no signal for an oscilloscope measurement
+/// or a pin mismatch of the boundary scan pins.</summary>
 public class OperationResult<T>
 {
     public T? Value { get; }
@@ -44,6 +45,7 @@ public class OperationResult<T>
     public bool IsTimeout => Status == OperationStatus.TIMEOUT;
     public bool IsNack => Status == OperationStatus.NACK;
     public bool IsNoSignal => Status == OperationStatus.NO_SIGNAL;
+    public bool IsPinMismatch => Status == OperationStatus.PIN_MISMATCH;
 
     private OperationResult(T? value, OperationStatus status, string errorMessage = "")
     {
@@ -66,4 +68,7 @@ public class OperationResult<T>
 
     public static OperationResult<T> NoSignal(string message) =>
         new(default, OperationStatus.NO_SIGNAL, message);
+
+    public static OperationResult<T> PinMismatch(string message) =>
+        new(default, OperationStatus.PIN_MISMATCH, message);
 }

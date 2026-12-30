@@ -31,11 +31,16 @@ public class ScopeSession : IScopeSession
         IsCaptureMissing = false;
     }
 
-    public async Task<OperationResult<bool>> ArmAsync(ScopeStepConfig config, string deviceId, List<string> log, CancellationToken token)
+    public void SkipCapture()
     {
         // Without a new waveform, later steps must not evaluate the one of an earlier step
         LastCapture = null;
         IsCaptureMissing = true;
+    }
+
+    public async Task<OperationResult<bool>> ArmAsync(ScopeStepConfig config, string deviceId, List<string> log, CancellationToken token)
+    {
+        SkipCapture();
 
         var scope = _instruments.GetOscilloscope(deviceId);
         return scope.IsSuccess

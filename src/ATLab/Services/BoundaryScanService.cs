@@ -19,6 +19,15 @@ public class BoundaryScanService : IBoundaryScanService, IDisposable
 {
     private const string NotConnectedMessage = "No JTAG probe connected.";
 
+    private const string ChainLostMessage =
+        "The scan chain does not respond as expected. The chain is interrupted, or a chip lost its supply or was reset.";
+
+    // Shifted in ahead of the data, it appears on TDO right after the captured cells. That proves with every scan that
+    // the chain is intact and as long as expected: a chip that lost its supply is back in IDCODE or BYPASS, and a
+    // broken chain reads only 0 or only 1
+    private static readonly bool[] CheckPattern =
+        [true, false, true, true, false, false, true, false, false, true, true, true, false, false, false, true];
+
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     private IJtagProbe? _probe;
@@ -156,9 +165,17 @@ public class BoundaryScanService : IBoundaryScanService, IDisposable
                     return OperationResult<IReadOnlyList<IReadOnlyList<bool[]?>>>.Failure(validation.ErrorMessage);
             }
 
-            var result = tap.ScanDrSequence(scans.Select(BuildDataVector).ToList());
+            // The check pattern of the last scan covers the whole sequence
+            var vectors = scans.Select(BuildDataVector).ToList();
+            var lastLength = vectors[^1].Length;
+            vectors[^1] = [.. CheckPattern, .. vectors[^1]];
+
+            var result = tap.ScanDrSequence(vectors);
             if (result.IsFailure)
                 return OperationResult<IReadOnlyList<IReadOnlyList<bool[]?>>>.Failure(result.ErrorMessage);
+
+            if (!IsCheckPatternReturned(result.Value![^1], lastLength))
+                return OperationResult<IReadOnlyList<IReadOnlyList<bool[]?>>>.Failure(ChainLostMessage);
 
             return OperationResult<IReadOnlyList<IReadOnlyList<bool[]?>>>.Success(
                 scans.Select((chain, i) => SplitCaptured(chain, result.Value![i])).ToList());
@@ -240,11 +257,19 @@ public class BoundaryScanService : IBoundaryScanService, IDisposable
 
     private static OperationResult<IReadOnlyList<bool[]?>> ShiftData(JtagTap tap, IReadOnlyList<BoundaryScanChainEntry> chain)
     {
-        var result = tap.ScanDr(BuildDataVector(chain));
-        return result.IsSuccess
+        var data = BuildDataVector(chain);
+        var result = tap.ScanDr([.. CheckPattern, .. data]);
+
+        if (result.IsFailure)
+            return OperationResult<IReadOnlyList<bool[]?>>.Failure(result.ErrorMessage);
+
+        return IsCheckPatternReturned(result.Value!, data.Length)
             ? OperationResult<IReadOnlyList<bool[]?>>.Success(SplitCaptured(chain, result.Value!))
-            : OperationResult<IReadOnlyList<bool[]?>>.Failure(result.ErrorMessage);
+            : OperationResult<IReadOnlyList<bool[]?>>.Failure(ChainLostMessage);
     }
+
+    private static bool IsCheckPatternReturned(bool[] tdo, int dataLength) =>
+        tdo.AsSpan(dataLength).SequenceEqual(CheckPattern);
 
     // The first bits shifted end up in the device closest to TDO
     private static bool[] BuildDataVector(IReadOnlyList<BoundaryScanChainEntry> chain)

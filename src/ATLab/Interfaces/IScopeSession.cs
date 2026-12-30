@@ -14,11 +14,14 @@ public interface IScopeSession
     /// <summary>The waveform of the last scope step; null at the start of a run and if that step got none.</summary>
     ScopeWaveform? LastCapture { get; }
 
-    /// <summary>The last scope step armed the scope but got no waveform, e.g. because the trigger was missing.</summary>
+    /// <summary>The last scope step got no waveform, e.g. because the trigger was missing.</summary>
     bool IsCaptureMissing { get; }
 
     /// <summary>Forgets the last capture, called when a run starts.</summary>
     void Reset();
+
+    /// <summary>Discards the last capture because a step that should capture ended before it.</summary>
+    void SkipCapture();
 
     /// <summary>
     /// Sets up channel, time base and trigger and starts a single acquisition; the last capture is discarded. The exchanged commands are added to

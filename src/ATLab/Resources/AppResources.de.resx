@@ -1194,23 +1194,11 @@ Wird dieser Pin auf Z geschaltet, werden diese Ausgänge ebenfalls deaktiviert.<
   <data name="Text_NoPackageInformation" xml:space="preserve">
     <value>Keine Gehäuseinformationen</value>
   </data>
-  <data name="Enum_TestEvaluationSource_BOUNDARY_SCAN" xml:space="preserve">
-    <value>Boundary Scan</value>
-  </data>
   <data name="Text_BoundaryScanControlledByTest" xml:space="preserve">
     <value>Die Boundary-Scan-Kette wird von der Testausführung gesteuert. Stopp (Esc) versetzt die Bausteine wieder in den Normalbetrieb.</value>
   </data>
   <data name="Header_BoundaryScanStep" xml:space="preserve">
     <value>Boundary Scan</value>
-  </data>
-  <data name="Label_PinActions" xml:space="preserve">
-    <value>Pin-Aktionen</value>
-  </data>
-  <data name="Label_TurnBoundaryScanOff" xml:space="preserve">
-    <value>Boundary Scan ausschalten</value>
-  </data>
-  <data name="Text_TurnBoundaryScanOff" xml:space="preserve">
-    <value>Versetzt alle Bausteine in den Normalbetrieb und gibt die Probe frei. Ein späterer Boundary-Scan-Schritt verbindet automatisch neu.</value>
   </data>
   <data name="Header_ChainDevice" xml:space="preserve">
     <value>Baustein</value>
@@ -1218,14 +1206,17 @@ Wird dieser Pin auf Z geschaltet, werden diese Ausgänge ebenfalls deaktiviert.<
   <data name="Header_PinAction" xml:space="preserve">
     <value>Aktion</value>
   </data>
+  <data name="Label_TestMode" xml:space="preserve">
+    <value>Testmodus:</value>
+  </data>
+  <data name="ToolTip_TestMode" xml:space="preserve">
+    <value>Boundary Scan steuert die Pins statt der Firmware</value>
+  </data>
   <data name="ToolTip_AddPinAction" xml:space="preserve">
     <value>Pin-Aktion hinzufügen</value>
   </data>
   <data name="ToolTip_RemovePinAction" xml:space="preserve">
     <value>Ausgewählte Pin-Aktion entfernen</value>
-  </data>
-  <data name="ToolTip_TeachInPinActions" xml:space="preserve">
-    <value>Aus dem Boundary-Scan-Tab übernehmen: geänderte Ausgänge werden zu Drive-Aktionen, benannte Pins mit gelesenem Pegel zu Expect-Aktionen</value>
   </data>
   <data name="Label_SettleTimeMs" xml:space="preserve">
     <value>Einschwingzeit (ms)</value>
@@ -1303,7 +1294,7 @@ Wird dieser Pin auf Z geschaltet, werden diese Ausgänge ebenfalls deaktiviert.<
     <value>Getriebene Pins prüfen</value>
   </data>
   <data name="ToolTip_VerifyDrivenPins" xml:space="preserve">
-    <value>Liest jeden auf 0 oder 1 getriebenen Pin zurück und zählt einen abweichenden Pegel als Abweichung. Findet Kurzschlüsse und defekte Treiber, aber keine Unterbrechungen weiter im Netz. Pins ohne Eingangszelle und Drive Z werden nicht geprüft.</value>
+    <value>Schritt schlägt fehl, wenn ein getriebener Pin einen anderen Pegel zurückliest</value>
   </data>
   <data name="ToolTip_AdoptChain" xml:space="preserve">
     <value>Erkannte Kette übernehmen: ersetzt die eingerichtete Kette durch die auf der Baugruppe gefundenen Bausteine</value>

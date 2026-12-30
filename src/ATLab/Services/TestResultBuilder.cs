@@ -139,6 +139,8 @@ public class TestResultBuilder : ITestResultBuilder
                 return (TestValueStatus.Overflow, null);
             case "No signal":
                 return (TestValueStatus.NoSignal, null);
+            case "Pin mismatch":
+                return (TestValueStatus.PinMismatch, null);
         }
 
         if (double.TryParse(raw, NumberStyles.Float, CultureInfo.CurrentCulture, out var value) &&

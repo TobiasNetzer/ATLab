@@ -77,11 +77,14 @@ The file grows over time; you can delete it while ATLab is closed. Error message
 | *Instruction register is … bits, the devices add up to … bits* | The instruction lengths of the chips do not add up to the detected total. Check that each BSDL file belongs to the right chip in the right chain position. |
 | IDCODE shown in red | The chip's IDCODE does not match its BSDL file — wrong file, different chip variant, or chips swapped in the chain. |
 | Step fails with *Boundary scan chain: …* | The board in the fixture does not have the chain the project was set up for (wrong board, chip not powered, chain broken). The message names the difference, like the status line on the Boundary Scan tab. |
+| *The scan chain does not respond as expected* | The chain was fine at first but is not any more: a chip lost its supply or was reset, or the JTAG connection is interrupted. Check whether a relay of the step switches the supply, and check the contacts of the fixture. The next step with boundary scan connects again. |
+| *… share an output enable* | The chip switches these pins together, so one cannot be driven while the other is released. Drive both or use another pin. |
 | *… cannot be driven* / *cannot be read* / *cannot be switched to Z* | The pin's boundary cell does not support the action, e.g. an input-only pin or an output without control cell. |
 | Driven output does not show up on another pin | Other drivers on the net (chip in normal operation, pull resistors), or the pins are not connected. Put all chips on the net into EXTEST or SAMPLE and check the schematic. |
 | *SCL is held low* | An I²C target stretches the clock (not supported), or SCL is shorted or has no pull-up. |
+| *SDA is held low before the start* | SDA is shorted to GND, has no pull-up, or a device is stuck in an interrupted transfer. Switch its supply off and on. |
 | *No ACK from 0x… for address …* | Wrong I²C address, device not powered, missing pull-ups on SCL/SDA, or SCL/SDA swapped in the bus setup. |
-| Programming tool cannot open the J-Link | The test still holds the probe. Add a step with **Turn boundary scan off** before the programming step, or press **Stop** after single steps. |
+| Programming tool cannot open the J-Link | The test still holds the probe. Remove the pins and the test mode in the **Boundary Scan** panel of the **External Program** step; without them the step releases the probe. After single steps, press **Stop**. Close the connection on the Boundary Scan tab. |
 
 ## Results and reports
 
@@ -99,7 +102,7 @@ The file grows over time; you can delete it while ATLab is closed. Error message
 | ATLab or the Analyzer does not start after installation | The **.NET 11 Runtime** (x64) is missing. Install it from <https://dotnet.microsoft.com/download/dotnet/11.0>. |
 | Files are reported as skipped | Click **… file(s) skipped** for the reason. Common: other JSON files in the folder (*Not an ATLab test result file*), databases of other programs (*not an ATLab result database*), damaged files, or files of a newer ATLab version (*Format version … is newer than the supported version*) — update the Analyzer. |
 | No runs appear | Check that ATLab saves results for evaluation (**Export Result File for Evaluation (JSON)** or **Add Results to Database (SQLite)**), and reset the filters with the funnel button. |
-| Histogram and trend show *No measured values* | The step produces no numeric value (e.g. a communication check) or only Timeout/NACK/No signal results. Its pass/fail counts are still in the table. |
+| Histogram and trend show *No measured values* | The step produces no numeric value (e.g. a communication check) or only Timeout/NACK/No signal/Pin mismatch results. Its pass/fail counts are still in the table. |
 | Cp and Cpk are empty | The step has fewer than two values, no spread, or equal lower and upper limits (a pass/fail check). |
 
 ## ATLab Fixture Designer

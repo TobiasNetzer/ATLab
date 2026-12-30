@@ -1363,10 +1363,6 @@
                     FilePathEditorVm="{Binding WorkspaceEditor.FilePathEditor}"
                     IsVisible="{Binding SelectedStep?.TestStep.EvaluationSource, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=FILE, TargetNullValue=False}"/>
 
-                <controls:BoundaryScanStepEditor
-                    BoundaryScanStepEditorVm="{Binding WorkspaceEditor.BoundaryScanStepEditor}"
-                    IsVisible="{Binding SelectedStep?.TestStep.EvaluationSource, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=BOUNDARY_SCAN, TargetNullValue=False}"/>
-
                 <controls:BoundaryScanBusStepEditor
                     BoundaryScanBusStepEditorVm="{Binding WorkspaceEditor.BoundaryScanBusStepEditor}"
                     IsVisible="{Binding SelectedStep?.TestStep.EvaluationSource, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=BOUNDARY_SCAN_BUS, TargetNullValue=False}"/>
@@ -1397,6 +1393,10 @@
                 <controls:ExtStimSelector
                     DataContext="{Binding WorkspaceEditor.TestHardwareRelayChannels.ExtStimChannelViewModel}"
                     GridColumns="2" />
+
+                <controls:BoundaryScanStepEditor
+                    BoundaryScanStepEditorVm="{Binding WorkspaceEditor.BoundaryScanStepEditor}"
+                    IsVisible="{Binding WorkspaceEditor.BoundaryScanStepEditor.IsAvailable}"/>
 
             </StackPanel>
         </ScrollViewer>

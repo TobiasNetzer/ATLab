@@ -10,7 +10,6 @@ Das Feld **Auswertung** eines Schritts legt fest, woher sein Messwert kommt. Jed
 | [Gerätebefehl](#gerätebefehl) | Antwort eines einzelnen Befehls | Gerätebefehl | ✔ |
 | [Skript](#skript) | Antwort des mit *Auswertung* markierten Skriptbefehls | Skript-Konfiguration | ✔ |
 | [Schnittstellenbefehl](#schnittstellenbefehl) | über I²C/UART der Test-Hardware gelesene Daten | Schnittstellenbefehl | ✔ |
-| [Boundary Scan](#boundary-scan) | Anzahl der Pins ohne den erwarteten Pegel | Boundary Scan | – |
 | [Boundary-Scan-Bus](#boundary-scan-bus) | von einem über Boundary Scan nachgebildeten I²C-/SPI-Baustein oder einer Pin-Gruppe gelesene Daten | Boundary-Scan-Bus | ✔ |
 | [Boundary-Scan-Verbindungstest](#boundary-scan-verbindungstest) | Zahl der Fehler in den Verbindungen zwischen Boundary-Scan-Pins | – | – |
 | [Benutzerbestätigung](#benutzerbestätigung) | `1` (Bestanden) oder `0` (Fehlgeschlagen) | – (verwendet den Kommentar) | – |
@@ -27,6 +26,7 @@ Das Feld **Auswertung** eines Schritts legt fest, woher sein Messwert kommt. Jed
 | `Timeout` | Messgerät/Schnittstelle hat nicht innerhalb des Timeouts geantwortet, oder ein Oszilloskop hat nicht getriggert. Die Fehlgeschlagen-Aktion greift, der Test läuft weiter. | Fehlgeschlagen |
 | `NACK` | Ein I²C-Baustein hat nicht quittiert (Quelle Schnittstelle oder Boundary-Scan-Bus). Die Fehlgeschlagen-Aktion greift, der Test läuft weiter. | Fehlgeschlagen |
 | `No signal` | In der Kurve des Oszilloskops gibt es nichts zu messen, etwa keine Flanken für eine Frequenz. Die Fehlgeschlagen-Aktion greift, der Test läuft weiter. | Fehlgeschlagen |
+| `Pin mismatch` | Ein Pin aus dem [Bereich Boundary Scan](08-building-test-sequences.md#boundary-scan-pins) des Schritts hat nicht den erwarteten Pegel. Es wurde nichts gemessen. Die Fehlgeschlagen-Aktion greift, der Test läuft weiter. | Fehlgeschlagen |
 | `Overflow` | Wert ≥ 9,9 × 10³⁷ (der SCPI-Überlaufwert, z. B. Multimeter außerhalb des Messbereichs) | Fehlgeschlagen |
 | *(leer)* mit ✘ und Fehler im Ereignisprotokoll | Der Schritt konnte nicht ausgeführt werden (Gerät nicht gefunden, Verbindung fehlgeschlagen, Parse-Fehler …). **Der Test stoppt** mit dem Status *Testausführung fehlgeschlagen*. | Fehlgeschlagen |
 
@@ -174,52 +174,6 @@ Der Befehl wird meist mit Kodierungsblöcken geschrieben, z. B. `{hex:0A 1F}` zu
 
 Die Schnittstelle muss an der angeschlossenen Test-Hardware vorhanden sein (siehe Registerkarte Test-Hardware); sonst schlägt der Schritt mit *„Interface not available“* fehl. RS485 ist in der Liste aufgeführt, wird für Testschritte aber noch nicht unterstützt.
 
-## Boundary Scan
-
-Treibt und prüft Pins von Boundary-Scan-Bausteinen. Kette, BSDL-Dateien und Bezeichnungen werden auf der [Registerkarte Boundary Scan](12-boundary-scan.md) eingerichtet.
-
-**Bereich Boundary Scan**
-
-| Feld | Beschreibung |
-|------|--------------|
-| **Pin-Aktionen** / **Boundary Scan ausschalten** | Modus des Schritts, siehe unten. |
-| Aktionstabelle | Eine Zeile pro Pin: **Baustein**, **Pin** (Port und Bezeichnung) und **Aktion**. Zum Ändern die Aktion doppelklicken. |
-| Zeile zum Hinzufügen | Baustein, Pin und Aktion wählen, dann **+** klicken. Ein Pin wird pro Schritt höchstens einmal getrieben und einmal geprüft; erneutes Hinzufügen ersetzt die vorhandene Aktion. JTAG- und Versorgungspins sind nicht auswählbar. |
-| Schaltfläche **−** | Entfernt die ausgewählte Aktion. |
-| Import-Schaltfläche | **Aus dem Boundary-Scan-Tab übernehmen**: Jeder Ausgang, den Sie auf der Registerkarte gegenüber seinem sicheren Wert geändert haben, wird zur Drive-Aktion, jeder Pin mit Bezeichnung und gelesenem Pegel zur Expect-Aktion. |
-| **Getriebene Pins prüfen** | Liest zusätzlich jeden auf `0` oder `1` getriebenen Pin zurück und zählt einen abweichenden Pegel als Abweichung, siehe unten. |
-| **Einschwingzeit (ms)** | Wartezeit zwischen dem Treiben der Ausgänge und dem Lesen der Eingänge. |
-
-| Aktion | Wirkung |
-|--------|---------|
-| **Drive 0** / **Drive 1** | Treibt den Pin auf Low bzw. High. |
-| **Drive Z** | Schaltet den Ausgang ab (nur bei Pins, deren Ausgang abschaltbar ist). |
-| **Expect 0** / **Expect 1** | Liest den Pin und prüft seinen Pegel. |
-
-**Ablauf**
-
-1. Alle Drive-Aktionen werden angewendet. Bausteine mit getriebenen Pins werden in EXTEST geschaltet, Bausteine, die nur gelesen werden, in SAMPLE.
-2. Nach der Einschwingzeit werden alle Expect-Aktionen gelesen – mit **Getriebene Pins prüfen** auch die getriebenen Pins.
-3. Der Messwert ist die **Anzahl der Abweichungen**. Setzen Sie die Grenzwerte auf `0 … 0`: Der Schritt besteht, wenn jeder Pin den erwarteten Pegel hat.
-
-Ein Schritt nur mit Drive-Aktionen liefert keinen Wert und besteht immer, wie die Quelle *Keine* – außer **Getriebene Pins prüfen** ist aktiviert. Pins, die ein Schritt nicht auflistet, behalten ihren Zustand aus den vorherigen Schritten.
-
-Bei einem fehlgeschlagenen Schritt zeigen die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails), welche Pins abweichen, z. B. `U3 IO(5) (FAULT_N): expected 0, read 1`. Ist der Schritt endgültig fehlgeschlagen, werden die Abweichungen einmal ins Ereignisprotokoll geschrieben, z. B. *Module 'LED', step 3: U3 IO(5) (FAULT_N): expected 0, read 1*. Wird ein Schritt wiederholt, bis eine Bedingung erfüllt ist – etwa bis der Bediener einen Taster drückt –, protokolliert er während der Wiederholungen nichts. Besteht er am Ende, wird gar nichts protokolliert.
-
-**Getriebene Pins prüfen** liest jeden Pin mit *Drive 0* oder *Drive 1* über seine eigene Eingangszelle zurück. Ein abweichender Pegel wird z. B. als `U1 PB3 (LED_RED): driven 1, read 0` gemeldet. Damit werden Kurzschlüsse nach GND, VCC oder zu einem anderen Treiber sowie defekte Ausgangstreiber gefunden. Eine Unterbrechung weiter im Netz wird nicht erkannt, weil der treibende Pin weiterhin seinen eigenen Pegel liest – dafür den empfangenden Pin mit einer Expect-Aktion prüfen. Pins ohne Eingangszelle und *Drive Z* werden nicht geprüft; eine Expect-Aktion für denselben Pin hat Vorrang vor dem Zurücklesen.
-
-Die Probe wird beim ersten Boundary-Scan-Schritt des Laufs verbunden und die Kette geprüft. Eine Kette, die nicht zum Projekt passt, ein Baustein ohne BSDL-Datei oder ein Pin, der nicht getrieben oder gelesen werden kann, ist ein Ausführungsfehler und beendet den Test.
-
-**Boundary Scan ausschalten** versetzt alle Bausteine in den Normalbetrieb und gibt die Probe frei. Verwenden Sie es vor Schritten, die die Bausteine im Normalbetrieb benötigen oder selbst auf die Probe zugreifen, z. B. das Programmieren über denselben J-Link mit einem Schritt [Externes Programm](#externes-programm). Ein späterer Boundary-Scan-Schritt verbindet automatisch neu. Siehe auch [Boundary Scan während der Testausführung](12-boundary-scan.md#boundary-scan-während-der-testausführung).
-
-Beispiel – prüfen, dass eine LED angesteuert wird und ihre Rückmeldeleitung folgt:
-
-| Schritt | Pin-Aktionen | Grenzwerte |
-|---------|--------------|------------|
-| *LED an* | `U1 PB3 (LED_RED)`: Drive 1 · `U2 PA0 (LED_SENSE)`: Expect 1 | `0 … 0` |
-| *LED aus* | `U1 PB3 (LED_RED)`: Drive 0 · `U2 PA0 (LED_SENSE)`: Expect 0 | `0 … 0` |
-| *Freigeben zum Programmieren* | Boundary Scan ausschalten | – |
-
 ## Boundary-Scan-Bus
 
 Führt eine Übertragung auf einem über Boundary-Scan-Pins nachgebildeten Bus aus: mit einem I²C- oder SPI-Baustein oder einer Pin-Gruppe. Die Busse werden auf der [Registerkarte Boundary Scan](12-boundary-scan.md#ansicht-busse) eingerichtet; der Schritt funktioniert wie ein [Schnittstellenbefehl](#schnittstellenbefehl).
@@ -239,10 +193,13 @@ Führt eine Übertragung auf einem über Boundary-Scan-Pins nachgebildeten Bus a
 | **SPI** | Chip-Select wird aktiv, die Befehlsbytes werden gesendet, dann werden **Bytes lesen** Bytes eingetaktet, während `0x00` gesendet wird; Chip-Select wird freigegeben. |
 | **Pin Group** | Ein Befehl treibt seinen Wert auf Bit 0 … n (erstes Byte = Bits 0–7). Beim Lesen werden die Pins freigegeben und ihre Pegel gelesen. |
 
+Während des Schritts sind die Bausteine des Busses im [Testmodus](08-building-test-sequences.md#testmodus). Die Buspins behalten ihren letzten Zustand bis zum Ende des Schritts und kehren dann auf ihre sicheren Werte zurück. Im Bereich **Boundary Scan** kann der Schritt weitere Pins treiben, z. B. ein Enable- oder Schreibschutzsignal, aber nicht die Buspins selbst.
+
 **Ergebnis**
 
 - Mit **Bytes lesen** = 0: `1`, wenn die Übertragung abgeschlossen wurde (I²C: quittiert), `NACK` bei einem I²C-NACK.
 - Mit **Bytes lesen** > 0: Die empfangenen Bytes durchlaufen die [Antwortverarbeitung](11-response-processing.md). Ohne Antwortverarbeitung werden sie als ASCII-Text interpretiert; für Binärdaten daher aktivieren, z. B. `{byte:2}` für ein 16-Bit-Register. Ein NACK ergibt `NACK`.
+- Wird SCL oder SDA schon vor der Übertragung auf Low gehalten, etwa durch einen Kurzschluss nach GND, endet der Schritt ebenfalls mit `NACK`; die Details nennen die Leitung.
 - Bei einem NACK erklären die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) die Ursache, z. B. *No ACK from 0x51 for address 0x51 (write).* Nach Abschluss des Schritts wird die Erklärung als Warnung ins Ereignisprotokoll geschrieben. Wird ein Schritt bei Fehlschlag wiederholt, bis ein Baustein antwortet, bleiben die Wiederholungen ohne Warnung; gewarnt wird nur, wenn auch der letzte Versuch nicht quittiert wurde.
 
 Beispiele:
@@ -262,6 +219,7 @@ Führt den Verbindungstest aus. Welche Netze geprüft werden, wird in der [Ansic
 
 - **Ergebnis:** die Zahl der gefundenen Fehler (Unterbrechungen, Kurzschlüsse, festhängende Netze). Beide Grenzen auf `0` setzen. Die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) listen jeden Fehler einzeln auf, z. B. *Open on net /SDA: U5 pin 4 (SDA) does not see U3 pin 12 (PA3).* Bei einem bestandenen Test zeigen sie, wie viele Netze getrieben und geprüft wurden.
 - Der Schritt **schlägt fehl, ohne zu testen**, wenn das Projekt keine Platine hat, kein Netz auf Drive, Expect 1 oder Expect 0 steht oder die Ansicht Verbindungstest ein Problem in der Einrichtung meldet (z. B. einen Pin, der gegen einen anderen Ausgang treiben würde).
+- Während des Schritts sind alle Bausteine mit BSDL-Datei im Testmodus. Im Bereich **Boundary Scan** kann der Schritt weitere Pins treiben, aber keinen Pin an einem geprüften Netz.
 - Die Platinenansicht hebt die geprüften Netze hervor.
 
 ## Benutzerbestätigung

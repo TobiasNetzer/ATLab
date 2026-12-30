@@ -9,5 +9,8 @@ public enum OperationStatus
     NACK,
 
     /// <summary>The waveform has nothing to measure (no amplitude, edges or pulse): a result of the board under test.</summary>
-    NO_SIGNAL
+    NO_SIGNAL,
+
+    /// <summary>A boundary scan pin does not have the expected level: a result of the board under test.</summary>
+    PIN_MISMATCH
 }

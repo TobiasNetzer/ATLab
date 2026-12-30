@@ -45,7 +45,7 @@ Before the first step and after the last one, all relays are cleared.
 
 **Start test execution of selected module** and **Start test execution from selected step** are meant for developing a single module. A *Jump To* to a step outside the module ends the run with an error.
 
-**Execute single step** is meant for development: it switches the step's relays, waits, acquires and evaluates the value, and shows the result — nothing else. The relays **stay in the step's state** afterwards. Use it to tune masks, limits and delays. Ignored steps are not executed. A boundary scan chain used by the step also stays under test control, so the next single step continues from its pin states; press **Stop** (`Esc`) to release it (see [Boundary scan during test execution](12-boundary-scan.md#boundary-scan-during-test-execution)).
+**Execute single step** is meant for development: it switches the step's relays and boundary scan pins, waits, acquires and evaluates the value, and shows the result — nothing else. The relays **stay in the step's state** afterwards. Use it to tune masks, limits and delays. Ignored steps are not executed. Boundary scan pins also stay driven; the next single step or **Stop** (`Esc`) releases them (see [Boundary scan during test execution](12-boundary-scan.md#boundary-scan-during-test-execution)).
 
 ## Serial number entry
 
@@ -125,7 +125,7 @@ For the selected step, the view highlights whole nets – pads, tracks and vias 
 | Green | Closed stimulation relays (their In and Out pin) |
 | Orange | Switched external stimuli (H and L) |
 | Purple | Interface of an **Interface Command** step (I²C, UART or RS485 lines, including VREF and GND) |
-| Cyan | Pins of a **Boundary Scan** or **Boundary Scan Bus** step on the outlined chip; the tested nets of a **Boundary Scan Interconnect Test** step |
+| Cyan | Pins of the **Boundary Scan** panel and of a **Boundary Scan Bus** step on the outlined chip; the tested nets of a **Boundary Scan Interconnect Test** step |
 
 Above the board there is one button per role (**MEAS H**, **MEAS L**, **STIM**, **EXT STIM**, **Interface**, **Boundary Scan**, **Failed**). Click the name to hide the role from the board, the legend and the coverage. Click the colored dot to change the color, from the palette or as `#RRGGBB`; **Default** restores the original color. The same colors are used for the board pictures in the PDF report.
 

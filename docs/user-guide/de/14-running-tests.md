@@ -45,7 +45,7 @@ Vor dem ersten und nach dem letzten Schritt werden alle Relais zurückgesetzt.
 
 **Testausführung des ausgewählten Moduls starten** und **Testausführung ab ausgewähltem Schritt starten** sind für die Entwicklung einzelner Module gedacht. Ein *Springe zu* auf einen Schritt außerhalb des Moduls beendet den Lauf mit einem Fehler.
 
-**Einzelschritt ausführen** ist für die Entwicklung gedacht: Es schaltet die Relais des Schritts, wartet, erfasst und bewertet den Wert und zeigt das Ergebnis – sonst nichts. Die Relais **bleiben danach im Zustand des Schritts**. Verwenden Sie es zum Abstimmen von Masken, Grenzwerten und Verzögerungen. Ignorierte Schritte werden nicht ausgeführt. Eine vom Schritt verwendete Boundary-Scan-Kette bleibt ebenfalls unter Kontrolle des Tests, sodass der nächste Einzelschritt mit ihren Pinzuständen weiterarbeitet; **Stopp** (`Esc`) gibt sie frei (siehe [Boundary Scan während der Testausführung](12-boundary-scan.md#boundary-scan-während-der-testausführung)).
+**Einzelschritt ausführen** ist für die Entwicklung gedacht: Es schaltet die Relais und Boundary-Scan-Pins des Schritts, wartet, erfasst und bewertet den Wert und zeigt das Ergebnis – sonst nichts. Die Relais **bleiben danach im Zustand des Schritts**. Verwenden Sie es zum Abstimmen von Masken, Grenzwerten und Verzögerungen. Ignorierte Schritte werden nicht ausgeführt. Auch die Boundary-Scan-Pins werden weiter getrieben, bis der nächste Einzelschritt oder **Stopp** (`Esc`) sie freigibt (siehe [Boundary Scan während der Testausführung](12-boundary-scan.md#boundary-scan-während-der-testausführung)).
 
 ## Eingabe der Seriennummer
 
@@ -125,7 +125,7 @@ Für den ausgewählten Schritt hebt die Ansicht ganze Netze hervor – Pads, Lei
 | Grün | Geschlossene Stimulationsrelais (ihr In- und Out-Pin) |
 | Orange | Geschaltete externe Stimuli (H und L) |
 | Lila | Schnittstelle eines Schritts **Schnittstellenbefehl** (Leitungen von I²C, UART oder RS485, einschließlich VREF und GND) |
-| Cyan | Pins eines Schritts **Boundary Scan** oder **Boundary-Scan-Bus** am umrandeten Baustein; die geprüften Netze eines Schritts **Boundary-Scan-Verbindungstest** |
+| Cyan | Pins aus dem Bereich **Boundary Scan** und eines Schritts **Boundary-Scan-Bus** am umrandeten Baustein; die geprüften Netze eines Schritts **Boundary-Scan-Verbindungstest** |
 
 Über der Platine gibt es für jede Rolle eine Schaltfläche (**MEAS H**, **MEAS L**, **STIM**, **EXT STIM**, **Schnittstelle**, **Boundary Scan**, **Fehlgeschlagen**). Ein Klick auf den Namen blendet die Rolle aus – auf der Platine, in der Legende und in der Abdeckung. Ein Klick auf den farbigen Punkt ändert die Farbe, entweder aus der Palette oder als `#RRGGBB`; **Standard** stellt die ursprüngliche Farbe wieder her. Dieselben Farben gelten für die Platinenbilder im PDF-Bericht.
 

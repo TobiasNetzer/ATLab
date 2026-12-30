@@ -80,9 +80,9 @@ Die Tabelle zeigt jeden Schritt über alle gefilterten Läufe. Schritte werden �
 | Mittelwert, Std.-Abw., Min, Max | Statistik der Messwerte (Stichproben-Standardabweichung) |
 | Cp | (Obergrenze − Untergrenze) / 6σ: passt die Streuung zwischen die Grenzwerte? |
 | Cpk | Abstand des Mittelwerts zur näheren Grenze in Einheiten von 3σ: passt die Streuung an ihrer tatsächlichen Lage? Bei nur einer Grenze der einseitige Index. Grün ab 1,33, orange ab 1,00, darunter rot. |
-| Ungültig | Ergebnisse ohne gültigen Wert: Timeout, NACK, Überlauf, kein Signal oder ein unlesbarer Wert |
+| Ungültig | Ergebnisse ohne gültigen Wert: Timeout, NACK, Überlauf, kein Signal, Pin-Abweichung oder ein unlesbarer Wert |
 
-Cp und Cpk bleiben leer ohne Streuung (weniger als zwei Werte oder alle Werte gleich) und bei Schritten, deren Unter- und Obergrenze gleich sind (z. B. `0 … 0` fehlerhafte Pins einer Boundary-Scan-Prüfung oder `1 … 1` für eine Bestätigung): Solche Schritte sind Gut/Schlecht-Prüfungen ohne Toleranz.
+Cp und Cpk bleiben leer ohne Streuung (weniger als zwei Werte oder alle Werte gleich) und bei Schritten, deren Unter- und Obergrenze gleich sind (z. B. `0 … 0` Fehler eines Verbindungstests oder `1 … 1` für eine Bestätigung): Solche Schritte sind Gut/Schlecht-Prüfungen ohne Toleranz.
 
 Unter der Tabelle wird der ausgewählte Schritt als Histogramm, Trend und Kennzahlen dargestellt.
 

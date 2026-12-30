@@ -10,7 +10,6 @@ The **Evaluate** field of a step decides where its measured value comes from. Ev
 | [Device Command](#device-command) | answer of a single command | Device Command | ✔ |
 | [Script](#script) | answer of the script's *Evaluate* command | Script Configuration | ✔ |
 | [Interface Command](#interface-command) | data read via the I²C/UART of the test hardware | Interface Command | ✔ |
-| [Boundary Scan](#boundary-scan) | number of pins that do not have the expected level | Boundary Scan | – |
 | [Boundary Scan Bus](#boundary-scan-bus) | data read from an I²C/SPI device or pin group emulated via boundary scan | Boundary Scan Bus | ✔ |
 | [Boundary Scan Interconnect Test](#boundary-scan-interconnect-test) | number of faults in the connections between boundary scan pins | – | – |
 | [User Confirmation](#user-confirmation) | `1` (Passed) or `0` (Failed) | – (uses Comment) | – |
@@ -27,6 +26,7 @@ The **Evaluate** field of a step decides where its measured value comes from. Ev
 | `Timeout` | The instrument/interface did not answer within the timeout, or an oscilloscope did not trigger. The Fail-Action applies and the test continues. | Fail |
 | `NACK` | An I²C device did not acknowledge (Interface or Boundary Scan Bus source). The Fail-Action applies and the test continues. | Fail |
 | `No signal` | The oscilloscope's waveform has nothing to measure, e.g. no edges for a frequency. The Fail-Action applies and the test continues. | Fail |
+| `Pin mismatch` | A pin of the step's [Boundary Scan panel](08-building-test-sequences.md#boundary-scan-pins) does not have the expected level. Nothing was measured. The Fail-Action applies and the test continues. | Fail |
 | `Overflow` | Value ≥ 9.9 × 10³⁷ (the SCPI overload value, e.g. a DMM out of range) | Fail |
 | *(empty)* with ✘ and an error in the event log | The step could not be executed (device not found, connection failed, parse error …). **The test stops** with status *Test Execution Failed*. | Fail |
 
@@ -174,52 +174,6 @@ The command is usually written with encoding blocks, e.g. `{hex:0A 1F}` to send 
 
 The interface must be available on the connected test hardware (see the Test Hardware tab); otherwise the step fails with *"Interface not available"*. RS485 is listed but not yet supported for test steps.
 
-## Boundary Scan
-
-Drives and checks pins of boundary-scan chips. The chain, the BSDL files and the user labels are set up on the [Boundary Scan tab](12-boundary-scan.md).
-
-**Boundary Scan panel**
-
-| Field | Description |
-|-------|-------------|
-| **Pin actions** / **Turn boundary scan off** | Mode of the step, see below. |
-| Action table | One row per pin: **Device**, **Pin** (port and user label) and **Action**. Double-click an action to change it. |
-| Add row | Choose device, pin and action, then click **+**. A pin is driven and checked at most once per step; adding it again replaces the existing action. JTAG and power pins cannot be selected. |
-| **−** button | Removes the selected action. |
-| Import button | **Take over from the Boundary Scan tab**: every output you changed from its safe value on the tab becomes a drive action, every pin with a user label and a read level becomes an expect action. |
-| **Verify driven pins** | Also reads back every pin driven to `0` or `1` and counts a different level as mismatch, see below. |
-| **Settle time (ms)** | Wait time between driving the outputs and reading the inputs. |
-
-| Action | Effect |
-|--------|--------|
-| **Drive 0** / **Drive 1** | Drives the pin low or high. |
-| **Drive Z** | Disables the output (only for pins whose output can be switched off). |
-| **Expect 0** / **Expect 1** | Reads the pin and checks its level. |
-
-**Execution**
-
-1. All drive actions are applied. Chips with driven pins are switched to EXTEST, chips that are only read to SAMPLE.
-2. After the settle time, all expect actions are read — and with **Verify driven pins** also the driven pins.
-3. The measured value is the **number of mismatches**. Set the limits to `0 … 0`: the step passes when every pin has the expected level.
-
-A step with drive actions only produces no value and always passes, like the source *None* — unless **Verify driven pins** is enabled. Pins that a step does not list keep their state from the previous steps.
-
-For a failed step, the [result details](08-building-test-sequences.md#result-details) show which pins did not match, e.g. `U3 IO(5) (FAULT_N): expected 0, read 1`. When the step is finished and has failed, the mismatches are written to the event log once, e.g. *Module 'LED', step 3: U3 IO(5) (FAULT_N): expected 0, read 1*. A step that repeats until a condition is met — for example until the operator presses a button — logs nothing while it repeats, and nothing at all if it passes in the end.
-
-**Verify driven pins** reads back each pin with *Drive 0* or *Drive 1* through its own input cell. A different level is reported as e.g. `U1 PB3 (LED_RED): driven 1, read 0`. This finds shorts to GND, VCC or another driver and broken output drivers. It does not find an open connection further along the net, because the driving pin still reads its own level — check the receiving pin with an expect action for that. Pins without input cell and *Drive Z* are not checked; an expect action for the same pin takes precedence over the read-back.
-
-The probe is connected and the chain is checked at the first boundary scan step of the run. A chain that does not match the project, a device without BSDL file or a pin that cannot be driven or read is an execution error and stops the test.
-
-**Turn boundary scan off** returns all chips to normal operation and releases the probe. Use it before steps that need the chips running normally or need the probe themselves, e.g. programming via the same J-Link with an [External Program](#external-program) step. A later boundary scan step reconnects automatically. See also [Boundary scan during test execution](12-boundary-scan.md#boundary-scan-during-test-execution).
-
-Example — check that an LED is driven and its sense line follows:
-
-| Step | Pin actions | Limits |
-|------|-------------|--------|
-| *LED on* | `U1 PB3 (LED_RED)`: Drive 1 · `U2 PA0 (LED_SENSE)`: Expect 1 | `0 … 0` |
-| *LED off* | `U1 PB3 (LED_RED)`: Drive 0 · `U2 PA0 (LED_SENSE)`: Expect 0 | `0 … 0` |
-| *Release for programming* | Turn boundary scan off | – |
-
 ## Boundary Scan Bus
 
 Runs one transaction on a bus emulated through boundary scan pins: an I²C or SPI device, or a pin group. The buses are set up on the [Boundary Scan tab](12-boundary-scan.md#buses-view); the step works like an [Interface Command](#interface-command).
@@ -239,10 +193,13 @@ Runs one transaction on a bus emulated through boundary scan pins: an I²C or SP
 | **SPI** | Chip select becomes active, the command bytes are sent, then **Read Bytes** bytes are clocked in while `0x00` is sent; chip select is released. |
 | **Pin Group** | A command drives its value onto bit 0 … n (first byte = bits 0–7). A read releases the pins and reads their levels. |
 
+The chips of the bus are in [test mode](08-building-test-sequences.md#test-mode) during the step. The bus pins keep their last state until the step is over and then return to their safe values. The step can drive other pins in its **Boundary Scan** panel, e.g. an enable or write-protect signal, but not the bus pins themselves.
+
 **Result**
 
 - With **Read Bytes** = 0: `1` when the transaction completed (I²C: acknowledged), `NACK` on an I²C NACK.
 - With **Read Bytes** > 0: the received bytes go through [response processing](11-response-processing.md). Without response processing they are interpreted as ASCII text, so enable it for binary data, e.g. `{byte:2}` for a 16-bit register. A NACK gives `NACK`.
+- If SCL or SDA is held low before the transfer, e.g. by a short to GND, the step also ends with `NACK`; the details name the line.
 - On a NACK, the [result details](08-building-test-sequences.md#result-details) explain it, e.g. *No ACK from 0x51 for address 0x51 (write).* The explanation is written to the event log as a warning once the step has finished. A step can repeat on fail until a device answers without a warning on every repetition; it only warns if the last attempt was still not acknowledged.
 
 Examples:
@@ -262,6 +219,7 @@ Runs the interconnect test of the nets set up in the [Interconnect view](12-boun
 
 - **Result:** the number of faults (opens, shorts, stuck nets). Set both limits to `0`. The [result details](08-building-test-sequences.md#result-details) list every fault, e.g. *Open on net /SDA: U5 pin 4 (SDA) does not see U3 pin 12 (PA3).*; a passed test shows how many nets were driven and checked.
 - The step **fails without testing** if the project has no board, if no net is set to Drive, Expect 1 or Expect 0, or if the set-up has a problem shown in the Interconnect view (e.g. a pin that would drive against another output).
+- All chips with a BSDL file are in test mode during the step. The step can drive other pins in its **Boundary Scan** panel, but no pin on a tested net.
 - The board view highlights the tested nets.
 
 ## User Confirmation

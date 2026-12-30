@@ -7,7 +7,7 @@
 - talking to I²C or SPI devices (EEPROMs, sensors, flash memories) whose bus lines are connected to a boundary-scan chip,
 - debugging a board that does not boot.
 
-The **Boundary Scan** tab is used to set up the scan chain and to work with the pins by hand. Test steps then use this setup through the evaluation sources [Boundary Scan](09-evaluation-sources.md#boundary-scan) and [Boundary Scan Bus](09-evaluation-sources.md#boundary-scan-bus).
+The **Boundary Scan** tab is used to set up the scan chain and to work with the pins by hand. Test steps then use this setup to [drive and check pins](08-building-test-sequences.md#boundary-scan-pins), to access [buses](09-evaluation-sources.md#boundary-scan-bus) and to [test connections](09-evaluation-sources.md#boundary-scan-interconnect-test).
 
 Boundary scan does not use the Test Interface Adapter. It needs a separate JTAG probe connected to the JTAG header of the board.
 
@@ -169,7 +169,7 @@ The signal table lists the signals of the bus type. Double-click the **Device** 
 | **SPI** | SCK, MOSI, MISO, CS | SCK is required, MOSI, MISO and CS are optional, but at least MOSI or MISO is needed. Outputs for SCK, MOSI and CS, an input for MISO. |
 | **Pin Group** | Bit 0 … Bit n | Outputs for writing; inputs (and outputs that can be switched to `Z`) for reading. |
 
-Below the table, ATLab lists what is still missing or not possible, e.g. *SDA has no pin assigned.* or *SCL: U1 PB6 cannot be switched to Z.* When everything is fine, it shows *The bus is ready to be used in test steps.*
+Below the table, ATLab lists what is still missing or not possible, e.g. *SDA has no pin assigned.*, *SCL: U1 PB6 cannot be switched to Z.* or *SCK, MISO share an output enable of U1 and cannot be switched separately.* When everything is fine, it shows *The bus is ready to be used in test steps.*
 
 A **pin group** treats several pins as one number: a write drives the value onto bit 0 … n, a read releases the pins and reads them back. Use it for board ID straps, DIP switches or LED ports. It has no control lines, so it cannot access memories or other parallel buses with strobe signals.
 
@@ -185,12 +185,12 @@ Example: TCK 1000 kHz and one chip with a 100-cell boundary register give (100 +
 All scans of one transaction are sent to the probe in a single transfer, so USB latency hardly matters and an I²C register read takes only a few milliseconds. To make a bus faster:
 
 - Increase **TCK Frequency (kHz)**; the bus clock scales with it.
-- Keep chips that the bus does not use in BYPASS. A chip that is still in EXTEST or SAMPLE from an earlier step or from this tab adds its whole boundary register to every scan. EXTEST stays active until the end of the test run.
+- Keep chips that the bus does not use in BYPASS. A chip in EXTEST or SAMPLE adds its whole boundary register to every scan. In a test step, this only concerns the chips on the bus, the chips whose pins the step uses and those it holds in test mode.
 - If you have the choice, use pins of a chip with a short boundary register.
 
 I²C and SPI have no minimum clock rate, so this works with EEPROMs, sensors, GPIO expanders and flash memories.
 
-- I²C **clock stretching** is not supported. A target that holds SCL low makes the step fail with *SCL is held low*.
+- I²C **clock stretching** is not supported. A target that holds SCL low makes the step end with `NACK` and the message *SCL is held low*.
 - UART, 1-Wire and other protocols with fixed timing cannot be emulated.
 
 ## Interconnect view
@@ -272,7 +272,7 @@ For *n* Drive nets, a round has 2 × ⌈log₂(*n* + 2)⌉ patterns. For 100 net
 
 There are as many rounds as the largest number of output pins on one net. On a net with pins of U1 and U2, U1 drives in the first round and U2 in the second; the other pins read every time. Nets with fewer drivers use their drivers again, so every net is driven in every round. A pin without output enable cannot be switched off, so it is the only driver of its net (the **Note** column says so). All rounds are sent to the probe in a single transfer.
 
-During the test, all chips with a BSDL file are in EXTEST. All cells start at their safe values. In each pattern only the pins whose turn it is are switched on; after the last pattern, all cells return to their safe values.
+During the test, all chips with a BSDL file are in EXTEST. All cells start at their safe values. In each pattern only the pins whose turn it is are switched on; after the last pattern, all cells return to their safe values. Pins that the step drives in its **Boundary Scan** panel keep their level during the test.
 
 Comparing the rounds shows where a fault is:
 
@@ -302,12 +302,12 @@ Limits of the test:
 
 ## Boundary scan during test execution
 
-Test steps use the chain configured on this tab:
+Test steps use the chain configured on this tab, in the [Boundary Scan panel](08-building-test-sequences.md#boundary-scan-pins) of a step and with the evaluation sources [Boundary Scan Bus](09-evaluation-sources.md#boundary-scan-bus) and [Boundary Scan Interconnect Test](09-evaluation-sources.md#boundary-scan-interconnect-test):
 
-- The probe is connected at the **first** boundary scan step of a run, not at test start. The chain is then checked against the project (number of chips, IDCODEs, instruction lengths). If it does not match, for example because the wrong board is inserted, the step fails with the same message as the status line on this tab, e.g. *Boundary scan chain: Found 2 device(s), the project expects 3.*
-- A connection opened on this tab is taken over by the test. The tab is locked until the test releases the chain.
-- Pins that are not listed in a step keep their state from the previous steps. A **Boundary Scan Interconnect Test** step is the exception: it starts from the safe values and leaves all pins at their safe values. A chip whose outputs were driven stays in EXTEST until the chain is released.
-- The chain is released — all chips return to normal operation and the probe is closed — when the run ends, when it is stopped (`Esc`), at a step in mode **Turn boundary scan off**, and when another project is opened.
-- **Execute single step** (`F3`) keeps the chain under test control after the step, so several single steps can build on each other. Press **Stop** (`Esc`) to release it. A full run always starts from the safe values.
-
-Use **Turn boundary scan off** before steps that need the chips in normal operation or need the probe themselves, for example programming the chip with an external program through the same J-Link.
+- **Steps without boundary scan let all chips run normally.** There is nothing to switch off. The probe stays connected between the steps.
+- The probe is connected at the **first** step that uses boundary scan, not at test start. The chain is checked against the project (number of chips, IDCODEs, instruction lengths) then, and again every time boundary scan is used after a step without it. If it does not match, for example because the wrong board is inserted, the step fails with the same message as the status line on this tab, e.g. *Boundary scan chain: Found 2 device(s), the project expects 3.*
+- **Every scan checks the chain.** If a chip loses its supply or the chain is interrupted while boundary scan is in use, the step fails with *The scan chain does not respond as expected* instead of reading wrong levels.
+- A connection opened on this tab is taken over by the test. The tab is locked until the test releases the probe.
+- An [External Program](09-evaluation-sources.md#external-program) step without boundary scan pins **releases the probe**, so a programming tool can use the same J-Link. The next step with boundary scan connects again.
+- The probe is also released when the run ends, when it is stopped (`Esc`) and when another project is opened.
+- **Execute single step** (`F3`) keeps the pins of the step driven, so you can measure on the board. Press **Stop** (`Esc`) to release them.

@@ -150,19 +150,6 @@ public partial class BoundaryScanDeviceViewModel : ObservableObject
         UpdateDriveStates();
     }
 
-    /// <summary>Pins whose output or output enable differs from the BSDL safe values.</summary>
-    public IEnumerable<BoundaryScanPinViewModel> GetChangedOutputPins()
-    {
-        if (Bsdl == null)
-            return [];
-
-        var safe = Bsdl.CreateSafeOutputs();
-
-        return Pins.Where(p => p.CanDrive &&
-                               (p.OutputCell is { } output && safe[output] != _outputs[output] ||
-                                p.ControlCell is { } control && safe[control] != _outputs[control]));
-    }
-
     public void ApplyPinFilter(string filter, bool showLinkagePins)
     {
         _pinFilter = filter.Trim();

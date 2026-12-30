@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
+using ATLab.BoundaryScan;
 using ATLab.Enums;
 using ATLab.Interfaces;
 using ATLab.Models;
@@ -38,17 +40,29 @@ public class BoundaryScanPinActionViewModel
     }
 }
 
+/// <summary>Test mode button of one chip.</summary>
+public partial class BoundaryScanTestModeViewModel(BoundaryScanDeviceViewModel device) : ObservableObject
+{
+    public BoundaryScanDeviceViewModel Device { get; } = device;
+
+    [ObservableProperty]
+    private bool _isOn;
+
+    /// <summary>A pin of the chip is driven, so it has to be in test mode.</summary>
+    [ObservableProperty]
+    private bool _isLocked;
+}
+
 /// <summary>
-/// Step editor for the Boundary Scan source: list of pin actions, settle time and teach-in from the current pin
-/// states.
+/// Boundary scan pins of a step, available with every evaluation source: chips held in test mode, list of pin actions
+/// and settle time.
 /// </summary>
 public partial class BoundaryScanStepEditorViewModel : ViewModelBase
 {
     private readonly ISettingsService _settingsService;
-    private readonly ILoggingService _loggingService;
     private readonly BoundaryScanTabViewModel _boundaryScanTab;
 
-    private ObservableCollection<BoundaryScanPinAction>? _observedActions;
+    private BoundaryScanStepConfig? _observedConfig;
 
     [ObservableProperty]
     private bool _isExpanded;
@@ -70,6 +84,18 @@ public partial class BoundaryScanStepEditorViewModel : ViewModelBase
     [ObservableProperty]
     private BoundaryScanPinActionType _newAction = BoundaryScanPinActionType.DRIVE_HIGH;
 
+    /// <summary>Pins that cannot be set at the same time, empty if there are none.</summary>
+    [ObservableProperty]
+    private string _conflict = string.Empty;
+
+    /// <summary>
+    /// Only projects with a chain have pins to set. Without one the panel stays as long as the step lists pins, so
+    /// they can be removed.
+    /// </summary>
+    public bool IsAvailable => Devices.Count > 0 || Actions.Count > 0;
+
+    public ObservableCollection<BoundaryScanTestModeViewModel> TestModes { get; } = new();
+
     public ObservableCollection<BoundaryScanPinActionViewModel> Actions { get; } = new();
 
     public ObservableCollection<BoundaryScanDeviceViewModel> Devices => _boundaryScanTab.Devices;
@@ -80,14 +106,18 @@ public partial class BoundaryScanStepEditorViewModel : ViewModelBase
 
     public BoundaryScanStepEditorViewModel(
         ISettingsService settingsService,
-        ILoggingService loggingService,
         BoundaryScanTabViewModel boundaryScanTab)
     {
         _settingsService = settingsService;
-        _loggingService = loggingService;
         _boundaryScanTab = boundaryScanTab;
 
         IsExpanded = settingsService.Settings.IsBoundaryScanEditorExpanded;
+
+        Devices.CollectionChanged += (_, _) =>
+        {
+            SelectNewDevice();
+            RebuildActions();
+        };
     }
 
     partial void OnIsExpandedChanged(bool value)
@@ -97,20 +127,28 @@ public partial class BoundaryScanStepEditorViewModel : ViewModelBase
 
     public void LoadTestStep(TestStep testStep)
     {
-        if (_observedActions != null)
-            _observedActions.CollectionChanged -= PinActionsChanged;
+        if (_observedConfig != null)
+        {
+            _observedConfig.PinActions.CollectionChanged -= PinActionsChanged;
+            _observedConfig.PropertyChanged -= ConfigChanged;
+        }
 
         TestStep = testStep;
-        _observedActions = testStep.BoundaryScan.PinActions;
-        _observedActions.CollectionChanged += PinActionsChanged;
+        _observedConfig = testStep.BoundaryScan;
+        _observedConfig.PinActions.CollectionChanged += PinActionsChanged;
+        _observedConfig.PropertyChanged += ConfigChanged;
 
+        SelectNewDevice();
+        RebuildActions();
+    }
+
+    private void SelectNewDevice()
+    {
         // The chain may have changed since the last step was loaded
         if (NewDevice == null || !Devices.Contains(NewDevice))
             NewDevice = Devices.FirstOrDefault();
         else
             RefreshNewPins();
-
-        RebuildActions();
     }
 
     partial void OnNewDeviceChanged(BoundaryScanDeviceViewModel? oldValue, BoundaryScanDeviceViewModel? newValue)
@@ -164,48 +202,19 @@ public partial class BoundaryScanStepEditorViewModel : ViewModelBase
             TestStep?.BoundaryScan.PinActions.Remove(SelectedAction.Model);
     }
 
-    /// <summary>
-    /// Takes the pin setup of the Boundary Scan tab over into the step: every output changed from its safe value
-    /// becomes a drive action, every labeled pin with a captured level becomes an expect action.
-    /// </summary>
-    [RelayCommand]
-    private void TeachIn()
-    {
-        if (TestStep == null)
-            return;
-
-        var count = 0;
-
-        foreach (var device in Devices)
-        {
-            foreach (var pin in device.GetChangedOutputPins())
-            {
-                var action = pin.DriveState switch
-                {
-                    PinDriveState.HIGH => BoundaryScanPinActionType.DRIVE_HIGH,
-                    PinDriveState.LOW => BoundaryScanPinActionType.DRIVE_LOW,
-                    _ => BoundaryScanPinActionType.DRIVE_Z
-                };
-
-                SetAction(device, pin.Port, action);
-                count++;
-            }
-
-            foreach (var pin in device.Pins.Where(p => p.Label.Trim().Length > 0 && p.InputValue != null))
-            {
-                SetAction(device, pin.Port, pin.InputValue == true
-                    ? BoundaryScanPinActionType.EXPECT_HIGH
-                    : BoundaryScanPinActionType.EXPECT_LOW);
-                count++;
-            }
-        }
-
-        if (count == 0)
-            _loggingService.Warning("Nothing to take over. Drive outputs or read labeled pins in the Boundary Scan tab first.");
-    }
-
     [RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;
+
+    [RelayCommand]
+    private void ToggleTestMode(BoundaryScanTestModeViewModel testMode)
+    {
+        if (TestStep == null || testMode.IsLocked)
+            return;
+
+        var devices = TestStep.BoundaryScan.TestModeDevices;
+        if (!devices.Remove(testMode.Device.Config.Id))
+            devices.Add(testMode.Device.Config.Id);
+    }
 
     /// <summary>A pin is driven or checked at most once per step, an existing action of the same kind is replaced.</summary>
     private void SetAction(BoundaryScanDeviceViewModel device, string port, BoundaryScanPinActionType type)
@@ -230,6 +239,42 @@ public partial class BoundaryScanStepEditorViewModel : ViewModelBase
 
     private void PinActionsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildActions();
 
+    // Also raised when the action of a row changes
+    private void ConfigChanged(object? sender, PropertyChangedEventArgs e) => UpdateChipState();
+
+    /// <summary>Updates what follows from the pin actions: the test mode of the chips and the conflicts.</summary>
+    private void UpdateChipState()
+    {
+        if (!TestModes.Select(t => t.Device).SequenceEqual(Devices))
+        {
+            TestModes.Clear();
+            foreach (var device in Devices)
+                TestModes.Add(new BoundaryScanTestModeViewModel(device));
+        }
+
+        var config = TestStep?.BoundaryScan;
+        var conflicts = new List<string>();
+
+        foreach (var testMode in TestModes)
+        {
+            var device = testMode.Device;
+            var drives = config?.PinActions.Where(a => a.IsDrive && a.DeviceId == device.Config.Id).ToList() ?? [];
+
+            testMode.IsLocked = drives.Count > 0;
+            testMode.IsOn = testMode.IsLocked || config?.TestModeDevices.Contains(device.Config.Id) == true;
+
+            var conflict = PinDrive.FindConflict(drives
+                .Select(a => (Action: a, Cell: device.Bsdl?.GetPortCells(a.Port).Output))
+                .Where(a => a.Cell != null)
+                .Select(a => new PinDrive(a.Action.Port, a.Cell!, a.Action.DriveState)));
+
+            if (conflict != null)
+                conflicts.Add($"{device.DisplayName}: {conflict}");
+        }
+
+        Conflict = string.Join(Environment.NewLine, conflicts);
+    }
+
     private void RebuildActions()
     {
         var selected = SelectedAction?.Model;
@@ -243,5 +288,8 @@ public partial class BoundaryScanStepEditorViewModel : ViewModelBase
         }
 
         SelectedAction = Actions.FirstOrDefault(a => a.Model == selected);
+
+        UpdateChipState();
+        OnPropertyChanged(nameof(IsAvailable));
     }
 }

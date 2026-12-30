@@ -68,6 +68,8 @@ public static class BoundaryScanBusValidator
                 problems.Add($"{pin.SignalName}: {device.Name} {pin.Port} cannot be read.");
         }
 
+        problems.AddRange(SharedEnableProblems(bus, findDevice));
+
         if (bus.Type == BoundaryScanBusType.SPI &&
             bus.GetPin(BoundaryScanBusSignal.MOSI)?.IsAssigned != true &&
             bus.GetPin(BoundaryScanBusSignal.MISO)?.IsAssigned != true)
@@ -77,6 +79,30 @@ public static class BoundaryScanBusValidator
 
         return problems;
     }
+
+    /// <summary>
+    /// Pins that share an output enable can only be switched together: all bits of a pin group, or signals that are
+    /// always driven. A clock could not drive while the data input next to it is released.
+    /// </summary>
+    private static IEnumerable<string> SharedEnableProblems(BoundaryScanBus bus, Func<string, BusPinDevice?> findDevice)
+    {
+        var outputs = bus.Pins
+            .Where(p => p.IsAssigned && p.Signal != BoundaryScanBusSignal.BIT)
+            .Select(p => (Pin: p, Device: findDevice(p.DeviceId)))
+            .Select(p => (p.Pin, p.Device, p.Device?.Bsdl?.GetPortCells(p.Pin.Port).Output?.ControlCell))
+            .Where(p => p.ControlCell != null);
+
+        foreach (var group in outputs.GroupBy(p => (p.Pin.DeviceId, p.ControlCell)))
+        {
+            var pins = group.DistinctBy(p => p.Pin.Port, StringComparer.OrdinalIgnoreCase).ToList();
+            if (pins.Count > 1 && !pins.All(p => IsAlwaysDriven(p.Pin.Signal)))
+                yield return $"{string.Join(", ", pins.Select(p => p.Pin.SignalName))} share an output enable of {pins[0].Device!.Name} and cannot be switched separately.";
+        }
+    }
+
+    /// <summary>Signals driven during the whole transaction; all others are released at least for a part of it.</summary>
+    public static bool IsAlwaysDriven(BoundaryScanBusSignal signal) =>
+        signal is BoundaryScanBusSignal.SCK or BoundaryScanBusSignal.MOSI or BoundaryScanBusSignal.CS;
 
     private static (bool Needed, bool Output, bool Tristate, bool Input) Requirements(BoundaryScanBus bus, BoundaryScanBusPin pin, bool write, bool read) =>
         pin.Signal switch

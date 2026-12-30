@@ -108,27 +108,37 @@ public class BsdlDevice
     }
 
     /// <summary>
-    /// Sets the output and control cell of a port. Returns false if the port has no output cell,
-    /// or no control cell when it should be disabled.
+    /// Sets the output and control cell of a port. Returns false if the output cannot be disabled because it has no
+    /// control cell.
     /// </summary>
     public static bool ApplyDrive(bool[] outputs, BsdlCell outputCell, PinDriveState state)
     {
-        if (state == PinDriveState.HIGH_Z)
-        {
-            if (outputCell.ControlCell is not { } disableCell)
-                return false;
+        if (GetDriveCells(outputCell, state) is not { } cells)
+            return false;
 
-            outputs[disableCell] = outputCell.DisableValue ?? true;
-            return true;
-        }
-
-        outputs[outputCell.Number] = state == PinDriveState.HIGH;
-
-        // Control cells are often shared by several outputs, enabling one enables all of them
-        if (outputCell.ControlCell is { } controlCell)
-            outputs[controlCell] = !(outputCell.DisableValue ?? true);
+        foreach (var (cell, value) in cells)
+            outputs[cell] = value;
 
         return true;
+    }
+
+    /// <summary>
+    /// The cells that put an output into a state, with their values. Null if the output cannot be disabled. Control
+    /// cells are often shared by several outputs, enabling one enables all of them.
+    /// </summary>
+    public static IReadOnlyList<(int Cell, bool Value)>? GetDriveCells(BsdlCell outputCell, PinDriveState state)
+    {
+        var disableValue = outputCell.DisableValue ?? true;
+
+        if (state == PinDriveState.HIGH_Z)
+            return outputCell.ControlCell is { } disableCell ? [(disableCell, disableValue)] : null;
+
+        var level = state == PinDriveState.HIGH;
+
+        // An open-drain output is its own control cell: the level alone decides whether it drives or releases the pin
+        return outputCell.ControlCell is { } controlCell && controlCell != outputCell.Number
+            ? [(outputCell.Number, level), (controlCell, !disableValue)]
+            : [(outputCell.Number, level)];
     }
 
     private Dictionary<string, BsdlPortCells> ResolvePortCells()

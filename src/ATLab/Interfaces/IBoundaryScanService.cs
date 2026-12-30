@@ -23,7 +23,8 @@ public record BoundaryScanChainEntry(
 
 /// <summary>
 /// Owns the JTAG probe connection and performs chain detection, instruction loading and boundary register scans.
-/// Calls are serialized, so the Boundary Scan tab and test steps can share it.
+/// Calls are serialized, so the Boundary Scan tab and test steps can share it. Every data scan also checks that the
+/// chain is intact and fails if it is not.
 /// </summary>
 public interface IBoundaryScanService
 {

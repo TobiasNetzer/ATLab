@@ -239,6 +239,10 @@ public class TestExecutor : ITestExecutor
                     SetSpecialResult(step, NoSignalResult, runtimeVariables);
                     break;
 
+                case OperationStatus.PIN_MISMATCH:
+                    SetSpecialResult(step, PinMismatchResult, runtimeVariables);
+                    break;
+
                 case OperationStatus.FAILURE:
                     TestStepExecutionFailed(step, result.ErrorMessage);
                     break;
@@ -416,6 +420,10 @@ public class TestExecutor : ITestExecutor
                         SetSpecialResult(step, NoSignalResult, runtimeVariables);
                         break;
 
+                    case OperationStatus.PIN_MISMATCH:
+                        SetSpecialResult(step, PinMismatchResult, runtimeVariables);
+                        break;
+
                     case OperationStatus.FAILURE:
                         TestStepExecutionFailed(step, stepExecutionResult.ErrorMessage);
                         break;
@@ -431,7 +439,7 @@ public class TestExecutor : ITestExecutor
                     : await EvaluateNextStepIndex(steps, i, step, runtimeVariables);
 
                 // Only the last attempt of a repeating step counts and is logged, whatever the others ended with
-                // (a value, NACK, Timeout or No signal)
+                // (a value, NACK, Timeout, No signal or Pin mismatch)
                 if (i == nextIndex)
                 {
                     OnStepRepeated();
@@ -546,7 +554,10 @@ public class TestExecutor : ITestExecutor
     // "Timeout" and "NACK" not translated, as variables and exports compare it
     private const string NoSignalResult = "No signal";
 
-    // Timeout, NACK or no signal: shown as text, fails the step and the Fail-Action applies
+    // Result text of a step whose boundary scan pins do not have the expected levels
+    private const string PinMismatchResult = "Pin mismatch";
+
+    // Timeout, NACK, no signal or pin mismatch: shown as text, fails the step and the Fail-Action applies
     private void SetSpecialResult(TestStepViewModel step, string text, List<CustomVariable> runtimeVariables)
     {
         step.Result = text;
