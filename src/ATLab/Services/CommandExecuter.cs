@@ -252,7 +252,17 @@ public class CommandExecutor : ICommandExecutor
             if (!connectResult.IsSuccess)
                 return OperationResult<T>.Failure(connectResult.ErrorMessage);
 
-            return await action(device, connectResult.Value!);
+            try
+            {
+                return await action(device, connectResult.Value!);
+            }
+            catch (Exception) when (!token.IsCancellationRequested)
+            {
+                // The answer may still arrive: on a new connection it is not taken as the answer to the next query
+                if (_connections.TryGetValue(targetDeviceId, out var connection))
+                    await CloseAsync(targetDeviceId, connection);
+                throw;
+            }
         }
         catch (TimeoutException tex)
         {

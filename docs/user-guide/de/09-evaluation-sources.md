@@ -55,7 +55,7 @@ Nimmt einen Messwert mit einem Multimeter aus dem Geräte-Manager auf. Das Gerä
 2. Die Relais schalten, die Verzögerung des Schritts läuft ab.
 3. Ein Messwert wird gelesen und mit den Grenzwerten verglichen. Eine Überlast (`9.9E37`) erscheint als `Overflow`.
 
-Beim ersten Multimeter-Schritt eines Laufs setzt ATLab das Gerät mit den Reset-Befehlen des Profils zurück (in den mitgelieferten Profilen `*RST`). Kein Lauf hängt so davon ab, was vorher am Gerät eingestellt war. Die Einstellungen gehen danach nur bei einer Änderung erneut hinaus; aufeinanderfolgende Schritte mit gleicher Einstellung messen nur.
+Beim ersten Multimeter-Schritt eines Laufs setzt ATLab das Gerät mit den Reset-Befehlen des Profils zurück (in den mitgelieferten Profilen `*RST`). Kein Lauf hängt so davon ab, was vorher am Gerät eingestellt war. Antwortet das Multimeter nicht rechtzeitig oder schlägt das Auslesen fehl, setzt ATLab es beim nächsten Multimeter-Schritt erneut zurück. So gilt eine verspätete Antwort nicht als nächstes Ergebnis. Die Einstellungen gehen danach nur bei einer Änderung erneut hinaus; aufeinanderfolgende Schritte mit gleicher Einstellung messen nur.
 
 Die Relaismatrix schaltet die beiden Messleitungen. Für **Widerstand (4-Leiter)** führen Sie die Sense-Leitungen über die STIM-Relais.
 
@@ -68,7 +68,7 @@ Nimmt mit einem Oszilloskop aus dem Geräte-Manager eine Kurve auf und berechnet
 | Feld | Beschreibung |
 |------|--------------|
 | **Zielgerät** | Oszilloskop aus dem Geräte-Manager. Zur Auswahl stehen nur Geräte mit Oszilloskop-Profil. |
-| **Vorherige Aufnahme auswerten** | Wertet die Kurve des letzten Oszilloskop-Schritts erneut aus, statt eine neue aufzunehmen. So lassen sich aus einer Aufnahme mehrere Messungen gewinnen (etwa Frequenz, Anstiegszeit und Amplitude), jede in einem eigenen Schritt. Die Aufnahmeeinstellungen werden dann ausgeblendet. Zu Beginn eines Laufs gibt es noch keine vorherige Aufnahme. |
+| **Vorherige Aufnahme auswerten** | Wertet die Kurve des letzten Oszilloskop-Schritts erneut aus, statt eine neue aufzunehmen. So lassen sich aus einer Aufnahme mehrere Messungen gewinnen (etwa Frequenz, Anstiegszeit und Amplitude), jede in einem eigenen Schritt. Die Aufnahmeeinstellungen werden dann ausgeblendet. Zu Beginn eines Laufs gibt es noch keine vorherige Aufnahme. Hat der letzte Oszilloskop-Schritt keine Kurve geliefert, etwa weil der Trigger ausblieb, zeigt dieser Schritt `No signal`. |
 | **Kanal** / **Kopplung** | Eingangskanal und seine Kopplung (DC oder AC). |
 | **V/Div** / **Offset** | Vertikale Skalierung und Offset in Volt, z. B. `500m` oder `1.2`. |
 | **Zeit/Div** / **Position** | Zeitbasis in Sekunden pro Teilung, z. B. `200u`, und horizontale Position (Verschiebung des Triggerpunkts). |
@@ -86,15 +86,20 @@ Beim ersten Oszilloskop-Schritt jedes Laufs setzt ATLab das Oszilloskop zurück,
 |---------|----------|
 | **Maximum** / **Minimum** / **Spitze-Spitze** | Höchster und niedrigster Wert sowie deren Differenz |
 | **Mittelwert** / **Effektivwert (RMS)** | Mittelwert und echter Effektivwert (einschließlich Gleichanteil) aller Abtastwerte |
-| **Oberer Pegel (Top)** / **Unterer Pegel (Base)** / **Amplitude** | High- und Low-Pegel eines Pulssignals und ihre Differenz. Als Pegel gilt jeweils der häufigste Wert in der oberen bzw. unteren Hälfte der Kurve; Überschwinger und Nachschwingen fallen dadurch nicht ins Gewicht. Bei Signalen ohne flache Pegel (Sinus, Dreieck) liegen sie nahe bei Maximum und Minimum. |
+| **Oberer Pegel (Top)** / **Unterer Pegel (Base)** / **Amplitude** | High- und Low-Pegel eines Pulssignals und ihre Differenz. Als Pegel gilt jeweils der häufigste Wert in der oberen bzw. unteren Hälfte der Kurve; Überschwinger und Nachschwingen fallen dadurch nicht ins Gewicht. Bei Signalen ohne flache Pegel (Sinus, Dreieck) sind es Maximum und Minimum. |
 | **Frequenz** / **Periodendauer** | Mittel über alle vollständigen Perioden der Aufnahme |
 | **Anstiegszeit** / **Abfallzeit** | 10 % bis 90 % der Amplitude (zwischen unterem und oberem Pegel), gemittelt über alle vollständigen Flanken |
 | **Positive Pulsbreite** / **Negative Pulsbreite** | Zeit zwischen den 50-%-Durchgängen, gemittelt über alle vollständigen Pulse |
 | **Tastverhältnis** | Positive Pulsbreite geteilt durch die Periodendauer, in % |
 | **Positives Überschwingen** / **Negatives Überschwingen** | Wie weit Maximum bzw. Minimum über den oberen bzw. unter den unteren Pegel hinausgehen, in % der Amplitude |
-| **Hüllkurve (Referenzkurve)** | Zahl der Abtastwerte außerhalb des Toleranzbands um die Referenzkurve, siehe unten |
+| **Hüllkurve (Referenzkurve)** | Zahl der Punkte außerhalb des Toleranzbands um die Referenzkurve, siehe unten |
 
-Eine Flanke ist ein Durchgang durch den 50-%-Pegel. Rauschen um diesen Pegel erzeugt keine zusätzlichen Flanken, denn das Signal muss 50 % ± 10 % der Amplitude durchlaufen. Enthält die Aufnahme zu wenige Flanken für die Messung, zeigt der Schritt `No signal`; ebenso bei einem flachen Signal ohne Amplitude. Wählen Sie die Zeitbasis daher so, dass mindestens zwei Perioden zu sehen sind.
+Eine Flanke ist ein Durchgang durch den 50-%-Pegel. Rauschen um diesen Pegel erzeugt keine zusätzlichen Flanken, denn das Signal muss 50 % ± 10 % der Amplitude durchlaufen. Enthält die Aufnahme zu wenige Flanken für die Messung, zeigt der Schritt `No signal`; ebenso bei einem flachen Signal: Unter 0,2 Teilungen Spitze-Spitze gilt die Kurve als Rauschen. Wählen Sie für kleine Signale deshalb ein feineres **V/Div** und die Zeitbasis so, dass mindestens zwei Perioden zu sehen sind.
+
+Zwei Dinge können das Ergebnis verfälschen, ohne dass eine Meldung erscheint:
+
+- **Signal außerhalb des Bildschirms:** Das Oszilloskop schneidet alles ab, was über seinen vertikalen Bereich hinausgeht; das Maximum fällt dann zum Beispiel zu niedrig aus. Wählen Sie **V/Div** und **Offset** so, dass das ganze Signal samt Überschwingern hineinpasst.
+- **Hohe Störspitzen:** Eine Spitze, die weit über das eigentliche Signal hinausragt, verschiebt den oberen und unteren Pegel und damit alle Messungen, die darauf beruhen.
 
 Fehlen Trigger oder Signal, liegt das an der geprüften Baugruppe. Beides ist deshalb ein Prüfergebnis und kein Fehler: Es erscheint nicht im Ereignisprotokoll, und der Lauf geht mit der Fehlgeschlagen-Aktion weiter. Den Grund nennen die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails), bei fehlendem Trigger zusammen mit den Befehlen an das Oszilloskop.
 
@@ -107,7 +112,7 @@ Die Hüllkurve vergleicht die Kurve mit einer Referenzkurve, die von einem Gutte
 3. **Toleranz ±V** und **Toleranz ±t** einstellen. Das Band umfasst an jeder Stelle die Referenzkurve innerhalb von ± t, erweitert um ± V. Die Zeittoleranz verhindert, dass steile Flanken allein wegen Trigger-Jitter durchfallen.
 4. Beide Grenzen auf `0` setzen (kein Punkt darf das Band verlassen) oder einige Punkte zulassen.
 
-Punkte außerhalb des Bands markiert die Oszilloskop-Ansicht rot. Stellen, die die Referenzkurve nicht abdeckt (etwa bei einer längeren Aufnahme), zählen ebenfalls als außerhalb – nach einer Änderung der Zeitbasis also neu einlernen. **Löschen** im Schritteditor entfernt die Referenzkurve.
+Punkte außerhalb des Bands markiert die Oszilloskop-Ansicht rot. Ist die Aufnahme länger oder kürzer als die Referenzkurve, zählen auch die Punkte als außerhalb, die nur in einer der beiden Kurven vorkommen – nach einer Änderung der Zeitbasis also neu einlernen. Ein Abtastwert Unterschied an jedem Ende ist erlaubt, weil der Triggerpunkt zwischen zwei Abtastwerten liegen kann. **Löschen** im Schritteditor entfernt die Referenzkurve.
 
 Schlägt der Schritt fehl, listen die [Ergebnisdetails](08-building-test-sequences.md#ergebnisdetails) die an das Oszilloskop gesendeten Befehle und seine Antworten auf, etwa einen Fehler, den das Oszilloskop nach dem Einstellen gemeldet hat.
 

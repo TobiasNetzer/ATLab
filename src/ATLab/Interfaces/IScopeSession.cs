@@ -11,14 +11,17 @@ namespace ATLab.Interfaces;
 /// </summary>
 public interface IScopeSession
 {
-    /// <summary>The waveform of the last scope step that captured one; null at the start of a run.</summary>
+    /// <summary>The waveform of the last scope step; null at the start of a run and if that step got none.</summary>
     ScopeWaveform? LastCapture { get; }
+
+    /// <summary>The last scope step armed the scope but got no waveform, e.g. because the trigger was missing.</summary>
+    bool IsCaptureMissing { get; }
 
     /// <summary>Forgets the last capture, called when a run starts.</summary>
     void Reset();
 
     /// <summary>
-    /// Sets up channel, time base and trigger and starts a single acquisition. The exchanged commands are added to
+    /// Sets up channel, time base and trigger and starts a single acquisition; the last capture is discarded. The exchanged commands are added to
     /// <paramref name="log"/>, shown when the step fails.
     /// </summary>
     Task<OperationResult<bool>> ArmAsync(ScopeStepConfig config, string deviceId, List<string> log, CancellationToken token);

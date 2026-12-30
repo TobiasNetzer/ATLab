@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ATLab.Interfaces;
@@ -21,10 +23,20 @@ public class ScopeSession : IScopeSession
 
     public ScopeWaveform? LastCapture { get; private set; }
 
-    public void Reset() => LastCapture = null;
+    public bool IsCaptureMissing { get; private set; }
+
+    public void Reset()
+    {
+        LastCapture = null;
+        IsCaptureMissing = false;
+    }
 
     public async Task<OperationResult<bool>> ArmAsync(ScopeStepConfig config, string deviceId, List<string> log, CancellationToken token)
     {
+        // Without a new waveform, later steps must not evaluate the one of an earlier step
+        LastCapture = null;
+        IsCaptureMissing = true;
+
         var scope = _instruments.GetOscilloscope(deviceId);
         return scope.IsSuccess
             ? await scope.Value!.ArmAsync(config, log, token)
@@ -38,8 +50,16 @@ public class ScopeSession : IScopeSession
             return OperationResult<ScopeWaveform>.Failure(scope.ErrorMessage);
 
         var waveform = await scope.Value!.AcquireAsync(config, log, token);
-        if (waveform.IsSuccess)
-            LastCapture = waveform.Value;
+        if (!waveform.IsSuccess)
+            return waveform;
+        if (waveform.Value!.Values.Any(IsInvalid))
+            return OperationResult<ScopeWaveform>.Failure("The waveform contains invalid samples.");
+
+        LastCapture = waveform.Value;
+        IsCaptureMissing = false;
         return waveform;
     }
+
+    // SCPI devices send 9.9E37 (infinity) or 9.91E37 (not a number) for a missing value
+    private static bool IsInvalid(float value) => !(Math.Abs(value) < 9.8e37f);
 }

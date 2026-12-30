@@ -20,6 +20,9 @@ public sealed class ScopeWaveform
     public double XIncrement { get; }
     public float[] Values { get; }
 
+    /// <summary>Volts per division of the capture, which tells noise from a signal; 0 if not known.</summary>
+    public double VerticalScale { get; init; }
+
     public int Count => Values.Length;
     public double XEnd => XStart + (Count - 1) * XIncrement;
 

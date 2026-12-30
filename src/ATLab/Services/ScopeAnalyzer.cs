@@ -28,11 +28,17 @@ public sealed class ScopeEvaluation
 
 /// <summary>
 /// Calculates the measurements of a scope step from the waveform. Levels follow IEEE 181: top and base are the most
-/// frequent values of the upper and lower half (min and max for signals without flat levels), edges cross the 50 %
+/// frequent values of the upper and lower half (max and min for signals without flat levels), edges cross the 50 %
 /// level with a hysteresis of ±10 % of the amplitude, rise and fall time run from 10 % to 90 %.
 /// </summary>
 public static class ScopeAnalyzer
 {
+    /// <summary>Peak-to-peak value in divisions below which a waveform is noise on a flat signal.</summary>
+    private const double MinimumSignalDivisions = 0.2;
+
+    /// <summary>Share of the samples of a half that have to lie close to its most frequent value to make a flat level.</summary>
+    private const double FlatLevelShare = 0.4;
+
     public static string UnitOf(ScopeMeasurement measurement) => measurement switch
     {
         ScopeMeasurement.FREQUENCY => "Hz",
@@ -81,6 +87,7 @@ public static class ScopeAnalyzer
         var amplitude = top - bottom;
         var topLevel = new ScopeLevel("Top", top);
         var baseLevel = new ScopeLevel("Base", bottom);
+        var isFlat = !(amplitude > 0) || max - min < MinimumSignalDivisions * waveform.VerticalScale;
 
         switch (measurement)
         {
@@ -91,17 +98,17 @@ public static class ScopeAnalyzer
             case ScopeMeasurement.AMPLITUDE:
                 return Ok(amplitude, topLevel, baseLevel);
             case ScopeMeasurement.POSITIVE_OVERSHOOT:
-                return amplitude > 0
+                return !isFlat
                     ? Ok((max - top) / amplitude * 100, new ScopeLevel("Max", max), topLevel, baseLevel)
                     : NoSignal("The signal has no amplitude.");
             case ScopeMeasurement.NEGATIVE_OVERSHOOT:
-                return amplitude > 0
+                return !isFlat
                     ? Ok((bottom - min) / amplitude * 100, topLevel, baseLevel, new ScopeLevel("Min", min))
                     : NoSignal("The signal has no amplitude.");
         }
 
-        if (!(amplitude > 0))
-            return NoSignal("The signal has no edges.");
+        if (isFlat)
+            return NoSignal("The signal is flat (less than 0.2 divisions peak-to-peak).");
 
         var mid = (top + bottom) / 2;
         var edges = FindEdges(waveform, mid, amplitude * 0.1);
@@ -169,7 +176,8 @@ public static class ScopeAnalyzer
 
     /// <summary>
     /// The most frequent value in the upper and in the lower half of the range (histogram of 256 bins, mean of the
-    /// samples in the fullest bin).
+    /// samples in the fullest bin). A half whose samples do not gather around that value, e.g. of a triangle, has no flat
+    /// level: its level is the maximum or minimum.
     /// </summary>
     public static (double Top, double Base) TopBase(float[] values, double min, double max)
     {
@@ -196,10 +204,24 @@ public static class ScopeAnalyzer
             return best;
         }
 
+        // Close to the level: within ±5 % of the range
+        bool IsFlatLevel(int level, int from, int to)
+        {
+            const int reach = bins / 20;
+            int near = 0, all = 0;
+            for (var i = from; i < to; i++)
+            {
+                all += counts[i];
+                if (Math.Abs(i - level) <= reach)
+                    near += counts[i];
+            }
+            return near >= FlatLevelShare * all;
+        }
+
         var lower = Mode(0, bins / 2);
         var upper = Mode(bins / 2, bins);
-        var bottom = counts[lower] > 0 ? sums[lower] / counts[lower] : min;
-        var top = counts[upper] > 0 ? sums[upper] / counts[upper] : max;
+        var bottom = IsFlatLevel(lower, 0, bins / 2) ? sums[lower] / counts[lower] : min;
+        var top = IsFlatLevel(upper, bins / 2, bins) ? sums[upper] / counts[upper] : max;
         return (top, bottom);
     }
 
@@ -345,14 +367,16 @@ public static class ScopeAnalyzer
     /// <summary>
     /// Counts the samples outside the band around the reference waveform. The band at a sample spans the reference values
     /// within ± time tolerance, widened by the voltage tolerance. Samples the reference waveform does not reach count
-    /// as outside.
+    /// as outside, and so do reference samples the waveform does not reach. Both ends may differ by the time tolerance
+    /// plus one sample, because the trigger point lies anywhere between two samples.
     /// </summary>
     private static OperationResult<ScopeEvaluation> Envelope(ScopeWaveform waveform, ScopeStepConfig config)
     {
         if (config.ReferenceWaveform?.Waveform is not { Count: >= 2 } reference)
             return Fail("No reference waveform taught yet.");
 
-        var band = Band(waveform, reference, Math.Max(0, config.EnvelopeVoltageTolerance), Math.Max(0, config.EnvelopeTimeTolerance));
+        var timeTolerance = Math.Max(0, config.EnvelopeTimeTolerance);
+        var band = Band(waveform, reference, Math.Max(0, config.EnvelopeVoltageTolerance), timeTolerance);
         var outside = new bool[waveform.Count];
         var count = 0;
         for (var i = 0; i < waveform.Count; i++)
@@ -365,6 +389,14 @@ public static class ScopeAnalyzer
             }
         }
 
+        var reach = timeTolerance + EndTolerance(waveform, reference);
+        for (var i = 0; i < reference.Count; i++)
+        {
+            var t = reference.TimeAt(i);
+            if (t < waveform.XStart - reach || t > waveform.XEnd + reach)
+                count++;
+        }
+
         return OperationResult<ScopeEvaluation>.Success(new ScopeEvaluation
         {
             Value = count,
@@ -374,10 +406,14 @@ public static class ScopeAnalyzer
         });
     }
 
+    /// <summary>One sample, by which the ends of waveform and reference waveform may always differ.</summary>
+    private static double EndTolerance(ScopeWaveform waveform, ScopeWaveform reference) =>
+        Math.Max(waveform.XIncrement, reference.XIncrement) * (1 + 1e-6);
+
     /// <summary>
     /// Lower and upper band limit at each sample time of the waveform. Sliding minimum and maximum over the reference
     /// samples (the windows only move forward, so monotonic queues keep it linear), plus the interpolated reference values
-    /// at both window ends.
+    /// at both window ends. Up to one sample past an end of the reference waveform the value of that end applies.
     /// </summary>
     public static (float[] Lower, float[] Upper) Band(ScopeWaveform waveform, ScopeWaveform reference, double voltageTolerance,
         double timeTolerance)
@@ -385,7 +421,7 @@ public static class ScopeAnalyzer
         var lower = new float[waveform.Count];
         var upper = new float[waveform.Count];
         var g = reference.Values;
-        var epsilon = reference.XIncrement * 1e-6;
+        var endTolerance = EndTolerance(waveform, reference);
 
         var maxQueue = new int[g.Length];
         var minQueue = new int[g.Length];
@@ -395,13 +431,14 @@ public static class ScopeAnalyzer
         for (var i = 0; i < waveform.Count; i++)
         {
             var t = waveform.TimeAt(i);
-            var t0 = Math.Max(t - timeTolerance, reference.XStart);
-            var t1 = Math.Min(t + timeTolerance, reference.XEnd);
-            if (t0 > t1 + epsilon)
+            if (t + timeTolerance < reference.XStart - endTolerance || t - timeTolerance > reference.XEnd + endTolerance)
             {
                 lower[i] = upper[i] = float.NaN;
                 continue;
             }
+
+            var t0 = Math.Clamp(t - timeTolerance, reference.XStart, reference.XEnd);
+            var t1 = Math.Clamp(t + timeTolerance, reference.XStart, reference.XEnd);
 
             var first = (int)Math.Ceiling((t0 - reference.XStart) / reference.XIncrement - 1e-9);
             var last = (int)Math.Floor((t1 - reference.XStart) / reference.XIncrement + 1e-9);
@@ -420,8 +457,8 @@ public static class ScopeAnalyzer
             while (maxTail > maxHead && maxQueue[maxHead] < first) maxHead++;
             while (minTail > minHead && minQueue[minHead] < first) minHead++;
 
-            var a = reference.ValueAt(Math.Clamp(t0, reference.XStart, reference.XEnd));
-            var b = reference.ValueAt(Math.Clamp(t1, reference.XStart, reference.XEnd));
+            var a = reference.ValueAt(t0);
+            var b = reference.ValueAt(t1);
             var high = Math.Max(a, b);
             var low = Math.Min(a, b);
             if (first <= last)

@@ -431,6 +431,13 @@ public class TestStepRunner : ITestStepRunner
 
         if (config.IsUsePreviousCapture)
         {
+            if (_scopeSession.IsCaptureMissing)
+            {
+                const string reason = "The previous scope step captured no waveform.";
+                step.ResultDetailLines = [reason];
+                step.IsResultDetailsLogged = false;
+                return OperationResult<double>.NoSignal(reason);
+            }
             if (_scopeSession.LastCapture is not { } previous)
                 return OperationResult<double>.Failure("No waveform captured yet: a scope step that captures must run first.");
             waveform = previous;

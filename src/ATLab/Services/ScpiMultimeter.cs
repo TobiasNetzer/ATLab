@@ -12,8 +12,8 @@ namespace ATLab.Services;
 
 /// <summary>
 /// A multimeter of the Device Manager driven with the commands of its profile, through the connection of the command
-/// executor (serial port, TCP/IP or VISA). The meter is reset once per run; a setup that is already in the meter is
-/// not sent again, unless other steps have talked to the device since.
+/// executor (serial port, TCP/IP or VISA). The meter is reset once per run and after a failed exchange; a setup
+/// that is already in the meter is not sent again, unless other steps have talked to the device since.
 /// </summary>
 public sealed class ScpiMultimeter : IMultimeter
 {
@@ -35,9 +35,9 @@ public sealed class ScpiMultimeter : IMultimeter
 
     public MultimeterCapabilities Capabilities { get; }
 
-    public Task<OperationResult<bool>> PrepareAsync(MultimeterStepConfig config, List<string> log, CancellationToken token)
+    public async Task<OperationResult<bool>> PrepareAsync(MultimeterStepConfig config, List<string> log, CancellationToken token)
     {
-        return _commandExecutor.UseDeviceAsync<bool>(_deviceId, async (device, transport) =>
+        return ResetAfterFailure(await _commandExecutor.UseDeviceAsync<bool>(_deviceId, async (device, transport) =>
         {
             if (log.Count == 0)
                 log.Add($"Multimeter '{device.Name}', profile '{_profile.Name}'");
@@ -101,12 +101,12 @@ public sealed class ScpiMultimeter : IMultimeter
             _appliedSetup = setup;
             _appliedCommandCount = commandCount;
             return OperationResult<bool>.Success(true);
-        }, token);
+        }, token));
     }
 
-    public Task<OperationResult<double>> ReadAsync(MultimeterStepConfig config, List<string> log, CancellationToken token)
+    public async Task<OperationResult<double>> ReadAsync(MultimeterStepConfig config, List<string> log, CancellationToken token)
     {
-        return _commandExecutor.UseDeviceAsync<double>(_deviceId, async (_, transport) =>
+        return ResetAfterFailure(await _commandExecutor.UseDeviceAsync<double>(_deviceId, async (_, transport) =>
         {
             var function = FindFunction(config.Function);
             if (function == null)
@@ -125,7 +125,15 @@ public sealed class ScpiMultimeter : IMultimeter
             return double.TryParse(first[..end], NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
                 ? OperationResult<double>.Success(value)
                 : OperationResult<double>.Failure($"The multimeter answered '{answer}', which is no number.");
-        }, token);
+        }, token));
+    }
+
+    /// <summary>After a failure the state of the meter is unknown, it may still be measuring: the next step resets it.</summary>
+    private OperationResult<T> ResetAfterFailure<T>(OperationResult<T> result)
+    {
+        if (!result.IsSuccess)
+            _isReset = false;
+        return result;
     }
 
     private MultimeterProfileFunction? FindFunction(MultimeterFunction function) =>

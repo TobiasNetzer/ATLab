@@ -55,7 +55,7 @@ Takes one reading with a multimeter from the Device Manager. The device needs an
 2. The relays switch and the step delay runs.
 3. One reading is taken and compared with the limits. An overload (`9.9E37`) shows as `Overflow`.
 
-At the first multimeter step of a run, ATLab resets the meter with the profile's reset commands (`*RST` in the built-in profiles), so a run never depends on what was set on the meter before. The setup is only sent again when it changes; consecutive steps with the same setup only read.
+At the first multimeter step of a run, ATLab resets the meter with the profile's reset commands (`*RST` in the built-in profiles), so a run never depends on what was set on the meter before. If the meter does not answer in time or a step fails to read it, ATLab resets it again at the next multimeter step, so a late answer is not taken as the next result. The setup is only sent again when it changes; consecutive steps with the same setup only read.
 
 The relay matrix switches the two measurement lines. For **Resistance (4-wire)**, route the sense lines through the STIM relays.
 
@@ -68,7 +68,7 @@ Captures a waveform with an oscilloscope from the Device Manager and calculates 
 | Field | Description |
 |-------|-------------|
 | **Target Device** | Oscilloscope from the Device Manager. Only devices with an oscilloscope profile are listed. |
-| **Evaluate previous capture** | Evaluates the waveform of the last scope step again instead of capturing a new one. This way several measurements (e.g. frequency, rise time and amplitude) come from one capture, one step each. The capture settings are then hidden. A run always starts without a previous capture. |
+| **Evaluate previous capture** | Evaluates the waveform of the last scope step again instead of capturing a new one. This way several measurements (e.g. frequency, rise time and amplitude) come from one capture, one step each. The capture settings are then hidden. A run always starts without a previous capture. If the last scope step got no waveform, e.g. because of a missing trigger, this step shows `No signal`. |
 | **Channel** / **Coupling** | Input channel and its coupling (DC or AC). |
 | **V/div** / **Offset** | Vertical scale and offset in volts, e.g. `500m` or `1.2`. |
 | **Time/div** / **Position** | Time base in seconds per division, e.g. `200u`, and the horizontal position (offset of the trigger point). |
@@ -86,15 +86,20 @@ ATLab resets the scope at the first scope step of each run, so no setting made o
 |-------------|--------|
 | **Maximum** / **Minimum** / **Peak-peak** | Highest value, lowest value and their difference |
 | **Mean** / **RMS** | Mean value and true RMS value (including DC) of all samples |
-| **Top** / **Base** / **Amplitude** | High and low level of a pulse signal and their difference. The levels are the most frequent values in the upper and lower half of the waveform, so overshoot and ringing do not count. For a signal without flat levels (sine, triangle) they are close to maximum and minimum. |
+| **Top** / **Base** / **Amplitude** | High and low level of a pulse signal and their difference. The levels are the most frequent values in the upper and lower half of the waveform, so overshoot and ringing do not count. For a signal without flat levels (sine, triangle) they are the maximum and minimum. |
 | **Frequency** / **Period** | Mean over all complete periods in the record |
 | **Rise time** / **Fall time** | 10 % to 90 % of the amplitude (between base and top), mean over all complete edges |
 | **Positive pulse width** / **Negative pulse width** | Time between the 50 % crossings, mean over all complete pulses |
 | **Duty cycle** | Positive pulse width divided by the period, in % |
 | **Positive overshoot** / **Negative overshoot** | How far maximum or minimum go past top or base, in % of the amplitude |
-| **Envelope (reference waveform)** | Number of samples outside the tolerance band around the reference waveform, see below |
+| **Envelope (reference waveform)** | Number of points outside the tolerance band around the reference waveform, see below |
 
-Edges cross the 50 % level. Noise around the level does not count as an extra edge: the signal has to pass 50 % ± 10 % of the amplitude. If the record does not contain enough edges for the measurement, the step shows `No signal`. The same happens for a flat signal, which has no amplitude. Set the time base so that at least two periods are visible.
+Edges cross the 50 % level. Noise around the level does not count as an extra edge: the signal has to pass 50 % ± 10 % of the amplitude. If the record does not contain enough edges for the measurement, the step shows `No signal`. The same happens for a flat signal: below 0.2 divisions peak-to-peak, ATLab treats the waveform as noise. For small signals, choose a finer **V/div**. Set the time base so that at least two periods are visible.
+
+Two things can distort the result without a message:
+
+- **Signal off the screen:** the scope cuts off everything outside its vertical range, so the maximum, for example, reads too low. Choose **V/div** and **Offset** so that the whole signal fits, including overshoot.
+- **High spikes:** a spike much higher than the signal itself shifts top and base, and with them all measurements that use these levels.
 
 A missing trigger or signal is what a faulty board does, so it is a test result and not an error: neither goes to the event log, and the run continues with the Fail-Action. The [result details](08-building-test-sequences.md#result-details) give the reason. For a missing trigger, they also list the commands sent to the scope.
 
@@ -107,7 +112,7 @@ The envelope compares the waveform with a reference waveform taken from a good u
 3. Set **Tolerance ±V** and **Tolerance ±t**. The band at each point spans the reference waveform within ± t, widened by ± V. A time tolerance keeps steep edges from failing because of trigger jitter.
 4. Set both limits to `0` (no point may leave the band), or allow a few points.
 
-Points outside the band are marked in red in the scope view. Points that the reference waveform does not reach (a longer record than the reference waveform) count as outside, so teach again after changing the time base. **Clear** in the step editor removes the reference waveform.
+Points outside the band are marked in red in the scope view. If the record is longer or shorter than the reference waveform, the points only one of them has count as outside, so teach again after changing the time base. A difference of one sample at each end is allowed, because the trigger point can lie between two samples. **Clear** in the step editor removes the reference waveform.
 
 If the step fails, the [result details](08-building-test-sequences.md#result-details) list the commands sent to the scope and its answers, e.g. an error the scope reported after the setup.
 

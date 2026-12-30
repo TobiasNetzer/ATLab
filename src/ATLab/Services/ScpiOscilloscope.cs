@@ -314,7 +314,10 @@ public sealed class ScpiOscilloscope : IOscilloscope
         if (!(xIncrement > 0))
             return OperationResult<ScopeWaveform>.Failure("The waveform header has no valid time axis.");
 
-        return OperationResult<ScopeWaveform>.Success(new ScopeWaveform(xStart, xIncrement, values));
+        return OperationResult<ScopeWaveform>.Success(new ScopeWaveform(xStart, xIncrement, values)
+        {
+            VerticalScale = config.VerticalScale
+        });
     }
 
     public static double[] Decode(byte[] bytes, string format, bool littleEndian)
