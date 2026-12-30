@@ -114,16 +114,7 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
 
             SelectedVariable = FindVariableOption(TestStepViewModel.TestStep.VariableName);
 
-            JumpTargets = allSteps
-                .Select(s => new JumpTargetDto(s.TestStep.Id, s.Module.Name, s.TestStep.Number, s.TestStep.Name))
-                .Prepend(JumpTargetDto.None)
-                .ToList();
-
-            SelectedPassJumpTarget =
-                JumpTargets.FirstOrDefault(j => j.Id == TestStepViewModel.TestStep.OnPass.JumpToId);
-
-            SelectedFailJumpTarget =
-                JumpTargets.FirstOrDefault(j => j.Id == TestStepViewModel.TestStep.OnFail.JumpToId);
+            LoadJumpTargets(testStep.TestStep, allSteps);
         }
         finally
         {
@@ -131,6 +122,34 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
         }
     }
     
+    /// <summary>Shows the current names and numbers after steps were renamed, added or moved.</summary>
+    public void RefreshJumpTargets(IEnumerable<TestStepViewModel> allSteps)
+    {
+        if (TestStepViewModel == null)
+            return;
+
+        _internalChangeDepth++;
+        try
+        {
+            LoadJumpTargets(TestStepViewModel.TestStep, allSteps);
+        }
+        finally
+        {
+            _internalChangeDepth--;
+        }
+    }
+
+    private void LoadJumpTargets(TestStep step, IEnumerable<TestStepViewModel> allSteps)
+    {
+        JumpTargets = allSteps
+            .Select(s => new JumpTargetDto(s.TestStep.Id, s.Module.Name, s.TestStep.Number, s.TestStep.Name))
+            .Prepend(JumpTargetDto.None)
+            .ToList();
+
+        SelectedPassJumpTarget = JumpTargets.FirstOrDefault(j => j.Id == step.OnPass.JumpToId);
+        SelectedFailJumpTarget = JumpTargets.FirstOrDefault(j => j.Id == step.OnFail.JumpToId);
+    }
+
     private void InitializeNumericFromExpressions()
     {
         if (TestStepViewModel?.TestStep == null) return;
@@ -233,23 +252,6 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
         switch (e.PropertyName)
         {
             case nameof(TestStepViewModel.TestStep.NominalValue):
-                // Only auto‑tolerance when nominal is NOT an expression
-                // and lower/upper are NOT expressions.
-                if (!IsVariableExpression(step.NominalValueExpression) &&
-                    !IsVariableExpression(step.LowerLimitExpression) &&
-                    !IsVariableExpression(step.UpperLimitExpression))
-                {
-                    UpdateLimitsFromNominal();
-                }
-                else if (!IsVariableExpression(step.NominalValueExpression))
-                {
-                    // Even if we don't auto-calculate from tolerance, 
-                    // we must ensure literal limits are still valid relative to the new nominal
-                    EnforceLimitConstraints(step);
-                }
-                UpdateStringProperties();
-                break;
-
             case nameof(TestStepViewModel.TestStep.LowerLimit):
             case nameof(TestStepViewModel.TestStep.UpperLimit):
             case nameof(TestStepViewModel.TestStep.Delay):
@@ -266,29 +268,38 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
     private static bool IsVariableExpression(string text) => text.Contains("{");
 
     // Limits, nominal value and delay: an empty field means 0, a text that is no number keeps the previous value
+    private static bool TryReadNumber(string text, string? unit, out double value)
+    {
+        value = 0;
+        return string.IsNullOrWhiteSpace(text) || UnitParser.TryParse(text, out value, unit);
+    }
+
     partial void OnNominalValueTextChanged(string value)
     {
         if (TestStepViewModel?.TestStep == null || IsInternalChange) return;
         var step = TestStepViewModel.TestStep;
-        
-        if (!IsVariableExpression(value))
-        {
-            if (UnitParser.TryParse(value, out var result, step.Unit))
-            {
-                step.NominalValue = result;
-                step.NominalValueExpression = result.ToString(CultureInfo.InvariantCulture);
-            }
-            else if (string.IsNullOrWhiteSpace(value))
-            {
-                step.NominalValue = 0;
-                step.NominalValueExpression = "0";
-            }
-        }
-        else
+
+        if (IsVariableExpression(value))
         {
             step.NominalValueExpression = value;
         }
-        
+        else if (TryReadNumber(value, step.Unit, out var nominal))
+        {
+            // The same number entered again keeps limits that were adjusted afterwards
+            var isNew = nominal != step.NominalValue || IsVariableExpression(step.NominalValueExpression);
+
+            step.NominalValueExpression = nominal.ToString(CultureInfo.InvariantCulture);
+            step.NominalValue = nominal;
+
+            if (isNew)
+            {
+                if (IsVariableExpression(step.LowerLimitExpression) || IsVariableExpression(step.UpperLimitExpression))
+                    EnforceLimitConstraints(step);
+                else
+                    UpdateLimitsFromNominal();
+            }
+        }
+
         Dispatcher.UIThread.Post(UpdateStringProperties);
     }
 
@@ -296,84 +307,39 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
     {
         if (TestStepViewModel?.TestStep == null || IsInternalChange) return;
         var step = TestStepViewModel.TestStep;
-        
-        if (!IsVariableExpression(value))
-        {
-            if (IsVariableExpression(step.NominalValueExpression))
-            {
-                if (UnitParser.TryParse(value, out var parsed, step.Unit))
-                {
-                    step.LowerLimit = parsed;
-                    step.LowerLimitExpression = parsed.ToString(CultureInfo.InvariantCulture);
-                }
-                else if (string.IsNullOrWhiteSpace(value))
-                {
-                    step.LowerLimit = 0;
-                    step.LowerLimitExpression = "0";
-                }
-            }
-            else
-            {
-                if (UnitParser.TryParse(value, out var result, step.Unit))
-                {
-                    var nominal = step.NominalValue;
-                    step.LowerLimit = Math.Min(result, nominal);
-                    step.LowerLimitExpression = step.LowerLimit.ToString(CultureInfo.InvariantCulture);
-                }
-                else if (string.IsNullOrWhiteSpace(value))
-                {
-                    step.LowerLimit = 0;
-                    step.LowerLimitExpression = "0";
-                }
-            }
-        }
-        else
+
+        if (IsVariableExpression(value))
         {
             step.LowerLimitExpression = value;
+        }
+        else if (TryReadNumber(value, step.Unit, out var limit))
+        {
+            if (!IsVariableExpression(step.NominalValueExpression))
+                limit = Math.Min(limit, step.NominalValue);
+
+            step.LowerLimit = limit;
+            step.LowerLimitExpression = limit.ToString(CultureInfo.InvariantCulture);
         }
 
         Dispatcher.UIThread.Post(UpdateStringProperties);
     }
 
-
     partial void OnUpperLimitTextChanged(string value)
     {
         if (TestStepViewModel?.TestStep == null || IsInternalChange) return;
         var step = TestStepViewModel.TestStep;
-        
-        if (!IsVariableExpression(value))
-        {
-            if (IsVariableExpression(step.NominalValueExpression))
-            {
-                if (UnitParser.TryParse(value, out var parsed, step.Unit))
-                {
-                    step.UpperLimit = parsed;
-                    step.UpperLimitExpression = parsed.ToString(CultureInfo.InvariantCulture);
-                }
-                else if (string.IsNullOrWhiteSpace(value))
-                {
-                    step.UpperLimit = 0;
-                    step.UpperLimitExpression = "0";
-                }
-            }
-            else
-            {
-                if (UnitParser.TryParse(value, out var result, step.Unit))
-                {
-                    var nominal = step.NominalValue;
-                    step.UpperLimit = Math.Max(result, nominal);
-                    step.UpperLimitExpression = step.UpperLimit.ToString(CultureInfo.InvariantCulture);
-                }
-                else if (string.IsNullOrWhiteSpace(value))
-                {
-                    step.UpperLimit = 0;
-                    step.UpperLimitExpression = "0";
-                }
-            }
-        }
-        else
+
+        if (IsVariableExpression(value))
         {
             step.UpperLimitExpression = value;
+        }
+        else if (TryReadNumber(value, step.Unit, out var limit))
+        {
+            if (!IsVariableExpression(step.NominalValueExpression))
+                limit = Math.Max(limit, step.NominalValue);
+
+            step.UpperLimit = limit;
+            step.UpperLimitExpression = limit.ToString(CultureInfo.InvariantCulture);
         }
 
         Dispatcher.UIThread.Post(UpdateStringProperties);
@@ -409,25 +375,17 @@ public partial class TestStepConfiguratorViewModel : ViewModelBase
     private void EnforceLimitConstraints(TestStep step)
     {
         var nominal = step.NominalValue;
-        var changed = false;
 
         if (!IsVariableExpression(step.LowerLimitExpression) && step.LowerLimit > nominal)
         {
             step.LowerLimit = nominal;
             step.LowerLimitExpression = step.LowerLimit.ToString(CultureInfo.InvariantCulture);
-            changed = true;
         }
 
         if (!IsVariableExpression(step.UpperLimitExpression) && step.UpperLimit < nominal)
         {
             step.UpperLimit = nominal;
             step.UpperLimitExpression = step.UpperLimit.ToString(CultureInfo.InvariantCulture);
-            changed = true;
-        }
-        
-        if (changed)
-        {
-            UpdateStringProperties();
         }
     }
 

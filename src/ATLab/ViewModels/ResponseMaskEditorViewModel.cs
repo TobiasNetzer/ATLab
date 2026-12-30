@@ -76,10 +76,8 @@ public partial class ResponseMaskEditorViewModel : ViewModelBase
         if (_currentTestStep?.ResponseMask == null)
             return;
 
-        _currentTestStep.ResponseMask.Length = int.TryParse(value, out var parsed)
-            ? parsed
-            : 0;
-        
+        _currentTestStep.ResponseMask.Length = ParseCount(value, _currentTestStep.ResponseMask.Length);
+
         Dispatcher.UIThread.Post(UpdateStringProperties);
     }
 
@@ -88,11 +86,18 @@ public partial class ResponseMaskEditorViewModel : ViewModelBase
         if (_currentTestStep?.ResponseMask == null)
             return;
 
-        _currentTestStep.ResponseMask.Skip = int.TryParse(value, out var parsed)
-            ? parsed
-            : 0;
-        
+        _currentTestStep.ResponseMask.Skip = ParseCount(value, _currentTestStep.ResponseMask.Skip);
+
         Dispatcher.UIThread.Post(UpdateStringProperties);
+    }
+
+    // An empty field means 0, an invalid entry is replaced by the previous value
+    private static int ParseCount(string text, int previous)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return 0;
+
+        return int.TryParse(text, out var count) && count >= 0 ? count : previous;
     }
 
     partial void OnResponseDisplayModeChanged(ResponseDisplayMode value)

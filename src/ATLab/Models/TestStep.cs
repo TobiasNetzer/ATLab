@@ -349,6 +349,13 @@ public partial class TestStep : ObservableObject
         else if (ReferenceEquals(sender, BoundaryScanBus)) OnPropertyChanged(nameof(BoundaryScanBus));
         else if (ReferenceEquals(sender, Scope)) OnPropertyChanged(nameof(Scope));
         else if (ReferenceEquals(sender, Multimeter)) OnPropertyChanged(nameof(Multimeter));
+        else if (ReferenceEquals(sender, ResponseMask))
+        {
+            // The mask also holds the last response for the preview, which is no change of the step
+            if (e.PropertyName is nameof(Models.ResponseMask.Mask) or nameof(Models.ResponseMask.Length)
+                or nameof(Models.ResponseMask.Skip) or nameof(Models.ResponseMask.ResponseDisplayMode))
+                OnPropertyChanged(nameof(ResponseMask));
+        }
         else if (sender is CustomVariable) OnPropertyChanged(nameof(ScriptVariables));
     }
 

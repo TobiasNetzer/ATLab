@@ -335,6 +335,7 @@ public partial class TestingTabViewModel : ViewModelBase
         }
 
         NotifyFailedStepCommandsChanged();
+        RefreshJumpTargets();
     }
 
     private TestModuleViewModel CreateModuleViewModel(TestModule module)
@@ -342,6 +343,7 @@ public partial class TestingTabViewModel : ViewModelBase
         var vm = new TestModuleViewModel(module, _hardwareInfo);
         vm.StepPropertyChanged += OnStepPropertyChanged;
         vm.TestSteps.CollectionChanged += OnModuleTestStepsChanged;
+        module.PropertyChanged += OnModulePropertyChanged;
         return vm;
     }
 
@@ -349,6 +351,7 @@ public partial class TestingTabViewModel : ViewModelBase
     {
         vm.StepPropertyChanged -= OnStepPropertyChanged;
         vm.TestSteps.CollectionChanged -= OnModuleTestStepsChanged;
+        vm.Module.PropertyChanged -= OnModulePropertyChanged;
         vm.Detach();
         Modules.Remove(vm);
 
@@ -477,6 +480,29 @@ public partial class TestingTabViewModel : ViewModelBase
     {
         NotifyMoveStepCommandsChanged();
         NotifyFailedStepCommandsChanged();
+        RefreshJumpTargets();
+    }
+
+    private void OnModulePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TestModule.Name))
+            RefreshJumpTargets();
+    }
+
+    private bool _isJumpTargetRefreshPending;
+
+    // Posted, because adding or moving a step renumbers many steps
+    private void RefreshJumpTargets()
+    {
+        if (_isJumpTargetRefreshPending)
+            return;
+
+        _isJumpTargetRefreshPending = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _isJumpTargetRefreshPending = false;
+            WorkspaceEditor.TestStepConfigurator.RefreshJumpTargets(AllTestSteps);
+        });
     }
 
     private void NotifyMoveStepCommandsChanged()
@@ -505,6 +531,8 @@ public partial class TestingTabViewModel : ViewModelBase
 
     private void SelectFailedStep(bool forward)
     {
+        CommitPendingInput?.Invoke();
+
         var step = FindFailedStep(forward);
 
         if (step == null)
@@ -516,12 +544,16 @@ public partial class TestingTabViewModel : ViewModelBase
         Select(step.TestStep);
     }
 
+    private readonly TestStepChangeCopier _changeCopier = new();
     private bool _isUpdatingMultipleSteps;
 
     private void OnStepPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(TestStepViewModel.IsExecuted) or nameof(TestStepViewModel.IsPassed))
             NotifyFailedStepCommandsChanged();
+
+        if (e.PropertyName is nameof(TestStep.Name) or nameof(TestStep.Number))
+            RefreshJumpTargets();
 
         if (e.PropertyName == nameof(TestStepViewModel.IsBreakpoint))
             RemoveAllBreakpointsCommand.NotifyCanExecuteChanged();
@@ -538,61 +570,21 @@ public partial class TestingTabViewModel : ViewModelBase
         if (changedVm != SelectedStep || !isTestStepProperty || string.IsNullOrWhiteSpace(e.PropertyName))
             return;
 
+        // Only edits are applied to the other selected steps: neither values resolved by a run nor renamed variables
+        if (TestStatus == TestStatus.RUNNING || _projectModel.IsUpdatingReferences)
+        {
+            _changeCopier.Track(changedVm.TestStep);
+            return;
+        }
+
         _isUpdatingMultipleSteps = true;
         try
         {
-            foreach (var vm in SelectedSteps)
-            {
-                if (vm == changedVm)
-                    continue;
-
-                CopyChangedProperty(changedVm.TestStep, vm.TestStep, e.PropertyName);
-            }
+            _changeCopier.Apply(e.PropertyName, SelectedSteps.Where(vm => vm != changedVm).Select(vm => vm.TestStep).ToList());
         }
         finally
         {
             _isUpdatingMultipleSteps = false;
-        }
-    }
-    
-    private static void CopyChangedProperty(TestStep source, TestStep target, string propertyName)
-    {
-        var prop = typeof(TestStep).GetProperty(propertyName);
-        if (prop == null)
-            return;
-
-        var sourceValue = prop.GetValue(source);
-        var targetValue = prop.GetValue(target);
-
-        if (prop.CanWrite)
-        {
-            if (Equals(sourceValue, targetValue))
-                return;
-
-            var newValue = sourceValue switch
-            {
-                PassFailAction p => new PassFailAction(p),
-                ScriptCommand s => new ScriptCommand(s),
-                ResponseMask r => new ResponseMask(r),
-                ExternalProgram sc => new ExternalProgram(sc),
-                RelayMatrix rm => new RelayMatrix(rm),
-                RelayGroup rg => new RelayGroup(rg),
-                TestInterfaceConfig ic => new TestInterfaceConfig(ic),
-                BoundaryScanStepConfig bs => new BoundaryScanStepConfig(bs),
-                BoundaryScanBusStepConfig bb => new BoundaryScanBusStepConfig(bb),
-                _ => sourceValue
-            };
-
-            prop.SetValue(target, newValue);
-        }
-        else if (sourceValue is ObservableCollection<CustomVariable> sourceCollection &&
-                 targetValue is ObservableCollection<CustomVariable> targetCollection)
-        {
-            targetCollection.Clear();
-            foreach (var item in sourceCollection)
-            {
-                targetCollection.Add(item.Clone());
-            }
         }
     }
     
@@ -637,6 +629,7 @@ public partial class TestingTabViewModel : ViewModelBase
         finally
         {
             _isChangingSelection = false;
+            _changeCopier.Track(value?.TestStep);
         }
     }
 
@@ -757,6 +750,12 @@ public partial class TestingTabViewModel : ViewModelBase
         });
     }
     
+    /// <summary>
+    /// Set by the view: takes over the text of the focused field. Fields are read when they lose the focus, which a
+    /// keyboard shortcut does not cause, so commands that save, run or select another step call it first.
+    /// </summary>
+    public Action? CommitPendingInput { get; set; }
+
     private bool IsNotTestRunning() => TestStatus != TestStatus.RUNNING;
     private bool IsProjectIdle() => _projectModel.IsProjectOpen && IsNotTestRunning();
     private bool IsDialogClosed() => !_messageBoxService.IsDialogOpen && !_serialNumberDialogService.IsDialogOpen;
@@ -784,6 +783,7 @@ public partial class TestingTabViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsNotTestRunning))]
     private async Task NewFile()
     {
+        CommitPendingInput?.Invoke();
         await _projectController.NewProjectAsync();
 
         SelectFirstModule();
@@ -794,19 +794,29 @@ public partial class TestingTabViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsProjectIdle))]
     private async Task CloseFile()
     {
+        CommitPendingInput?.Invoke();
         if (await _projectController.CloseProjectAsync())
             ResetTestCounters();
     }
     
     [RelayCommand(CanExecute = nameof(IsProjectIdle))]
-    private Task SaveFile() => _projectController.SaveFileAsync();
+    private Task SaveFile()
+    {
+        CommitPendingInput?.Invoke();
+        return _projectController.SaveFileAsync();
+    }
     
     [RelayCommand(CanExecute = nameof(IsProjectIdle))]
-    private Task SaveFileAs() => _projectController.SaveFileAsAsync();
+    private Task SaveFileAs()
+    {
+        CommitPendingInput?.Invoke();
+        return _projectController.SaveFileAsAsync();
+    }
     
     [RelayCommand(CanExecute = nameof(IsNotTestRunning))]
     private async Task LoadFileWithDialog()
     {
+        CommitPendingInput?.Invoke();
         await _projectController.LoadFileWithDialogAsync();
 
         SelectFirstModule();
@@ -817,6 +827,7 @@ public partial class TestingTabViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsNotTestRunning))]
     public async Task LoadFile(string path)
     {
+        CommitPendingInput?.Invoke();
         await _projectController.LoadFileAsync(path);
 
         SelectFirstModule();
@@ -1040,6 +1051,8 @@ public partial class TestingTabViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsProjectIdle))]
     private async Task StartTestAsync()
     {
+        CommitPendingInput?.Invoke();
+
         using (_projectModel.SuppressDirtyTracking())
         {
             StartTestBusy = true;
@@ -1072,6 +1085,8 @@ public partial class TestingTabViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsDevelopmentIdle))]
     private async Task StartTestRepeat()
     {
+        CommitPendingInput?.Invoke();
+
         using (_projectModel.SuppressDirtyTracking())
         {
             StartRepeatTestBusy = true;
@@ -1105,6 +1120,8 @@ public partial class TestingTabViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsDevelopmentIdle))]
     private async Task StartTestFromSelection()
     {
+        CommitPendingInput?.Invoke();
+
         using (_projectModel.SuppressDirtyTracking())
         {
             var module = SelectedStep != null ? FindModuleViewModel(SelectedStep.Module) : SelectedModule;
@@ -1141,6 +1158,8 @@ public partial class TestingTabViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanStartModuleTest))]
     private async Task StartModuleTest()
     {
+        CommitPendingInput?.Invoke();
+
         if (SelectedModule == null)
             return;
 
@@ -1175,6 +1194,8 @@ public partial class TestingTabViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsDevelopmentIdle))]
     private async Task StartSingleStepTest()
     {
+        CommitPendingInput?.Invoke();
+
         if (SelectedStep == null)
             return;
 

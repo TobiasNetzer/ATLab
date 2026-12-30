@@ -61,6 +61,19 @@ public static class FocusExtensions
         }, RoutingStrategies.Bubble);
     }
 
+    /// <summary>
+    /// Takes over the text of the focused field, which is otherwise read when the field loses the focus. The field
+    /// keeps the focus.
+    /// </summary>
+    public static void CommitPendingText(TopLevel? topLevel)
+    {
+        if (topLevel?.FocusManager is not { } focusManager || focusManager.GetFocusedElement() is not TextBox textBox)
+            return;
+
+        focusManager.Focus(null);
+        textBox.Focus();
+    }
+
     private static void FocusIfVisible(Control control)
     {
         if (!GetFocusWhenVisible(control) || !control.IsVisible)

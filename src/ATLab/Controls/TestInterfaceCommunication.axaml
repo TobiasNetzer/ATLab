@@ -182,7 +182,7 @@
                             <TextBlock Text="{helpers:Localize Label_ReadBytes}"
                                        VerticalAlignment="Center"/>
                             
-                            <TextBox Text="{Binding $parent[controls:TestInterfaceCommunication].TestInterfaceCommunicationVm?.BytesToRead}"
+                            <TextBox Text="{Binding $parent[controls:TestInterfaceCommunication].TestInterfaceCommunicationVm?.BytesToRead, UpdateSourceTrigger=LostFocus}"
                                      Width="100"/>
                             
                         </StackPanel>

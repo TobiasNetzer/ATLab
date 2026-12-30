@@ -275,6 +275,8 @@ Laufzeitvariablen sind benannte Werte, die für die Dauer einer Sitzung bestehen
 
 Variablen mit **+**/**−** oder über das Kontextmenü hinzufügen und entfernen.
 
+Benennen Sie eine Variable um, übernehmen Schritte, die sie unter **Ergebnis einer Variable zuweisen** verwenden, den neuen Namen. Verweise wie `{Name}` in Befehlen, Grenzwerten und Ausdrücken müssen Sie von Hand anpassen.
+
 **Lebensdauer der Werte**
 
 - Beim Öffnen eines Projekts oder beim Bearbeiten der Tabelle Laufzeitvariablen werden alle Variablen auf ihre Initialwerte zurückgesetzt.

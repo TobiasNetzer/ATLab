@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using ATLab.Helpers;
 using ATLab.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
@@ -69,6 +70,7 @@ public partial class TestingTab : UserControl
 
         if (_viewModel is not null)
         {
+            _viewModel.CommitPendingInput = () => FocusExtensions.CommitPendingText(TopLevel.GetTopLevel(this));
             _viewModel.BoardViewer.PropertyChanged += OnBoardViewerChanged;
             _viewModel.ScopeViewer.PropertyChanged += OnBoardViewerChanged;
         }

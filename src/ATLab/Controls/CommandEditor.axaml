@@ -114,7 +114,7 @@
                             <TextBlock Text="{helpers:Localize Label_TimeoutMs}"
                                        VerticalAlignment="Center"/>
                             
-                            <TextBox Text="{Binding $parent[controls:CommandEditor].CommandEditorVm?.TimeoutMs, Mode=TwoWay}"
+                            <TextBox Text="{Binding $parent[controls:CommandEditor].CommandEditorVm?.TimeoutMs, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                      Width="100"/>
                             
                         </StackPanel>

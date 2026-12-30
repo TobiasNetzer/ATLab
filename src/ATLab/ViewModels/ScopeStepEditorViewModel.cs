@@ -65,11 +65,30 @@ public partial class ScopeStepEditorViewModel : ViewModelBase
     public void LoadTestStep(TestStep testStep)
     {
         if (TestStep != null)
+        {
             TestStep.Scope.PropertyChanged -= OnScopeChanged;
+            TestStep.PropertyChanged -= OnTestStepChanged;
+        }
         TestStep = testStep;
         TestStep.Scope.PropertyChanged += OnScopeChanged;
+        TestStep.PropertyChanged += OnTestStepChanged;
         RebuildDevices();
         RaiseAll();
+    }
+
+    private void OnTestStepChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(TestStep.EvaluationSource) when TestStep?.EvaluationSource == TestEvaluationSource.SCOPE:
+                ApplyMeasurementUnit();
+                break;
+            // Set here or in another editor, all of them use the same device
+            case nameof(TestStep.TargetDeviceId):
+                UpdateChannels();
+                OnPropertyChanged(nameof(SelectedDevice));
+                break;
+        }
     }
 
     private void OnScopeChanged(object? sender, PropertyChangedEventArgs e)
@@ -115,18 +134,14 @@ public partial class ScopeStepEditorViewModel : ViewModelBase
             if (value == null || TestStep == null)
                 return;
             TestStep.TargetDeviceId = value.Id;
-            UpdateChannels();
-            OnPropertyChanged();
         }
     }
 
     [RelayCommand]
     private void RemoveDevice()
     {
-        if (TestStep == null)
-            return;
-        TestStep.TargetDeviceId = string.Empty;
-        OnPropertyChanged(nameof(SelectedDevice));
+        if (TestStep != null)
+            TestStep.TargetDeviceId = string.Empty;
     }
 
     private void OnDevicesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -184,11 +199,7 @@ public partial class ScopeStepEditorViewModel : ViewModelBase
     /// <summary>Sets the step's unit to the unit of the measurement while it is empty or one of these units.</summary>
     public void ApplyMeasurementUnit()
     {
-        if (TestStep == null)
-            return;
-
-        var unit = TestStep.Unit.Trim();
-        if (unit.Length == 0 || unit is "V" or "s" or "Hz" or "%")
+        if (TestStep != null && MeasurementUnits.IsReplaceable(TestStep.Unit))
             TestStep.Unit = ScopeAnalyzer.UnitOf(TestStep.Scope.Measurement);
     }
 

@@ -275,6 +275,8 @@ Runtime variables are named values that live for the duration of a session. Use 
 
 Add and remove variables with **+**/**−** or the context menu.
 
+When you rename a variable, steps that use it under **Assign Result to Variable** follow the new name. References such as `{Name}` in commands, limits and expressions must be changed by hand.
+
 **Lifetime of values**
 
 - When a project is opened, or when you edit the Runtime Variables table, all variables are reset to their initial values.

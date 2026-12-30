@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using ATLab.Interfaces;
 using ATLab.Models;
@@ -56,14 +57,10 @@ public partial class CommandEditorViewModel : ViewModelBase
     
     partial void OnTimeoutMsChanged(string value)
     {
-        if (int.TryParse(value, out var result))
-        {
+        // An invalid entry is replaced by the previous value
+        if (int.TryParse(value, out var result) && result >= 0)
             Command.TimeoutMs = result;
-        }
-        else
-        {
-            Command.TimeoutMs = 0;
-        }
+
         Dispatcher.UIThread.Post(UpdateStringProperties);
     }
 
@@ -78,14 +75,25 @@ public partial class CommandEditorViewModel : ViewModelBase
     
     public void LoadTestStep(TestStepViewModel? testStepViewModel)
     {
+        if (_currentTestStep != null)
+            _currentTestStep.PropertyChanged -= TestStepPropertyChanged;
+
         _currentTestStep = testStepViewModel?.TestStep;
 
         if (_currentTestStep == null)
             return;
-        
+
+        _currentTestStep.PropertyChanged += TestStepPropertyChanged;
         SelectedDevice = Devices.FirstOrDefault(d => d.Id == _currentTestStep.TargetDeviceId);
         Command =  _currentTestStep.Command;
         UpdateStringProperties();
+    }
+
+    private void TestStepPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // Another editor may have changed the device, all of them use the same one
+        if (e.PropertyName == nameof(TestStep.TargetDeviceId))
+            SelectedDevice = Devices.FirstOrDefault(d => d.Id == _currentTestStep?.TargetDeviceId);
     }
 
     [RelayCommand]

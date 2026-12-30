@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia;
 using Avalonia.Data;
 using Avalonia.Threading;
+using ATLab.Helpers;
 using ATLab.Interfaces;
 using ATLab.Models;
 using ATLab.ViewModels;
@@ -122,6 +123,9 @@ public partial class MainWindow : Window
         object? sender,
         System.ComponentModel.CancelEventArgs e)
     {
+        // Text that is still being edited counts as a change
+        FocusExtensions.CommitPendingText(this);
+
         if (_projectDocumentService != null &&
             _projectModel != null &&
             _projectModel.IsDirty)

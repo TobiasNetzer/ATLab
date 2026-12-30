@@ -1,7 +1,9 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using ATLab.Interfaces;
 using ATLab.Models;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -46,30 +48,64 @@ public partial class ScriptSelectorViewModel : ViewModelBase
         _projectModel = projectModel;
         
         IsExpanded = settingsService.Settings.IsScriptSelectorExpanded;
+
+        // The scripts are loaded in the background after a project was opened and when they are reloaded
+        Scripts.CollectionChanged += (_, _) => RefreshScript();
     }
 
-    public void LoadTestStep(TestStepViewModel? testStepViewModel)
+    private bool _isRefreshPending;
+
+    private void RefreshScript()
+    {
+        if (_isRefreshPending)
+            return;
+
+        _isRefreshPending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _isRefreshPending = false;
+            if (_currentTestStep == null || SelectedScript != null && Scripts.Contains(SelectedScript))
+                return;
+
+            using (_projectModel.SuppressDirtyTracking())
+                LoadScript();
+        });
+    }
+
+    private void LoadScript()
     {
         _isSyncing = true;
         try
         {
-            _currentTestStep = testStepViewModel?.TestStep;
-
-            if (_currentTestStep == null)
-            {
-                SelectedScript = null;
-                ScriptVariables = null;
-                return;
-            }
-
-            SelectedScript = Scripts.FirstOrDefault(s => s.Id == _currentTestStep.ScriptId);
+            SelectedScript = Scripts.FirstOrDefault(s => s.Id == _currentTestStep?.ScriptId);
             SyncVariables();
-            SelectedDevice = Devices.FirstOrDefault(d => d.Id == _currentTestStep.TargetDeviceId);
         }
         finally
         {
             _isSyncing = false;
         }
+    }
+
+    private void TestStepPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // Another editor may have changed the device, all of them use the same one
+        if (e.PropertyName == nameof(TestStep.TargetDeviceId))
+            SelectedDevice = Devices.FirstOrDefault(d => d.Id == _currentTestStep?.TargetDeviceId);
+    }
+
+    public void LoadTestStep(TestStepViewModel? testStepViewModel)
+    {
+        if (_currentTestStep != null)
+            _currentTestStep.PropertyChanged -= TestStepPropertyChanged;
+
+        _currentTestStep = testStepViewModel?.TestStep;
+        LoadScript();
+
+        if (_currentTestStep == null)
+            return;
+
+        _currentTestStep.PropertyChanged += TestStepPropertyChanged;
+        SelectedDevice = Devices.FirstOrDefault(d => d.Id == _currentTestStep.TargetDeviceId);
     }
 
     partial void OnSelectedScriptChanged(ScriptViewModel? value)
@@ -128,7 +164,10 @@ public partial class ScriptSelectorViewModel : ViewModelBase
 
         if (SelectedScript == null)
         {
-            _currentTestStep.ScriptVariables.Clear();
+            // A script that is not found (not loaded yet, or its folder is missing) keeps the values of the step
+            if (_currentTestStep.ScriptId.Length == 0)
+                _currentTestStep.ScriptVariables.Clear();
+
             ScriptVariables = null;
             return;
         }

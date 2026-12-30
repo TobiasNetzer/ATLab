@@ -44,6 +44,8 @@ Die Details werden außerdem ins Ereignisprotokoll und in die [Testergebnisse](1
 
 Mit `Strg`+Klick und `Umschalt`+Klick wählen Sie mehrere Schritte aus. Der Konfigurationsbereich zeigt den zuletzt angeklickten Schritt. **Jede Änderung dort wird auf alle ausgewählten Schritte übertragen** – ein schneller Weg, dieselbe Einheit, Verzögerung, dasselbe Gerät oder denselben Relaiszustand für einen ganzen Block von Schritten einzustellen.
 
+Übertragen wird nur das geänderte Feld. Wenn Sie zum Beispiel ein Relais aktivieren, schaltet jeder ausgewählte Schritt dieses Relais ein; seine übrigen Relais bleiben, wie sie sind.
+
 ## Bearbeitungsbefehle
 
 | Werkzeugleiste | Kontextmenü | Kürzel | Aktion |
@@ -82,9 +84,10 @@ Ein Schritt **besteht**, wenn `Untergrenze ≤ Messwert ≤ Obergrenze`. Messwer
 **Werte eingeben**
 
 - SI-Präfixe werden verstanden: `p` (10⁻¹²), `n` (10⁻⁹), `u` oder `µ` (10⁻⁶), `m` (10⁻³), `k` (10³), `M` (10⁶), `G` (10⁹). Beispiele mit Einheit `V`: `3.3`, `3,3V`, `500mV`, `0.5`.
+- Ein SI-Präfix hat Vorrang vor einer falsch geschriebenen Einheit: Bei der Einheit `N` bedeutet `5n` 5 nN, bei der Einheit `K` bedeutet `5k` 5000 K.
 - Sowohl `.` als auch `,` werden als Dezimaltrennzeichen akzeptiert.
-- Ist eine Eingabe keine Zahl, springt das Feld auf den vorherigen Wert zurück. Ein leeres Feld wird auf `0` gesetzt.
-- Wenn Sie einen **Sollwert** eingeben, werden Unter- und Obergrenze aus der **Standardtoleranz** des Projekts neu berechnet (z. B. Sollwert `12` bei 10 % → `10.8` … `13.2`). Geben Sie zuerst den Sollwert ein und passen Sie danach die Grenzwerte an.
+- Ist eine Eingabe keine Zahl, springt das Feld auf den vorherigen Wert zurück. Ein leeres Feld zählt als `0`.
+- Wenn Sie einen **Sollwert** eingeben, werden Unter- und Obergrenze aus der **Standardtoleranz** des Projekts neu berechnet, auch wenn dort vorher eine Variable stand (z. B. Sollwert `12` bei 10 % → `10.8` … `13.2`). Geben Sie zuerst den Sollwert ein und passen Sie danach die Grenzwerte an.
 - Eine feste Untergrenze kann nicht größer als der Sollwert sein, eine feste Obergrenze nicht kleiner; ATLab korrigiert solche Eingaben.
 - Um auf einen exakten Wert zu prüfen, setzen Sie alle drei auf dieselbe Zahl (z. B. `1` für eine Benutzerbestätigung oder eine Übereinstimmung).
 
@@ -102,7 +105,7 @@ Wartezeit zwischen dem Schalten der Relais (und dem Setzen der [Boundary-Scan-Pi
 
 ### Auswertung
 
-Wählt die [Auswertungsquelle](09-evaluation-sources.md): **Keine**, **Skript**, **Gerätebefehl**, **Schnittstellenbefehl**, **Externes Programm**, **Benutzerbestätigung**, **Benutzereingabe**, **Ausdruck**, **Datei**, **Boundary-Scan-Bus** oder **Boundary-Scan-Verbindungstest**. Darunter erscheint der passende Editorbereich.
+Wählt die [Auswertungsquelle](09-evaluation-sources.md): **Keine**, **Multimeter**, **Oszilloskop**, **Skript**, **Gerätebefehl**, **Schnittstellenbefehl**, **Externes Programm**, **Benutzerbestätigung**, **Benutzereingabe**, **Ausdruck**, **Datei**, **Boundary-Scan-Bus** oder **Boundary-Scan-Verbindungstest**. Darunter erscheint der passende Editorbereich.
 
 ### Kommentar
 

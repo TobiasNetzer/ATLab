@@ -45,7 +45,7 @@ Takes one reading with a multimeter from the Device Manager. The device needs an
 | Field | Description |
 |-------|-------------|
 | **Target Device** | Multimeter from the Device Manager. Only devices with a multimeter profile are listed. |
-| **Function** | What is measured, e.g. DC voltage, resistance (4-wire) or temperature. Only the functions of the selected meter are offered. When the function changes, the step's unit is set to the function's unit (`V`, `A`, `Ω`, `Hz`, `s`, `F` or `°C`) if it is empty or one of these units. |
+| **Function** | What is measured, e.g. DC voltage, resistance (4-wire) or temperature. Only the functions of the selected meter are offered. When you select this source or another function, the step's unit is set to the function's unit (`V`, `A`, `Ω`, `Hz`, `s`, `F` or `°C`). A unit of your own, e.g. `mm`, is kept. |
 | **Range** | **Auto** or a fixed range of the meter. A fixed range is faster and avoids range switching during the measurement. After a change of function the range is Auto again. |
 | Options | Depending on meter and function, e.g. **Integration (NPLC)**, **Input impedance**, **Auto zero**, **AC filter**, **Gate time**, **Measurement rate** or **Sensor** for temperature. A higher NPLC suppresses mains noise better but takes longer. |
 
@@ -76,7 +76,7 @@ Captures a waveform with an oscilloscope from the Device Manager and calculates 
 | **Mode** | **Normal** waits for the trigger. **Auto** also captures without one, e.g. for a DC level. |
 | **Trigger timeout** | How long the step waits for the trigger, e.g. `5`. Without a trigger the step shows `Timeout`, and the scope is stopped. |
 | **Arm scope** | **Before the stimulus**: the scope is set up and armed before the step switches its relays, so it captures what the stimulus causes, e.g. a power-up ramp. **After stimulus and delay**: the relays switch, the step delay runs, then the scope is armed, e.g. for a signal that is already running. |
-| **Measurement** | What is calculated, see below. When the measurement changes, the step's unit is set to the measurement's unit (`V`, `s`, `Hz` or `%`) if it is empty or one of these units. |
+| **Measurement** | What is calculated, see below. When you select this source or another measurement, the step's unit is set to the measurement's unit (`V`, `s`, `Hz` or `%`). A unit of your own, e.g. `mm`, is kept. |
 
 ATLab resets the scope at the first scope step of each run, so no setting made on the scope can change the result. Set the probe attenuation per channel in the [Device Manager](06-configuration.md#instrument-profile); V/div, offset and trigger level are entered as voltages at the probe tip.
 

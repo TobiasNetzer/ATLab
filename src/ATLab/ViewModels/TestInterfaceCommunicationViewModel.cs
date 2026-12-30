@@ -57,50 +57,38 @@ public partial class TestInterfaceCommunicationViewModel : ViewModelBase
     {
         _settingsService = settingsService;
         
-        IsExpanded = settingsService.Settings.IsFilePathEditorExpanded;
+        IsExpanded = settingsService.Settings.IsInterfaceEditorExpanded;
     }
     
     partial void OnIsExpandedChanged(bool value)
     {
-        _settingsService.Settings.IsFilePathEditorExpanded = value;
+        _settingsService.Settings.IsInterfaceEditorExpanded = value;
     }
     
+    // An invalid entry is replaced by the previous value
     partial void OnTimeoutMsChanged(string value)
     {
-        if (int.TryParse(value, out var result))
-        {
+        if (int.TryParse(value, out var result) && result >= 0)
             Config.TimeoutMs = result;
-        }
-        else
-        {
-            Config.TimeoutMs = 0;
-        }
+
         Dispatcher.UIThread.Post(UpdateStringProperties);
     }
     
     partial void OnI2CAddressChanged(string value)
     {
         if (NumberHelper.TryParseI2CAddress(value, out var result))
-        {
             Config.I2CAddress = result;
-        }
-        else
-        {
-            Config.I2CAddress = 0;
-        }
+
         Dispatcher.UIThread.Post(UpdateStringProperties);
     }
     
     partial void OnBytesToReadChanged(string value)
     {
-        if (int.TryParse(value, out var result))
-        {
-            Config.BytesToRead = result;
-        }
-        else
-        {
+        if (string.IsNullOrWhiteSpace(value))
             Config.BytesToRead = 0;
-        }
+        else if (int.TryParse(value, out var result) && result >= 0)
+            Config.BytesToRead = result;
+
         Dispatcher.UIThread.Post(UpdateStringProperties);
     }
     

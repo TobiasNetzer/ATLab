@@ -119,8 +119,17 @@ public partial class MultimeterStepEditorViewModel : ViewModelBase
 
     private void OnTestStepChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(TestStep.EvaluationSource) && TestStep?.EvaluationSource == TestEvaluationSource.MULTIMETER)
-            ApplyFunctionUnit();
+        switch (e.PropertyName)
+        {
+            case nameof(TestStep.EvaluationSource) when TestStep?.EvaluationSource == TestEvaluationSource.MULTIMETER:
+                ApplyFunctionUnit();
+                break;
+            // Set here or in another editor, all of them use the same device
+            case nameof(TestStep.TargetDeviceId):
+                OnPropertyChanged(nameof(SelectedDevice));
+                Rebuild();
+                break;
+        }
     }
 
     private void OnMultimeterChanged(object? sender, PropertyChangedEventArgs e)
@@ -147,19 +156,14 @@ public partial class MultimeterStepEditorViewModel : ViewModelBase
             if (value == null || TestStep == null)
                 return;
             TestStep.TargetDeviceId = value.Id;
-            OnPropertyChanged();
-            Rebuild();
         }
     }
 
     [RelayCommand]
     private void RemoveDevice()
     {
-        if (TestStep == null)
-            return;
-        TestStep.TargetDeviceId = string.Empty;
-        OnPropertyChanged(nameof(SelectedDevice));
-        Rebuild();
+        if (TestStep != null)
+            TestStep.TargetDeviceId = string.Empty;
     }
 
     private void OnDevicesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -330,11 +334,7 @@ public partial class MultimeterStepEditorViewModel : ViewModelBase
     /// <summary>Sets the step's unit to the unit of the function while it is empty or one of these units.</summary>
     public void ApplyFunctionUnit()
     {
-        if (TestStep == null)
-            return;
-
-        var unit = TestStep.Unit.Trim();
-        if (unit.Length == 0 || unit is "V" or "A" or "Ω" or "Hz" or "s" or "F" or "°C")
+        if (TestStep != null && MeasurementUnits.IsReplaceable(TestStep.Unit))
             TestStep.Unit = UnitOf(TestStep.Multimeter.Function);
     }
 

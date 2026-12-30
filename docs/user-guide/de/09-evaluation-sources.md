@@ -45,7 +45,7 @@ Nimmt einen Messwert mit einem Multimeter aus dem Geräte-Manager auf. Das Gerä
 | Feld | Beschreibung |
 |------|--------------|
 | **Zielgerät** | Multimeter aus dem Geräte-Manager. Zur Auswahl stehen nur Geräte mit Multimeter-Profil. |
-| **Funktion** | Was gemessen wird, z. B. Gleichspannung, Widerstand (4-Leiter) oder Temperatur. Angeboten werden nur die Funktionen des gewählten Geräts. Ändert sich die Funktion, erhält der Schritt deren Einheit (`V`, `A`, `Ω`, `Hz`, `s`, `F` oder `°C`), sofern seine Einheit leer ist oder eine dieser Einheiten. |
+| **Funktion** | Was gemessen wird, z. B. Gleichspannung, Widerstand (4-Leiter) oder Temperatur. Angeboten werden nur die Funktionen des gewählten Geräts. Wenn Sie diese Quelle oder eine andere Funktion wählen, erhält der Schritt die passende Einheit (`V`, `A`, `Ω`, `Hz`, `s`, `F` oder `°C`). Eine eigene Einheit wie `mm` bleibt erhalten. |
 | **Messbereich** | **Auto** oder ein fester Bereich des Geräts. Ein fester Bereich ist schneller und vermeidet Bereichswechsel während der Messung. Nach einem Funktionswechsel steht der Bereich wieder auf Auto. |
 | Optionen | Je nach Gerät und Funktion, z. B. **Integrationszeit (NPLC)**, **Eingangsimpedanz**, **Auto-Zero**, **AC-Filter**, **Torzeit**, **Messrate** oder **Fühler** bei der Temperatur. Ein höherer NPLC-Wert unterdrückt Netzbrummen besser, dauert aber länger. |
 
@@ -76,7 +76,7 @@ Nimmt mit einem Oszilloskop aus dem Geräte-Manager eine Kurve auf und berechnet
 | **Modus** | **Normal** wartet auf den Trigger. **Auto** nimmt auch ohne Trigger auf, etwa für einen Gleichspannungspegel. |
 | **Trigger-Timeout** | Wie lange der Schritt auf den Trigger wartet, z. B. `5`. Kommt kein Trigger, zeigt der Schritt `Timeout`, und das Oszilloskop wird gestoppt. |
 | **Oszilloskop scharf schalten** | **Vor der Stimulation**: Das Oszilloskop wird eingestellt und scharf geschaltet, bevor der Schritt seine Relais schaltet. So erfasst es, was die Stimulation auslöst, zum Beispiel eine Einschaltrampe. **Nach Stimulation und Verzögerung**: Erst schalten die Relais, dann läuft die Verzögerung des Schritts ab, danach wird das Oszilloskop scharf geschaltet – passend für ein Signal, das bereits anliegt. |
-| **Messung** | Was berechnet wird, siehe unten. Beim Wechsel der Messung übernimmt der Schritt deren Einheit (`V`, `s`, `Hz` oder `%`), sofern sein Einheitenfeld leer ist oder eine dieser Einheiten enthält. |
+| **Messung** | Was berechnet wird, siehe unten. Wenn Sie diese Quelle oder eine andere Messung wählen, erhält der Schritt die passende Einheit (`V`, `s`, `Hz` oder `%`). Eine eigene Einheit wie `mm` bleibt erhalten. |
 
 Beim ersten Oszilloskop-Schritt jedes Laufs setzt ATLab das Oszilloskop zurück, damit keine Einstellung am Gerät das Ergebnis verfälscht. Den Tastkopffaktor legen Sie je Kanal im [Geräte-Manager](06-configuration.md#geräteprofil) fest; V/Div, Offset und Triggerpegel geben Sie als Spannung an der Tastkopfspitze ein.
 

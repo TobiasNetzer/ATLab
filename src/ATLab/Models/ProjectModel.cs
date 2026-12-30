@@ -449,23 +449,69 @@ public partial class ProjectModel : ObservableObject
         if (e.OldItems != null)
             foreach (CustomVariable variable in e.OldItems)
                 UnsubscribeFromVariable(variable);
-        
+
+        // Clear() raises Reset without OldItems
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+            foreach (var variable in _variableNames.Keys.Where(v => !RuntimeVariables.Contains(v)).ToList())
+                UnsubscribeFromVariable(variable);
+
         RuntimeVariableChanged?.Invoke();
         MarkDirty();
     }
     
+    // The runtime variables with the name the steps know them by
+    private readonly Dictionary<CustomVariable, string> _variableNames = new();
+
+    /// <summary>True while steps follow a renamed variable, which is no edit of the selected step.</summary>
+    public bool IsUpdatingReferences { get; private set; }
+
+    /// <summary>
+    /// Steps that assign their result to the variable follow its new name. An empty name or the name of another
+    /// variable is not followed: it could not be told apart from the other steps when it is renamed again.
+    /// </summary>
+    private void RenameAssignedVariable(CustomVariable variable)
+    {
+        var oldName = _variableNames[variable];
+        var newName = variable.Name;
+        var others = RuntimeVariables.Where(v => !ReferenceEquals(v, variable)).ToList();
+
+        if (newName == oldName || newName.Length == 0 || others.Any(v => v.Name == newName))
+            return;
+
+        _variableNames[variable] = newName;
+
+        if (oldName.Length == 0 || others.Any(v => v.Name == oldName))
+            return;
+
+        IsUpdatingReferences = true;
+        try
+        {
+            foreach (var step in Modules.SelectMany(m => m.TestSteps).Where(s => s.VariableName == oldName))
+                step.VariableName = newName;
+        }
+        finally
+        {
+            IsUpdatingReferences = false;
+        }
+    }
+
     private void SubscribeToVariable(CustomVariable variable)
     {
-        variable.PropertyChanged += VariableChanged;
+        if (_variableNames.TryAdd(variable, variable.Name))
+            variable.PropertyChanged += VariableChanged;
     }
 
     private void UnsubscribeFromVariable(CustomVariable variable)
     {
-        variable.PropertyChanged -= VariableChanged;
+        if (_variableNames.Remove(variable))
+            variable.PropertyChanged -= VariableChanged;
     }
 
     private void VariableChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(CustomVariable.Name) && sender is CustomVariable variable)
+            RenameAssignedVariable(variable);
+
         RuntimeVariableChanged?.Invoke();
         MarkDirty();
     }

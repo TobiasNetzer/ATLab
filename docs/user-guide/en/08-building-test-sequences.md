@@ -44,6 +44,8 @@ The details are also written to the event log and to the [test results](15-resul
 
 Use `Ctrl`+click and `Shift`+click to select multiple steps. The configuration panel shows the step you clicked last. **Any change you make there is applied to all selected steps** — a quick way to set the same unit, delay, device or relay state for a whole block of steps.
 
+Only the field you change is applied. Ticking one relay, for example, switches that relay in every selected step and leaves the other relays of each step as they are.
+
 ## Editing commands
 
 | Toolbar button | Context menu | Shortcut | Action |
@@ -82,9 +84,10 @@ A step **passes** when `Lower Limit ≤ measured value ≤ Upper Limit`. Value a
 **Entering values**
 
 - SI prefixes are understood: `p` (10⁻¹²), `n` (10⁻⁹), `u` or `µ` (10⁻⁶), `m` (10⁻³), `k` (10³), `M` (10⁶), `G` (10⁹). Examples with unit `V`: `3.3`, `3.3V`, `500mV`, `0.5`.
+- An SI prefix takes priority over a unit in the wrong case: with unit `N`, `5n` means 5 nN, and with unit `K`, `5k` means 5000 K.
 - Both `.` and `,` are accepted as decimal separator.
-- If an entry is not a number, the field returns to its previous value. An empty field is set to `0`.
-- When you enter a **Nominal** value, the lower and upper limits are recalculated from the project's **Default Tolerance** (e.g. nominal `12` with 10 % → `10.8` … `13.2`). Enter the nominal value first, then adjust the limits.
+- If an entry is not a number, the field returns to its previous value. An empty field counts as `0`.
+- When you enter a **Nominal** value, the lower and upper limits are recalculated from the project's **Default Tolerance**, also when it was a variable before (e.g. nominal `12` with 10 % → `10.8` … `13.2`). Enter the nominal value first, then adjust the limits.
 - A literal lower limit cannot be greater than the nominal value, and a literal upper limit cannot be less than it; ATLab corrects such entries.
 - To check for an exact value, set all three to the same number (e.g. `1` for a user confirmation or a match).
 
@@ -102,7 +105,7 @@ Wait time between switching the relays (and setting the [boundary scan pins](#bo
 
 ### Evaluate
 
-Selects the [evaluation source](09-evaluation-sources.md): **None**, **Script**, **Device Command**, **Interface Command**, **External Program**, **User Confirmation**, **User Input**, **Expression**, **File**, **Boundary Scan Bus** or **Boundary Scan Interconnect Test**. The matching editor panel appears below.
+Selects the [evaluation source](09-evaluation-sources.md): **None**, **Multimeter**, **Oscilloscope**, **Script**, **Device Command**, **Interface Command**, **External Program**, **User Confirmation**, **User Input**, **Expression**, **File**, **Boundary Scan Bus** or **Boundary Scan Interconnect Test**. The matching editor panel appears below.
 
 ### Comment
 

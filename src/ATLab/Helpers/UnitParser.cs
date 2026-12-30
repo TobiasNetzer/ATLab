@@ -17,7 +17,7 @@ public static class UnitParser
         if (unit != null && unit.StartsWith('{') && unit.EndsWith('}'))
             unit = unit.Trim('{', '}');
         
-        if (!string.IsNullOrEmpty(unit) && input.EndsWith(unit, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(unit) && EndsWithUnit(input, unit))
         {
             input = input.Substring(0, input.Length - unit.Length).Trim();
         }
@@ -72,6 +72,11 @@ public static class UnitParser
         return true;
 
     }
+
+    // The unit is also accepted in the wrong case (5v), unless it reads as an SI prefix: with unit N, 5n means 5 nN
+    private static bool EndsWithUnit(string input, string unit) =>
+        input.EndsWith(unit, StringComparison.Ordinal) ||
+        input.EndsWith(unit, StringComparison.OrdinalIgnoreCase) && !(unit.Length == 1 && "pnumkMG".Contains(input[^1]));
 
     public static string Format(double value, string? unit = null, int precision = 6, bool useInvariantCulture = false)
     {
